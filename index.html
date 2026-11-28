@@ -2091,7 +2091,10 @@ function voice(ctx,dest,n,when,warp,it){
   const p=clamp(Math.round(n.p+(it.oct||0)),0,127);
   const amp0=it.gain*clamp(Math.pow(Math.max(1,n.v)/(it.osc?90:it.ref[layerToUse(it,n.v)]||90),it.dyn),.25,1.55);
   const dur=Math.max(.04,(noteEnd(it,n)-n.s)/warp);
-  if(it.osc)return synthVoice(ctx,dest,it.oct?{...n,p}:n,when,when+dur,amp0,it);
+  if(it.osc){
+    const r=v=>clamp(Math.pow(Math.max(1,v)/90,it.dyn),.25,1.55)/clamp(Math.pow(Math.max(1,n.v)/90,it.dyn),.25,1.55);
+    return synthVoice(ctx,dest,{...n,p:it.oct?p:n.p,_r2:n.v2!=null?r(n.v2):null,_rb:n.vb!=null?r(n.vb):null},when,when+dur,amp0,it);
+  }
   const L=layerToUse(it,n.v);if(L===undefined)return null;
   const ps=it.pitches,s=ps.reduce((a,b)=>Math.abs(b-p)<Math.abs(a-p)?b:a,ps[0]);
   const buf=SND.buf[sndKey(it,L)].get(s);if(!buf)return null;
@@ -2112,8 +2115,12 @@ function voice(ctx,dest,n,when,warp,it){
   /* mallets and plucked strings ring out whatever the written length */
   const off=it.ring?when+Math.max(dur,buf.duration/rate):when+dur;
   const rel=it.rel(p);
-  g.gain.setValueAtTime(amp0,when);
-  g.gain.setValueAtTime(amp0,off);
+  const ampAt=v=>it.gain*clamp(Math.pow(Math.max(1,v)/(it.ref[L]||90),it.dyn),.25,1.55);
+  /* accents on sustaining instruments: a burst at the attack that then settles */
+  g.gain.setValueAtTime(n.vb!=null&&off-when>.2?amp0*(n.boost||1):amp0,when);
+  if(n.v2!=null&&off-when>.12)g.gain.linearRampToValueAtTime(ampAt(n.v2),off);          /* a swell inside the note */
+  else if(n.vb!=null&&off-when>.2)g.gain.setTargetAtTime(ampAt(n.vb),when+.2,.16);      /* an accent that settles once the recorded attack has spoken */
+  else g.gain.setValueAtTime(amp0,off);
   g.gain.setTargetAtTime(0,off,rel/4.5);
   /* guitars: a softer pluck is a darker one, and low strings sit a little left, high ones right,
      as a guitar does in front of a stereo pair */
@@ -2341,6 +2348,10 @@ function synthVoice(ctx,dest,n,when,off,amp,it){
     node.connect(tr);node=tr;
     if(ctx.createStereoPanner){const pn=ctx.createStereoPanner(),pg=ctx.createGain();pg.gain.value=P.rot.pan;l.connect(pg);pg.connect(pn.pan);node.connect(pn);node=pn;}
   }
+  /* expression: a swell inside the note, or an accent settling back */
+  if(n._r2!=null||n._rb!=null){const ex=ctx.createGain();ex.gain.setValueAtTime(n._rb!=null?(n.boost||1):1,when);
+    if(n._r2!=null&&off-when>.12)ex.gain.linearRampToValueAtTime(n._r2,off);else if(n._rb!=null)ex.gain.setTargetAtTime(n._rb,when+.045,.11);
+    node.connect(ex);node=ex;}
   node.connect(out);out.connect(dest);
   /* amplitude: fixed sustain, or a piano-like decay that is longer for lower notes */
   const A=P.amp,peak=amp*P.lv;
@@ -2406,7 +2417,7 @@ function syncInstUI(){
    annotations under the staff; a position map turns every character position abcjs reports
    back into a position in your own text. */
 const SWING_MARK="%\u200b";   /* marks a %%swing line once abcjs no longer sees it */
-const PED_RX=/!-!|!ped(-up)?!|\+ped(-up)?\+|!pizz!|\+pizz\+|!arco!|\+arco\+|^%%instrument\b[^\n]*/gim;
+const PED_RX=/!caesura!|\+caesura\+|!-!|!ped(-up)?!|\+ped(-up)?\+|!pizz!|\+pizz\+|!arco!|\+arco\+|^%%instrument\b[^\n]*/gim;
 let prepCache={src:null,res:null};
 function prepAbc(src){
   if(prepCache.src===src)return prepCache.res;
@@ -2416,6 +2427,7 @@ function prepAbc(src){
     out+=src.slice(last,m.index);
     let rep,kind,up=false;const t=m[0].toLowerCase();
     if(t==="!-!"){rep="!tenuto!";kind="ten";}
+    else if(/caesura/.test(t)){rep='"^//"';kind="caes";}   /* abcjs has no caesura: engraved as // above the staff */
     else if(t.startsWith("%%")){
       /* %%instrument violin → the standard %%MIDI program 40, so abcjs gives that voice the program */
       const name=t.replace(/^%%instrument\s*/,"").replace(/%.*$/,"").trim().replace(/[\s_]+/g,"-");
@@ -2434,6 +2446,9 @@ function prepAbc(src){
   {const rx=/^%%swing\b(.*)$/gim;let m;
     while(m=rx.exec(out)){if(!parseSwing(m[1]))errs.push({line:out.slice(0,m.index).split("\n").length-1,col:1,msg:"Swing needs on, off, light, medium, hard, a ratio like 2:1, a percentage like 64%, or 16 for sixteenths — e.g. %%swing or %%swing 2:1"});}
     out=out.replace(/^%%(?=swing\b)/gim,SWING_MARK);}
+  {const rx=/^%%expression\b(.*)$/gim;let m;
+    while(m=rx.exec(out)){if(!/^\s*(on|off|yes|no)?\s*(%.*)?$/i.test(m[1]))errs.push({line:out.slice(0,m.index).split("\n").length-1,col:1,msg:"Expression is on or off — e.g. %%expression off for plain, mechanical playback"});}
+    out=out.replace(/^%%(?=expression\b)/gim,SWING_MARK);}
   const toOrig=i=>{
     if(!marks.length||!Number.isFinite(i))return i;
     let d=0;
@@ -3021,6 +3036,167 @@ function swingFor(text,a,b){
   if(!ch.length)return null;
   return sc=>{let set=null;for(const c of ch){if(c.pos<=(Number.isFinite(sc)?sc:0))set=c.set;else break;}return set;};
 }
+/* ============================== EXPRESSIVE PLAYBACK ==============================
+   abcjs plays every note at its full written length and knows only the dynamics and hairpins
+   (one step per note). After it, codeABC shapes the performance the way the marks ask:
+     length   — notes slightly separated; slurred notes joined, the phrase released at the slur's end;
+                staccato ½, staccatissimo ⅓, marcato ¾, portato (staccato under a slur) ¾, tenuto full
+     weight   — accent, marcato and sforzando measured from the dynamic around them; on instruments
+                that hold their sound the note then falls back to that dynamic, as a player's does
+     shape    — hairpins and "cresc." / "dim." also swell inside held notes on sustaining instruments
+     time     — fermatas hold (on notes and rests), breath marks and caesuras take a breath,
+                rit. / rall. / allargando / accel. ease the tempo until "a tempo"
+   Everything is deterministic, so playback, highlighting and the WAV and MIDI exports agree.
+   %%expression off turns it off for a tune (or, before the first X:, for the file). */
+function exprFor(text,a,b){
+  const rx=new RegExp("^"+SWING_MARK+"expression\\b(.*)$","gm");let m,on=true;
+  const x0=(text.match(/^X:/m)||{index:0}).index;
+  while(m=rx.exec(text)){if(m.index>=b)break;if(m.index>=x0&&m.index<a)continue;on=!/\b(off|no)\b/i.test(m[1]);}
+  return on;
+}
+const DYN_MARKS=new Set(["pppp","ppp","pp","p","mp","mf","f","ff","fff","ffff"]);
+const SFZ_MARKS=new Set(["sfz","sf","sffz","fz","rfz","rf"]);
+/* what each note's marks are, by its position in the text */
+function noteMarks(vo){
+  const info=new Map();
+  (vo.lines||[]).forEach(l=>(l.staff||[]).forEach((st,si)=>(st.voices||[]).forEach((v,vi)=>{
+    const key=si+"_"+vi;const S=noteMarks.state[key]||(noteMarks.state[key]={depth:0,hp:0});
+    v.forEach(el=>{
+      if(el.el_type!=="note"||!Number.isFinite(el.startChar))return;
+      const d=new Set(el.decoration||[]);
+      const txt=(el.chord||[]).filter(c=>c.position&&c.position!=="default").map(c=>String(c.name||"").toLowerCase());
+      let st0=(el.startSlur||[]).length,en=(el.endSlur||[]).length;
+      (el.pitches||[]).forEach(q=>{st0+=(q.startSlur||[]).length;en+=(q.endSlur||[]).length;});
+      const d1=S.depth+st0,after=Math.max(0,d1-en);
+      if(d.has("crescendo)")||d.has("diminuendo)"))S.hp=0;
+      if(d.has("crescendo("))S.hp=1;if(d.has("diminuendo("))S.hp=-1;
+      info.set(el.startChar,{d,txt,rest:!!el.rest,legato:d1>0&&after>0,slurStart:st0>0,slurEnd:en>0&&after===0,hp:S.hp,
+        dyn:[...d].some(x=>DYN_MARKS.has(x))});
+      S.depth=after;
+    });
+  })));
+  noteMarks.state={};
+  return info;
+}
+noteMarks.state={};
+/* tempo words: the speed they lead to */
+function tempoWord(t){
+  const w=t.replace(/[.\s]+/g," ").trim();
+  if(/\b(a tempo|tempo (primo|i|1)|in tempo)\b/.test(w))return{reset:true};
+  let f=null;
+  if(/\b(rit|ritard|ritardando|riten|ritenuto|rall|rallentando|slentando)\b/.test(w))f=.72;
+  else if(/\ballarg/.test(w))f=.8;
+  else if(/\b(accel|accelerando|stringendo|string)\b/.test(w))f=1.3;
+  if(f==null)return null;
+  if(/\bmolto\b/.test(w))f=f<1?.58:1.45;else if(/\bpoco\b/.test(w))f=f<1?.87:1.14;
+  return{f};
+}
+function applyExpression(out,vo,wn,total,swung){
+  const info=noteMarks(vo);
+  const get=n=>info.get(n.sc)||null;
+  const tracks=new Map();out.forEach(n=>{if(!tracks.has(n.tr))tracks.set(n.tr,[]);tracks.get(n.tr).push(n);});
+  const sus=n=>{const it=effInst(n);return!!(it.loops||it.osc);};
+  const h32=(a,b,c)=>{let h=2166136261^a;h=Math.imul(h^b,16777619);h=Math.imul(h^c,16777619);h^=h>>>13;return((h>>>0)%1000)/1000-.5;};
+  const holds=[],pauses=[],tempo=[];
+  tracks.forEach(list=>{
+    list.sort((a,b)=>a.s-b.s);
+    let base=null,txtRamp=null;
+    list.forEach((n,i)=>{
+      const I=get(n);const L=Math.max(.02,n.e-n.s+(n.gap||0)*wn);
+      if(!I){if(base==null)base=n.v;return;}
+      const D=I.d;
+      /* ---- length ---- */
+      let f=.93,over=0;
+      if(D.has("staccato")&&I.legato)f=.75;
+      else if(D.has("staccato"))f=.5;
+      else if(D.has("wedge")||D.has("staccatissimo"))f=.32;
+      else if(D.has("marcato"))f=.75;
+      else if(D.has("tenuto"))f=1;
+      else if(I.legato){f=1;over=.018;}
+      else if(I.slurEnd)f=.88;
+      if(L<.1&&f>.8)f=Math.max(f,.97);                     /* fast runs stay connected */
+      n.e=n.s+L*f+over;
+      /* ---- weight, measured from the dynamic around the note ---- */
+      const plain=!D.has("accent")&&!D.has("marcato")&&![...D].some(x=>SFZ_MARKS.has(x));
+      if(plain)base=n.v;
+      const b0=base!=null?base:n.v;
+      if([...D].some(x=>SFZ_MARKS.has(x))){n.v=Math.min(127,b0+30);if(sus(n)){n.vb=b0;n.boost=1.6;}}
+      else if(D.has("marcato")){n.v=Math.min(127,b0+24);if(sus(n)){n.vb=b0+4;n.boost=1.35;}}
+      else if(D.has("accent")){n.v=Math.min(127,b0+16);if(sus(n)){n.vb=b0;n.boost=1.25;}}
+      else if(D.has("wedge")||D.has("staccatissimo"))n.v=Math.min(127,n.v+8);
+      else if(D.has("tenuto"))n.v=Math.min(127,n.v+4);
+      if(I.slurStart&&plain)n.v=Math.min(127,n.v+3);
+      /* ---- "cresc." / "dim." words: towards the next written dynamic ---- */
+      const word=I.txt.find(t=>/\b(cresc|crescendo|dim|dimin|diminuendo|decresc|decrescendo)\b/.test(t));
+      if(word){
+        const up=/cresc/.test(word)&&!/decresc/.test(word);
+        let j=i+1;while(j<list.length&&!(get(list[j])||{}).dyn)j++;
+        const t0=n.s,t1=j<list.length?list[j].s:Math.min(n.s+wn*2,list[list.length-1].e);
+        const v0=n.v,v1=j<list.length?list[j].v:clamp(v0+(up?22:-22),20,124);
+        txtRamp={t0,t1,v0,v1,j};
+      }
+      if(txtRamp&&!word&&n.s>txtRamp.t0){
+        if(i<txtRamp.j||txtRamp.j>=list.length){
+          const k=clamp((n.s-txtRamp.t0)/Math.max(.01,txtRamp.t1-txtRamp.t0),0,1);
+          n.v=clamp(Math.round(n.v+(txtRamp.v0+(txtRamp.v1-txtRamp.v0)*k-txtRamp.v0)),15,127);n.ramped=true;
+        }else txtRamp=null;
+      }
+      /* ---- time ---- */
+      if(D.has("fermata"))holds.push([n.s,n.s+L,Math.max(.35,L*.8)]);
+      /* the breath is taken in the note's release, before the next one starts */
+      {const tp=Math.min(n.s+L*f+.01,n.s+L-.01);
+      if(D.has("breath"))pauses.push([tp,.14]);
+      if(D.has("caesura")||I.txt.includes("//"))pauses.push([tp,.38]);}
+      I.txt.forEach(t=>{const tw=tempoWord(t);if(tw)tempo.push({t:n.s,...tw});});
+    });
+    /* hairpins (and the words) swell inside held notes on sustaining instruments */
+    list.forEach((n,i)=>{
+      const I=get(n);if(!sus(n))return;
+      let j=i+1;while(j<list.length&&list[j].s<=n.s+1e-4)j++;
+      if(j>=list.length)return;
+      const nx=list[j];
+      if(I&&I.hp&&Math.sign(nx.v-n.v)===I.hp)n.v2=nx.v;
+      else if(I&&!I.dyn&&Math.abs(nx.v-n.v)>=4&&nx.s-n.s<wn*1.5&&!(get(nx)||{}).dyn&&n.ramped)n.v2=nx.v;
+    });
+  });
+  /* rests: fermatas, breaths and caesuras on rests take their time from the engraver's clock */
+  const restMarks=[...info.entries()].filter(([sc,I])=>I.rest&&(I.d.has("fermata")||I.d.has("caesura")||I.d.has("breath")));
+  if(restMarks.length){
+    try{
+      const tc=new ABCJS.TimingCallbacks(vo,{}),ts=tc.noteTimings||[];
+      const last=ts.reduce((m,e)=>Math.max(m,e.milliseconds||0),0)/1000,k=last>0&&total>0?total/last:1;
+      restMarks.forEach(([sc,I])=>{const ev=ts.find(e=>e.startChar===sc);if(!ev)return;
+        const t=ev.milliseconds/1000*k;const nx=ts.filter(e=>e.milliseconds>ev.milliseconds).map(e=>e.milliseconds/1000*k).sort((a,b)=>a-b)[0];
+        const L=Math.max(.15,(nx!=null?nx:total)-t);
+        if(I.d.has("fermata"))holds.push([t,t+L,Math.max(.4,L*.8)]);
+        if(I.d.has("caesura"))pauses.push([t+L,.38]);if(I.d.has("breath"))pauses.push([t+L,.14]);});
+    }catch(_){}
+  }
+  /* light human looseness for notes the swing hasn't already loosened */
+  if(!swung)out.forEach((n,i)=>{const j=h32(Number.isFinite(n.sc)?n.sc:i,n.tr,n.p);n.v=clamp(Math.round(n.v+j*4),1,127);const dt=j*.006;n.s=Math.max(0,n.s+dt);n.e+=dt;});
+  return buildWarp(holds,pauses,tempo,total);
+}
+/* the performance clock: written time → played time, with fermatas, pauses and tempo changes */
+function buildWarp(holds,pauses,tempo,total){
+  if(!holds.length&&!pauses.length&&!tempo.length)return null;
+  /* one hold per moment (all the voices of a chord share it) */
+  const H=[];holds.sort((a,b)=>a[0]-b[0]).forEach(h=>{const l=H[H.length-1];if(l&&Math.abs(l[0]-h[0])<.03){l[1]=Math.max(l[1],h[1]);l[2]=Math.max(l[2],h[2]);}else H.push(h.slice());});
+  const P=[];pauses.sort((a,b)=>a[0]-b[0]).forEach(q=>{const l=P[P.length-1];if(l&&Math.abs(l[0]-q[0])<.03)l[1]=Math.max(l[1],q[1]);else P.push(q.slice());});
+  /* tempo: each change runs to the next one (or the end); a reset returns to the tempo */
+  const T=[];tempo.sort((a,b)=>a.t-b.t).forEach(x=>{const l=T[T.length-1];if(!l||Math.abs(l.t-x.t)>.03)T.push(x);});
+  const segs=[];
+  T.forEach((x,i)=>{if(x.reset)return;const nx=T.slice(i+1).find(y=>y.t>x.t);segs.push({t0:x.t,t1:nx?nx.t:total+1e-3,f:x.f,toEnd:!nx});});
+  const speed=t=>{let v=1;for(const g of segs){if(t>=g.t0&&t<g.t1){const k=(t-g.t0)/Math.max(.01,g.t1-g.t0);v=1+(g.f-1)*Math.min(1,k*1.25);}}return v;};
+  const stretch=t=>{for(const h of H)if(t>=h[0]&&t<h[1])return(h[1]-h[0]+h[2])/(h[1]-h[0]);return 1;};
+  const end=total+5,dt=.01,ts=[0],ws=[0];let w=0,pi=0;
+  for(let t=0;t<end;t+=dt){
+    const tm=t+dt/2;w+=dt*stretch(tm)/speed(tm);
+    while(pi<P.length&&P[pi][0]<=t+dt){w+=P[pi][1];pi++;}
+    ts.push(t+dt);ws.push(w);
+  }
+  const W=t=>{if(t<=0)return t;const i=Math.min(ts.length-2,Math.floor(t/dt));const k=(t-ts[i])/dt;return ws[i]+(ws[i+1]-ws[i])*k;};
+  return W;
+}
 function buildPerf(){
   const n=activeNote();if(!n)return null;
   const key=n.id+"|"+n.content.length+"|"+hashStr(n.content)+"|"+prefs.chords+"|"+PB.tune;
@@ -3083,12 +3259,18 @@ function buildPerf(){
     if(used){const r=used.r!=null?used.r:autoSwing(used.unit===16?bpm*2:bpm);swingLabel=`swing ${(r/(1-r)).toFixed(1)}:1${used.unit===16?" 16ths":""}`;}
     else swingW=null;
   }
+  /* expressive playback, then the performance clock applied to everything */
+  let timeW=null,total0=Math.max(flat.totalDuration*wn,out.length?Math.max(...out.map(n=>n.e)):0);
+  if(exprFor(ptext,ta,tb)){
+    try{timeW=applyExpression(out,vo,wn,total0,!!swingW);}catch(e){console.error(e);timeW=null;}
+    if(timeW)out.forEach(n=>{n.s=timeW(n.s);n.e=Math.max(n.s+.02,timeW(n.e));});
+  }
   out.sort((a,b)=>a.s-b.s||a.p-b.p);
   const beats=vo.getBeatsPerMeasure?vo.getBeatsPerMeasure():4;
-  const total=Math.max(flat.totalDuration*wn,out.length?out[out.length-1].e:0);
+  const total=Math.max(timeW?timeW(flat.totalDuration*wn):flat.totalDuration*wn,out.length?Math.max(...out.map(n=>n.e)):0);
   const pedalInts=applyPedal(out,prepAbc(n.content),PB.tune,total);
   applyPizz(out,prepAbc(n.content),PB.tune);
-  PB.perf={notes:out,total,wn,tempo:flat.tempo,beats,msm,vo,pedalInts,swingW,swAt,swingLabel};
+  PB.perf={notes:out,total,wn,tempo:flat.tempo,beats,msm,vo,pedalInts,swingW,swAt,swingLabel,timeW};
   PB.perfKey=key;
   return PB.perf;
 }
@@ -3106,6 +3288,7 @@ function buildHighlightEvents(){
     const map=prepAbc(activeNote().content).toOrig;
     PB.events=ts.map(e=>{let t=(e.milliseconds/1000)*k;
       if(perf.swingW){const set=perf.swAt(e.startChar);if(set&&set.on)t=perf.swingW(t/perf.wn,set,.02)*perf.wn;   /* engraver times are rounded to the ms */}
+      if(perf.timeW)t=perf.timeW(t);
       return{t,els:[].concat(...(e.elements||[])).filter(Boolean),sc:map(e.startChar),ec:map(e.endChar),top:e.top};}).sort((a,b)=>a.t-b.t);
   }catch(e){PB.events=[];}
 }
@@ -4377,6 +4560,23 @@ ${ex(["X:1","T:Wind quintet","M:4/4","L:1/4","V:Fl name=\"Flute\"","%%instrument
 ${ex(["X:1","T:String quartet","M:4/4","L:1/4","K:D","%%score (Vln1 Vln2) (Vla) (Vc)","V:Vln1","%%instrument violin","V:Vln2","%%instrument violin","V:Vla clef=alto","%%instrument viola","V:Vc clef=bass","%%instrument cello","[V:Vln1] d2 f2 | a4 |]","[V:Vln2] A2 d2 | f4 |]","[V:Vla] F2 A2 | d4 |]","[V:Vc] D,2 D,2 | D,4 |]"])}
 <p>Names you can use: <code>violin</code>, <code>viola</code>, <code>cello</code>, <code>double-bass</code>, <code>flute</code>, <code>oboe</code>, <code>clarinet</code>, <code>bassoon</code>, <code>piano</code>, <code>harpsichord</code>, <code>clavichord</code>, <code>electric-piano</code>, <code>guitar</code>, <code>steel-guitar</code>, <code>electric-guitar</code>, <code>jazz-guitar</code>, <code>muted-guitar</code>, <code>overdrive-guitar</code>, <code>distortion-guitar</code>, <code>harp</code>, <code>soprano-sax</code>, <code>alto-sax</code>, <code>tenor-sax</code>, <code>baritone-sax</code>, <code>trumpet</code>, <code>french-horn</code> (or <code>horn</code>), <code>trombone</code>, <code>tuba</code>, <code>soprano-ukulele</code> (or <code>ukulele</code>), <code>tenor-ukulele</code>, <code>bass-guitar</code> (or <code>electric-bass</code>), <code>picked-bass</code>, <code>pizzicato-strings</code>, <code>vibraphone</code>, <code>marimba</code>, <code>xylophone</code>, and the synths <code>saw-lead</code> (or <code>synth</code>), <code>square-lead</code>, <code>sine-lead</code>, <code>chiptune</code>, <code>supersaw</code>, <code>synth-pluck</code>, <code>synth-brass</code>, <code>string-machine</code>, <code>warm-pad</code>, <code>sweep-pad</code>, <code>crystal-pad</code>, <code>fm-piano</code>, <code>fm-bells</code>, <code>organ</code>, <code>synth-bass</code>, <code>acid-bass</code>, <code>sub-bass</code>, <code>pwm-pad</code>, <code>reese-bass</code>; and retro sounds <code>chiptune</code>, <code>chip-pulse</code>, <code>chip-triangle</code>, <code>chip-wave</code>, <code>computer-lead</code>, <code>computer-bass</code>, <code>beeper</code>, <code>retro-buzz</code>, <code>crt-glow</code>, <code>vector-arcade</code>, <code>crt-pad</code>. Put it in the tune header, before any <code>V:</code>, to set the whole tune. An unknown name shows as a warning on its line.</p>
 <p><code>%%instrument</code> is a codeABC shorthand that becomes the standard <code>%%MIDI program</code> (violin is program 40), so MIDI exports carry each voice's instrument. You can also write <code>%%MIDI program</code> yourself — codeABC plays it with its nearest sound; program 0 means "not set".</p>
+<h3>Expressive playback</h3>
+<p>Playback follows the score's markings the way a player would — no extra syntax needed:</p>
+<table>
+<tr><th>Marking</th><th>How it plays</th></tr>
+<tr><td>ordinary notes</td><td>very slightly separated, like natural articulation</td></tr>
+<tr><td><code>(slurs)</code></td><td>joined smoothly (legato); the last note of the slur is released a little, ending the phrase</td></tr>
+<tr><td><code>.c</code> staccato · <code>!wedge!c</code> staccatissimo</td><td>about half the note · about a third, a little sharper</td></tr>
+<tr><td><code>(.c .d)</code> portato · <code>!tenuto!c</code> / <code>!-!c</code></td><td>three-quarters, gently separated · full length, slightly leaned on</td></tr>
+<tr><td><code>!>!c</code> accent · <code>!marcato!c</code> · <code>!sfz!c</code> (also <code>!sf!</code>, <code>!fz!</code>, <code>!sffz!</code>, <code>!rfz!</code>)</td><td>stronger than the dynamic around them, in that order; on bowed, wind, brass and synth sounds the note then falls back to the dynamic, as a real <i>sforzando</i> does</td></tr>
+<tr><td><code>!p!</code> … <code>!ff!</code>, hairpins <code>!&lt;(!</code> … <code>!&lt;)!</code></td><td>dynamics as before; on instruments that can hold a sound (strings, winds, brass, saxes, organ, synths) a hairpin also swells or fades <i>inside</i> long notes</td></tr>
+<tr><td><code>"_cresc."</code> · <code>"_dim."</code></td><td>grows or fades gradually to the next written dynamic</td></tr>
+<tr><td><code>!fermata!c</code> (or <code>Hc</code>), also on rests</td><td>held about twice as long, everything waits for it</td></tr>
+<tr><td><code>!breath!</code> · <code>!caesura!</code></td><td>a short breath · a clear pause (a caesura is engraved as // above the staff)</td></tr>
+<tr><td><code>"^rit."</code>, <code>"^rall."</code>, <code>"^allargando"</code> · <code>"^accel."</code></td><td>the tempo eases down (or up) gradually until <code>"^a tempo"</code> or the end; <i>molto</i> and <i>poco</i> make it more or less</td></tr>
+</table>
+${ex(["X:1","T:Phrase","M:3/4","L:1/8","Q:1/4=84","K:G","!p!(DG Bd g2) | !<(!(fe dc BA) | !<)!!f!G2 .B.d !>!g2 |","\"^rit.\"(fe dc) A2 | !fermata!G6 |]"])}
+<p>It is the same every time, so playback, the highlighted notes and the WAV and MIDI exports match. For plain, note-for-note playback, add <code>%%expression off</code> to a tune (or before the first <code>X:</code> for the whole file).</p>
 <h3>Swing <span class="muted">— a codeABC extension</span></h3>
 <p>Jazz is written in even eighth notes but played long-short. Add <code>%%swing</code> to the tune header and playback, WAV and MIDI exports swing every pair of eighths. The score itself doesn't change.</p>
 ${ex(["X:1","T:Blues head","M:4/4","L:1/8","Q:1/4=132","%%swing","K:F","FAcd fdcA | B,DFG BGFD | F2 A2 c2 z2 |]"])}
