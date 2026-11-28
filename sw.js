@@ -7,6 +7,7 @@ const FONTS = "codeabc-fonts";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest",
   "./vendor/abcjs-basic-min.js", "./vendor/jspdf.umd.min.js", "./vendor/svg2pdf.umd.min.js",
+  "./musicxml.js", "./vendor/xml2abc.min.js", "./vendor/jquery.min.js",
   "./icons/icon.svg", "./icons/apple-touch-icon.png", "./icons/favicon-64.png", "./icons/icon-192.png", "./icons/icon-512.png"
 ];
 

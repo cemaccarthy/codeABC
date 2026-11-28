@@ -838,7 +838,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
       <span id="storeStats">0 tunes · 0 KB</span>
       <span class="spacer"></span>
       <button id="btnBackup" class="ib sm" aria-label="Export backup (.json)" title="Export backup (.json)"></button>
-      <button id="btnImport" class="ib sm" aria-label="Upload .abc or backup" title="Upload .abc / .json"></button>
+      <button id="btnImport" class="ib sm" aria-label="Upload .abc, MusicXML or backup" title="Upload .abc, MusicXML (.musicxml / .mxl) or a .json backup"></button>
     </div>
   </aside>
   <div id="scrim" hidden></div>
@@ -1071,7 +1071,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="fxVig"></div><div id="fxScan"></div><div id="fxGrain"></div>
-<input type="file" id="fileInput" hidden multiple accept=".abc,.json,.txt,text/plain,application/json,text/vnd.abc">
+<input type="file" id="fileInput" hidden multiple accept=".abc,.json,.txt,.musicxml,.xml,.mxl,text/plain,application/json,text/vnd.abc,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,application/xml,text/xml">
 <script src="vendor/abcjs-basic-min.js"></script>
 <script>
 (function(){
@@ -1129,6 +1129,7 @@ const IC={
   pause:I('<rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/>'),
   stop:I('<rect x="6.5" y="6.5" width="11" height="11" rx="1.6" fill="currentColor" stroke="none"/>'),
   loop:I('<path d="M17 3.5 20 6.5l-3 3"/><path d="M4 11.5V10a3.5 3.5 0 0 1 3.5-3.5H20"/><path d="M7 20.5 4 17.5l3-3"/><path d="M20 12.5V14a3.5 3.5 0 0 1-3.5 3.5H4"/>'),
+  xml:I('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m10 12.5-2 2 2 2M14 12.5l2 2-2 2"/>'),
   midi:I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v8.5M12 5v8.5M16.5 5v8.5"/><path d="M6 13.5h3M10.5 13.5h3M15 13.5h3"/>'),
   wave:I('<path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0"/>'),
   abcfile:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 17v-4.5a1.5 1.5 0 0 1 3 0V17M9 15h3"/><path d="M14.5 17v-5"/>'),
@@ -3545,6 +3546,34 @@ function currentPerfOrWarn(){
   if(!perf||!perf.notes.length){toast("Nothing to export yet — add some notes",{kind:"danger",icon:IC.warn});sfx("error");return null;}
   return perf;
 }
+/* MusicXML: written from abcjs's reading of the tune (musicxml.js), with each part's instrument */
+async function exportMusicXML(){
+  const n=activeNote();
+  if(!n||!n.content.trim()){toast("Nothing to export yet",{kind:"danger",icon:IC.warn});sfx("error");return;}
+  if(!hasABC()){toast("The score engine didn’t load",{kind:"danger",icon:IC.warn});return;}
+  try{
+    await loadScript("musicxml.js");
+    const prep=prepAbc(n.content);
+    const tunes=ABCJS.parseOnly(prep.text);
+    if(!tunes.length)throw new Error("no tune");
+    const ti=Math.min(PB.tune||0,tunes.length-1);
+    const xs=[];{const rx=/^X:/gm;let m;while(m=rx.exec(prep.text))xs.push(m.index);}
+    const a=xs.length?xs[ti]||0:0,b=xs.length&&xs[ti+1]!=null?xs[ti+1]:prep.text.length;
+    const vp=voicePrograms(prep.text,a,b);
+    const programAt=sc=>{
+      const pr=vp&&sc!=null?vp(sc):undefined;const g=pr?GM_TO_INST(pr):null;
+      const it=g?instOf(g.id):curInst();return{name:it.name,gm:it.gm};
+    };
+    const xml=window.CodeABCMusicXML.toMusicXML(tunes[ti],{programAt});
+    const title=(tunes[ti].metaText&&tunes[ti].metaText.title)||titleOf(n);
+    const name=slug(title)+".musicxml";
+    download(name,xml,"application/vnd.recordare.musicxml+xml");
+    toast(`Exported ${name}`,{kind:"ok",icon:IC.xml,dur:2600});sfx("create");
+  }catch(e){
+    console.error(e);
+    toast(navigator.onLine===false&&!window.CodeABCMusicXML?"The MusicXML converter isn’t cached yet — connect once and try again":"MusicXML export failed",{kind:"danger",icon:IC.warn});sfx("error");
+  }
+}
 function tuneTitleFor(perf){
   const n=activeNote(),i=abcInfo(n.content);
   return (i.titles[PB.tune]||titleOf(n));
@@ -4023,6 +4052,13 @@ async function importFiles(files){
   const targetFolder=prefs.filter==="folder"?ui.folderId:null;
   for(const f of files){
     try{
+      /* MusicXML (from MuseScore, Sibelius, Finale, Dorico…) becomes ABC */
+      if(/\.(musicxml|xml|mxl)$/i.test(f.name)){
+        await loadScript("musicxml.js");
+        const {abc}=await window.CodeABCMusicXML.fromMusicXML(await f.arrayBuffer(),loadScript);
+        notes.unshift({id:uid(),content:abc,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:targetFolder});
+        count++;continue;
+      }
       const text=(await f.text()).replace(/\r\n?/g,"\n");
       if(/\.json$/i.test(f.name)){
         const data=JSON.parse(text);
@@ -4236,6 +4272,7 @@ function exportRows(id){
     {ic:IC.abcfile,lab:"Export as .abc",k:"⌘⇧A",fn:()=>exportAbc(id)},
     {ic:IC.pdf,lab:"Export sheet music (PDF)",k:"⌘⇧P",fn:()=>exportPDF([id])},
     {ic:IC.midi,lab:"Export as .midi",k:"⌘⇧M",fn:()=>exportMidi()},
+    {ic:IC.xml,lab:"Export as MusicXML",k:"⌘⇧X",fn:()=>exportMusicXML()},
     {ic:IC.wave,lab:`Export ${curInst().name.toLowerCase()} audio (.wav)`,k:"⌘⇧U",fn:()=>exportWav()}
   ];
 }
@@ -4732,7 +4769,10 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <tr><td><b>PDF</b></td><td>Vector sheet music, sharp at any zoom; page size, margins, paper and staff size in Settings → PDF</td><td>${K("⌘⇧P")}</td></tr>
 <tr><td><b>.midi</b></td><td>A standard MIDI file for notation programs and DAWs, at the current tempo, set to the chosen instrument, with the sustain pedal</td><td>${K("⌘⇧M")}</td></tr>
 <tr><td><b>.wav</b></td><td>A 16-bit stereo 44.1 kHz recording of the chosen instrument at the current tempo</td><td>${K("⌘⇧U")}</td></tr>
+<tr><td><b>MusicXML</b></td><td>The score for MuseScore, Sibelius, Finale, Dorico and other notation programs: every part and voice (a braced pair of staves becomes one piano-style part), notes, chords, ties, slurs, tuplets, grace notes, articulations, dynamics and hairpins, text, tempo, chord symbols, lyrics, repeats and endings, key / time / clef changes, line breaks, and each part's instrument. With several tunes in a file, the one picked beside the timeline is exported</td><td>${K("⌘⇧X")}</td></tr>
 </table>
+<h3>Importing MusicXML</h3>
+<p>Upload a <b>.musicxml</b>, <b>.xml</b> or compressed <b>.mxl</b> file with the upload button in the sidebar (or drop it on the window) and it becomes a new ABC tune — parts, staves, voices, lyrics, chord symbols, dynamics and repeats included. Each part keeps its General MIDI instrument, so it plays back on the nearest codeABC sound. Conversion uses Willem Vree's <i>xml2abc</i>; very complex scores may need a little tidying afterwards.</p>
 <p>Find them under ⤓ on the Score page, in a tune's ⋯ menu, or with the shortcuts. Select several tunes in the sidebar to export them as one .abc tunebook or one PDF.</p>
 <h3>Transposing</h3>
 <p>⋯ → <i>Transpose</i> moves the whole tune by a semitone (${K("⌘]")} ${K("⌘[")}), rewriting the key signature, notes and chord symbols. <i>Octave up / down</i> (${K("⌘⌥]")} ${K("⌘⌥[")}) works on the selection, or the whole tune when nothing is selected.</p>`},
@@ -4752,6 +4792,7 @@ ${row(K("⌘⇧0"),"Tempo back to 100%",1)}
 ${row(K("⌘⇧O"),"Next instrument",1)}
 ${row(K("⌘⇧G"),"Tablature on / off (guitars, ukuleles, basses)",1)}
 ${row(K("⌘⇧A"),"Export .abc",1)}
+${row(K("⌘⇧X"),"Export MusicXML",1)}
 ${row(K("⌘⇧M"),"Export .midi",1)}
 ${row(K("⌘⇧U"),"Export audio (.wav)",1)}
 ${row(K("⌘I"),"This guide",1)}
@@ -4779,6 +4820,7 @@ ${row(K("[")+K("{")+K('"'),"Close themselves; type the closer to step over it",1
 <li>Piano: <b>Salamander Grand Piano V3</b> by Alexander Holm — CC BY 3.0 (MP3 conversions by Jan Forst, MIT).</li>
 <li>Violin, cello, double bass, flute, clarinet and bassoon: solo recordings from <b>tonejs-instruments</b> (MIT). Oboe, the bassoon's lowest notes, viola section and violin/cello pizzicato: <b>VSCO-2 Community Edition</b> by Sam Gossner (CC0), via tiny-orchestra.</li>
 <li>Saxophones: <b>MTG Solo Saxophones</b> by kinwie, from the Music Technology Group (Universitat Pompeu Fabra) sample packs on Freesound, licensed <b>CC BY 4.0</b>; trimmed, looped and re-levelled for codeABC.</li>
+<li>MusicXML import: <b>xml2abc</b> by Willem Vree (LGPL), with <b>jQuery</b> (MIT); both are loaded only when you import a MusicXML file.</li>
 <li>Harp, trumpet, French horn, trombone and tuba: <b>VSCO-2 Community Edition</b> by Versilian Studios (CC0); the horn's middle notes and the jazz, muted, overdrive and distortion guitars: <b>GeneralUser GS</b>; clean electric guitar: <b>tonejs-instruments</b> (MIT).</li>
 <li>Ukuleles: tenor ukulele recorded by Mateusz Dąbrowski for <b>FreePats</b> (CC0). Electric bass: <b>tonejs-instruments</b> (MIT); picked bass: <b>GeneralUser GS</b>.</li>
 <li>Guitars: recordings from <b>tonejs-instruments</b> (MIT); the double bass pizzicato, the steel guitar's top notes and the harpsichord, electric piano, pizzicato strings, vibraphone, marimba and xylophone: <b>GeneralUser GS</b> by S. Christian Collins, rendered to samples with spessasynth.</li>
@@ -5022,6 +5064,7 @@ function wire(){
     if(e.shiftKey&&k==="p"){e.preventDefault();exportPDF([activeId]);return;}
     if(e.shiftKey&&k==="a"){e.preventDefault();exportAbc(activeId);return;}
     if(e.shiftKey&&k==="m"){e.preventDefault();exportMidi();return;}
+    if(e.shiftKey&&k==="x"){e.preventDefault();exportMusicXML();return;}
     if(e.shiftKey&&k==="u"){e.preventDefault();exportWav();return;}
     if(e.shiftKey&&k==="g"){e.preventDefault();if(curInst().tab)setTab(!prefs.tab);else toast("Tablature is for the guitars — pick one with ♫",{icon:IC.tab,dur:2200});return;}
     if(e.shiftKey&&k==="o"){e.preventDefault();const vis=INSTR.filter(x=>!x.hidden);const i=vis.findIndex(x=>x.id===prefs.instrument);setInstrument(vis[(i+1)%vis.length].id);return;}
