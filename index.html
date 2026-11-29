@@ -675,6 +675,28 @@ input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;b
 #popMove{width:260px;}
 #popNote,#popFolder,#popExport{width:270px;}
 #popInst{width:290px;}
+#popMix{width:372px;}
+.ib.mixbtn{width:auto;padding:0 9px 0 7px;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.8px;border-color:var(--border);}
+.ib.mixbtn svg{width:15px;height:15px;}
+.ib.mixbtn.on{color:var(--on-accent);background:var(--accent);border-color:var(--accent);}
+#app.no-note #btnMix{display:none;}
+.mix-staff{margin:2px 0 8px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.mix-sh{display:flex;justify-content:space-between;gap:8px;font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);padding:7px 10px 5px;background:var(--bg);border-bottom:1px solid var(--border);}
+.mix-row{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-top:1px solid var(--border);transition:opacity .15s;}
+.mix-row:first-of-type{border-top:0;}
+.mix-row.off{opacity:.45;}
+.mix-name{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.mix-name b{font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mix-meta{font-size:10.5px;color:var(--muted);white-space:normal;line-height:1.4;}
+.mix-ctl{display:flex;align-items:center;gap:7px;}
+.mix-ctl input[type=range]{flex:1;min-width:0;}
+.mix-val{font-size:10.5px;color:var(--muted);width:34px;text-align:right;font-variant-numeric:tabular-nums;}
+.mix-b{width:28px;height:24px;border:1px solid var(--border);border-radius:6px;font-size:11px;font-weight:800;color:var(--muted);background:var(--raised);}
+.mix-b:hover{border-color:var(--accent);color:var(--text);}
+.mix-b.m.on{background:var(--red);border-color:var(--red);color:#fff;}
+.mix-b.s.on{background:var(--yellow,#e5c07b);border-color:var(--yellow,#e5c07b);color:#1b1b1b;}
+.mix-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 2px;font-size:10.5px;color:var(--muted);line-height:1.45;}
+.mix-foot .mini{flex:none;}
 .ib.inst{width:auto;padding:0 10px 0 8px;gap:6px;font-size:11px;font-weight:700;color:var(--accent);border-color:var(--border);background:var(--raised);}
 .ib.inst:hover{border-color:var(--accent);}
 .ib.inst svg{width:16px;height:16px;}
@@ -877,6 +899,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
       </div>
       <button id="btnInst" class="ib inst" type="button" aria-label="Choose instrument"><span id="instIco"></span><span id="instLabel">Piano</span></button>
       <button id="btnTab" class="ib tabtg" type="button" aria-label="Tablature" aria-pressed="false" hidden><span id="tabIco"></span><span>TAB</span></button>
+      <button id="btnMix" class="ib mixbtn" type="button" aria-label="Voices: volume, mute and solo" title="Voices — volume, mute and solo for each voice"><span id="mixIco"></span><span>VOICES</span></button>
       <button id="btnInfo" class="ib" aria-label="How to use codeABC" title="How to use codeABC (⌘I)"></button>
       <button id="btnPdf" class="ib" aria-label="Export sheet music as PDF" title="Export sheet music as PDF (⌘⇧P)"></button>
       <button id="btnSettings" class="ib" aria-label="Settings" title="Settings"></button>
@@ -1104,6 +1127,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="popMove" class="pop" hidden></div>
 <div id="popExport" class="pop" hidden></div>
 <div id="popInst" class="pop" hidden></div>
+<div id="popMix" class="pop" hidden></div>
 
 <div id="gate" hidden>
   <button id="gateBtn" class="primary" type="button">link github repository</button>
@@ -1181,6 +1205,7 @@ const IC={
   check:I('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   trash:I('<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>'),
   copy:I('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5.5 14.5V6A1.5 1.5 0 0 1 7 4.5h8.5"/>'),
+  sliders:I('<path d="M5 4v6M5 14v6M12 4v2M12 10v10M19 4v10M19 18v2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="16" r="2"/>'),
   tab:I('<path d="M3 6.5h18M3 10.5h18M3 14.5h18M3 18.5h18"/><rect x="6.5" y="8" width="4" height="5" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="12" width="4" height="5" rx="1" fill="currentColor" stroke="none"/>'),
   dl:I('<path d="M12 4v11M7.5 11 12 15.5 16.5 11M4.5 19.5h15"/>'),
   ul:I('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 19.5h15"/>'),
@@ -2713,7 +2738,8 @@ function voice(ctx,dest,n,when,warp,it){
   it=it||effInst(n);
   /* guitars sound an octave below the written note, as in all guitar music */
   const p=clamp(Math.round(n.p+(it.oct||0)),0,127);
-  const amp0=it.gain*clamp(Math.pow(Math.max(1,n.v)/(it.osc?90:it.ref[layerToUse(it,n.v)]||90),it.dyn),.25,1.55);
+  const mixF=n.mix==null?1:n.mix;if(mixF<=0)return null;   /* the voices panel: volume, mute, solo */
+  const amp0=it.gain*clamp(Math.pow(Math.max(1,n.v)/(it.osc?90:it.ref[layerToUse(it,n.v)]||90),it.dyn),.25,1.55)*mixF;
   const dur=Math.max(.04,(noteEnd(it,n)-n.s)/warp);
   if(it.osc){
     const r=v=>clamp(Math.pow(Math.max(1,v)/90,it.dyn),.25,1.55)/clamp(Math.pow(Math.max(1,n.v)/90,it.dyn),.25,1.55);
@@ -2739,7 +2765,7 @@ function voice(ctx,dest,n,when,warp,it){
   /* mallets and plucked strings ring out whatever the written length */
   const off=it.ring?when+Math.max(dur,buf.duration/rate):when+dur;
   const rel=it.rel(p);
-  const ampAt=v=>it.gain*clamp(Math.pow(Math.max(1,v)/(it.ref[L]||90),it.dyn),.25,1.55);
+  const ampAt=v=>it.gain*clamp(Math.pow(Math.max(1,v)/(it.ref[L]||90),it.dyn),.25,1.55)*mixF;
   /* accents on sustaining instruments: a burst at the attack that then settles */
   g.gain.setValueAtTime(n.vb!=null&&off-when>.2?amp0*(n.boost||1):amp0,when);
   if(n.v2!=null&&off-when>.12)g.gain.linearRampToValueAtTime(ampAt(n.v2),off);          /* a swell inside the note */
@@ -3821,6 +3847,138 @@ function buildWarp(holds,pauses,tempo,total){
   const W=t=>{if(t<=0)return t;const i=Math.min(ts.length-2,Math.floor(t/dt));const k=(t-ts[i])/dt;return ws[i]+(ws[i+1]-ws[i])*k;};
   return W;
 }
+/* ============================== VOICES (MIXER) ==============================
+   The Voices panel lists every voice of the tune, grouped by staff, with its name, clef, stem
+   direction and instrument, and gives each a volume, Mute and Solo. While any voice is soloed,
+   only soloed voices play; Mute always silences. Settings are kept per tune; Reset clears them.
+   They apply to playback and the WAV export. */
+const MIX_KEY="codeabc.mix";
+let MIX=(()=>{try{return JSON.parse(localStorage.getItem(MIX_KEY)||"{}")||{};}catch(e){return{};}})();
+function voiceKeyMap(vo){
+  const m=new Map();
+  (vo&&vo.lines||[]).forEach(l=>(l.staff||[]).forEach((st,si)=>(st.voices||[]).forEach((v,vi)=>v.forEach(el=>{
+    if(el.el_type==="note"&&Number.isFinite(el.startChar))m.set(el.startChar,si+":"+vi);}))));
+  return m;
+}
+const mixTuneKey=()=>{const n=activeNote();return n?viewKey(n)+"#"+(PB.tune||0):null;};
+function mixState(create){const k=mixTuneKey();if(!k)return{};if(!MIX[k]&&create)MIX[k]={};return MIX[k]||{};}
+function mixSave(){
+  const keys=Object.keys(MIX);
+  for(const k of keys)if(!Object.keys(MIX[k]||{}).length)delete MIX[k];
+  try{localStorage.setItem(MIX_KEY,JSON.stringify(MIX));}catch(e){}
+}
+const mixOf=(st,vk)=>st[vk]||{vol:100,mute:false,solo:false};
+function mixActive(){const st=mixState();return Object.values(st).some(v=>v&&(v.mute||v.solo||(v.vol!=null&&v.vol!==100)));}
+function applyMix(perf){
+  if(!perf)return;
+  const st=mixState(),anySolo=Object.values(st).some(v=>v&&v.solo);
+  for(const n of perf.notes){
+    const v=st[n.vk];
+    if(!v&&!anySolo){n.mix=1;continue;}
+    const m=mixOf(st,n.vk);
+    n.mix=(m.mute||(anySolo&&!m.solo))?0:Math.max(0,(m.vol==null?100:m.vol)/100);
+  }
+}
+/* what the panel shows about each voice */
+function voiceInfo(){
+  const perf=buildPerf();if(!perf)return null;
+  const vo=perf.vo,lines=(vo.lines||[]).filter(l=>l.staff);if(!lines.length)return null;
+  const text=prepAbc(activeNote().content).text;
+  const xs=[];{const rx=/^X:/gm;let m;while(m=rx.exec(text))xs.push(m.index);}
+  const a=xs.length?xs[PB.tune]||0:0,b=xs.length&&xs[PB.tune+1]!=null?xs[PB.tune+1]:text.length;
+  /* V: lines: id, name, clef, stem — and which voice each stretch of the text belongs to */
+  const defs={},segs=[];let first=null;
+  const parseV=(id,rest)=>{
+    const d=defs[id]||(defs[id]={id});
+    const q=(k)=>{const m=rest.match(new RegExp("(?:^|\\s)"+k+"\\s*=\\s*(\"[^\"]*\"|\\S+)","i"));return m?m[1].replace(/^"|"$/g,""):null;};
+    const nm=q("name")||q("nm");if(nm)d.name=nm;
+    const cl=q("clef")||(rest.match(/(?:^|\s)(treble|bass|alto|tenor|baritone|soprano|mezzo-soprano|perc|none)(?:[+-]8)?(?=\s|$)/i)||[])[0];if(cl)d.clef=cl.trim();
+    const sm=q("stem")||q("stems");if(sm)d.stem=sm.toLowerCase();
+  };
+  {let i=a;for(const l of text.slice(a,b).split("\n")){
+    const m=l.match(/^V:\s*([^\s\]%]+)(.*)$/);
+    if(m){parseV(m[1],m[2]);segs.push([i,m[1]]);if(first==null)first=m[1];}
+    else{const rx=/\[V:\s*([^\s\]]+)([^\]]*)\]/g;let k;while(k=rx.exec(l)){parseV(k[1],k[2]);segs.push([i+k.index,k[1]]);if(first==null)first=k[1];}}
+    i+=l.length+1;}}
+  const idAt=sc=>{let v=null;for(const[p,id]of segs){if(p<=sc)v=id;else break;}return v||first;};
+  const vprog=voicePrograms(text,a,b);
+  const nm={treble:"treble",bass:"bass",alto:"alto",tenor:"tenor",perc:"percussion",none:"no clef"};
+  const clefName=t=>{const base=String(t||"treble").replace(/[+-]8$/,"");const oct=/\+8$/.test(t)?" (8va)":/-8$/.test(t)?" (8vb)":"";return(nm[base]||base)+oct;};
+  const staffs=[];
+  const nStaff=Math.max(...lines.map(l=>l.staff.length));
+  for(let si=0;si<nStaff;si++){
+    const st0=lines.map(l=>l.staff[si]).find(Boolean)||{};
+    const nv=Math.max(...lines.map(l=>l.staff[si]?l.staff[si].voices.length:0));
+    const group={si,clef:clefName(st0.clef&&st0.clef.type),voices:[]};
+    for(let vi=0;vi<nv;vi++){
+      const vk=si+":"+vi;
+      let firstNote=null,stemEl=null,count=0;
+      for(const l of lines){const v=l.staff[si]&&l.staff[si].voices[vi];if(!v)continue;
+        for(const el of v){if(el.el_type==="stem"&&!stemEl)stemEl=el.direction;if(el.el_type==="note"&&!el.rest){count++;if(!firstNote)firstNote=el;}}}
+      const sc=firstNote?firstNote.startChar:null;
+      const id=sc!=null?idAt(sc):null;
+      const overlay=vi>0&&id&&group.voices.some(x=>x.id===id);
+      const d=(id&&defs[id])||{};
+      let stem=d.stem&&/up|down/.test(d.stem)?d.stem:stemEl||null;
+      if(!stem)stem=nv>1?(vi===0?"up":vi===1?"down":"auto"):"auto";
+      const pr=vprog&&sc!=null?vprog(sc):undefined;const g=pr?GM_TO_INST(pr):null;
+      const inst=g?instOf(g.id).name:null;
+      group.voices.push({vk,id:overlay?null:id,name:overlay?null:(d.name||null),overlay,clef:clefName(d.clef||(st0.clef&&st0.clef.type)),stem,inst,count});
+    }
+    staffs.push(group);
+  }
+  return staffs;
+}
+function buildMixPop(){
+  const n=activeNote();if(!n){popMix.innerHTML="";return;}
+  const info=voiceInfo();
+  const st=mixState(),anySolo=Object.values(st).some(v=>v&&v.solo);
+  const arrow={up:"stems up ↑",down:"stems down ↓",auto:"stems automatic"};
+  let html=`<div class="pop-title">VOICES · ${esc(titleOf(n)).slice(0,40).toUpperCase()}</div>`;
+  if(!info){html+=`<div class="gh-note">Nothing to play yet — add some notes.</div>`;popMix.innerHTML=html;return;}
+  let num=0;
+  info.forEach((g,gi)=>{
+    html+=`<div class="mix-staff"><div class="mix-sh"><span>Staff ${gi+1}${g.voices.length>1?` · ${g.voices.length} voices`:""}</span><span>${esc(g.clef)} clef</span></div>`;
+    g.voices.forEach(v=>{
+      num++;
+      const m=mixOf(st,v.vk),off=m.mute||(anySolo&&!m.solo);
+      const title=v.name||(v.overlay?"Second voice (&)":v.id?`Voice ${v.id}`:`Voice ${num}`);
+      const meta=[v.name&&v.id?`V:${v.id}`:null,`${v.clef} clef`,arrow[v.stem]||v.stem,v.inst?v.inst:`${curInst().name} (♫ instrument)`,`${v.count} note${v.count===1?"":"s"}`].filter(Boolean);
+      html+=`<div class="mix-row${off?" off":""}" data-vk="${v.vk}"><div class="mix-name"><b>${esc(title)}</b><span class="mix-meta">${esc(meta.join(" · "))}</span></div>`+
+        `<div class="mix-ctl"><input type="range" class="mix-vol" min="0" max="150" step="5" value="${m.vol==null?100:m.vol}" aria-label="Volume of ${esc(title)}"><span class="mix-val">${m.vol==null?100:m.vol}%</span>`+
+        `<button class="mix-b m${m.mute?" on":""}" type="button" aria-pressed="${m.mute}" title="Mute">M</button><button class="mix-b s${m.solo?" on":""}" type="button" aria-pressed="${m.solo}" title="Solo — play only soloed voices">S</button></div></div>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`<div class="mix-foot"><span>Applies to playback and the WAV export, and is remembered for this tune.</span><button id="mixReset" class="mini" type="button"${mixActive()?"":" disabled"}>Reset</button></div>`;
+  popMix.innerHTML=html;
+  popMix.querySelectorAll(".mix-row").forEach(row=>{
+    const vk=row.dataset.vk;
+    const set=(patch)=>{const S=mixState(true);S[vk]={...mixOf(S,vk),...patch};const v=S[vk];if(!v.mute&&!v.solo&&(v.vol==null||v.vol===100))delete S[vk];mixSave();mixChanged();};
+    const vol=row.querySelector(".mix-vol"),val=row.querySelector(".mix-val");
+    vol.addEventListener("input",()=>{val.textContent=vol.value+"%";set({vol:+vol.value});});
+    row.querySelector(".mix-b.m").addEventListener("click",()=>{set({mute:!mixOf(mixState(),vk).mute});sfx("toggle");buildMixPop();});
+    row.querySelector(".mix-b.s").addEventListener("click",()=>{set({solo:!mixOf(mixState(),vk).solo});sfx("toggle");buildMixPop();});
+  });
+  const rs=$("mixReset");if(rs)rs.addEventListener("click",()=>{const k=mixTuneKey();if(k)delete MIX[k];mixSave();mixChanged();sfx("tick");buildMixPop();});
+}
+let mixResyncT=null;
+function mixChanged(){
+  if(PB.perf)applyMix(PB.perf);
+  syncMixUI();paintInfo();
+  /* heard straight away, even mid-phrase */
+  clearTimeout(mixResyncT);mixResyncT=setTimeout(()=>resyncPlayback(),90);
+}
+function syncMixUI(){
+  const b=$("btnMix");if(!b)return;
+  const on=!!activeNote()&&mixActive();
+  b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
+}
+function mixSummary(){
+  const st=mixState(),vs=Object.values(st).filter(Boolean);
+  const solo=vs.filter(v=>v.solo).length,mute=vs.filter(v=>v.mute).length;
+  return solo?`${solo} soloed`:mute?`${mute} muted`:vs.some(v=>v.vol!=null&&v.vol!==100)?"mixed":"";
+}
 function buildPerf(){
   const n=activeNote();if(!n)return null;
   const key=n.id+"|"+n.content.length+"|"+hashStr(n.content)+"|"+prefs.chords+"|"+PB.tune;
@@ -3850,6 +4008,8 @@ function buildPerf(){
       out.push({p:e.pitch,s:e.start*wn,e:(e.start+e.duration-gap)*wn,v:e.volume==null?90:e.volume,c:e.cents||0,sc:e.startChar,tr,ins:GM_TO_INST(ins),ws:e.start,we:e.start+e.duration,gap});
     });
   });
+  /* every note knows its voice — "staff:voice" as abcjs lays the tune out — for the mixer */
+  {const vk=voiceKeyMap(vo);out.forEach(n=>{n.vk=vk.get(n.sc)||"0:0";});}
   /* swing: move the off-beat of every pair, then the accents and a little looseness */
   const swAt=swingFor(ptext,ta,tb);let swingW=null,swingLabel="";
   if(swAt){
@@ -3896,6 +4056,7 @@ function buildPerf(){
   applyPizz(out,prepAbc(n.content),PB.tune);
   PB.perf={notes:out,total,wn,tempo:flat.tempo,beats,msm,vo,pedalInts,swingW,swAt,swingLabel,timeW,written:flat.totalDuration*wn};
   PB.perfKey=key;
+  applyMix(PB.perf);
   return PB.perf;
 }
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
@@ -4124,6 +4285,7 @@ function instSummary(perf){
   return ids.map(id=>instOf(id).name.toLowerCase()).join(" · ");
 }
 function paintInfo(){
+  syncMixUI();
   if(PB.loading)return;
   const perf=PB.perf,n=activeNote();
   const i=n?abcInfo(n.content):null;
@@ -4131,6 +4293,7 @@ function paintInfo(){
   if(i&&i.key)bits.push("K:"+i.key);
   if(perf&&perf.tempo)bits.push(`♩=${Math.round(perf.tempo*PB.warp)}`);
   if(perf&&perf.swingLabel)bits.push(perf.swingLabel);
+  {const ms=activeNote()?mixSummary():"";if(ms)bits.push("voices: "+ms);}
   $("tpInfo").innerHTML=esc(bits.join(" · "));
 }
 function syncPlayUI(){
@@ -4470,7 +4633,7 @@ function applyWholeText(text){
 /* ============================== DOM REFS ============================== */
 const app=$("app"),scrim=$("scrim"),noteList=$("noteList"),workspace=$("workspace"),
   searchEl=$("search"),segThumb=$("segThumb"),toasts=$("toasts"),
-  popSettings=$("popSettings"),popNote=$("popNote"),popFolder=$("popFolder"),popMove=$("popMove"),popExport=$("popExport"),popInst=$("popInst"),
+  popSettings=$("popSettings"),popNote=$("popNote"),popFolder=$("popFolder"),popMove=$("popMove"),popExport=$("popExport"),popInst=$("popInst"),popMix=$("popMix"),
   dlgWrap=$("dlgWrap"),dlgInput=$("dlgInput"),infoWrap=$("infoWrap");
 const segBtns=[...document.querySelectorAll("#seg button")];
 const mqWide=window.matchMedia("(min-width: 900px)");
@@ -5335,6 +5498,14 @@ ${ex(["(3ABc (3:2:4ABcd      % triplet; general tuplet","{g}A {/g}A {gag}A     %
 ${ex(["G G A B | c2 B2 |","w:Twin-kle twin-kle lit-tle star","% - splits a word, _ holds a syllable, * skips a note, | jumps to the next bar"])}
 <h3>Several voices</h3>
 ${ex(["%%score {RH LH}","V:RH clef=treble","V:LH clef=bass","[V:RH] d2 GA Bc | d2 G2 G2 |","[V:LH] [G,B,D]4 A,2 | B,6 |"])}
+<h3>Voices: volume, mute and solo</h3>
+<p>Tap <b>VOICES</b> in the top bar to see every voice of the tune, grouped by the staff it is on. Each shows its <b>name</b> (from <code>name=</code> on its <code>V:</code> line), its <b>clef</b>, its <b>stem direction</b> (up, down, or automatic) and its <b>instrument</b> if one is assigned (otherwise the ♫ instrument).</p>
+<ul>
+<li>Drag a voice's slider to change its volume (0–150%).</li>
+<li><b>M</b> mutes a voice. <b>S</b> solos it: while any voice is soloed, only soloed voices play — solo two to hear just that pair.</li>
+<li><b>Reset</b> puts every voice back to normal.</li>
+<li>Changes are heard straight away, even mid-phrase, apply to the WAV export too, and are remembered for each tune. The VOICES button lights up while a tune's mix is changed, and the transport line says what is muted or soloed.</li>
+</ul>
 <h3>An instrument for each voice</h3>
 <p>Put <code>%%instrument</code> under a voice's <code>V:</code> line and that voice plays on that instrument — every voice can have its own. Voices without one use the instrument chosen with ♫ in the top bar.</p>
 <ul><li>The <code>V:</code> lines can be in the tune header (before <code>K:</code>) or in the music; an instrument line just above a <code>V:</code> line also belongs to that voice.</li><li>A voice can change instrument part-way: put a new <code>%%instrument</code> line (or <code>[I:MIDI program 56]</code>) in its music, and it plays from there on.</li></ul>
@@ -5592,7 +5763,7 @@ function setIcons(){
     crumbBack:IC.chevL,selToggle:IC.checkSq,selCancel:IC.x,selDelIco:IC.trash,
     btnBackup:IC.dl,btnImport:IC.ul,btnSettings:IC.gear,btnMore:IC.dots,btnPdf:IC.pdf,btnInfo:IC.info,
     emptyPlus:IC.plus,setUploadIco:IC.ul,setExportIco:IC.dl,setAbcIco:IC.abcfile,setPdfIco:IC.pdf,setResetIco:IC.undo,setOfflineIco:IC.cloud,ghNowIco:IC.ul,ghGuideIco:IC.plus,ghLegacyUpIco:IC.ul,ghLegacyDlIco:IC.dl,ghLegacyDelIco:IC.trash,
-    instIco:IC.music,tabIco:IC.tab,tpPlay:IC.play,tpStop:IC.stop,tpLoop:IC.loop,tpExport:IC.dl,warnIco:IC.warn,infoClose:IC.x
+    instIco:IC.music,tabIco:IC.tab,mixIco:IC.sliders,tpPlay:IC.play,tpStop:IC.stop,tpLoop:IC.loop,tpExport:IC.dl,warnIco:IC.warn,infoClose:IC.x
   };
   for(const[id,svg]of Object.entries(map)){const el=$(id);if(el)el.innerHTML=svg;}
   segBtns.forEach(b=>{const s=b.querySelector(".sgi");if(s)s.innerHTML=b.dataset.mode==="score"?IC.music:IC.pen;});
@@ -5679,6 +5850,7 @@ function wire(){
   $("btnInfo").addEventListener("click",()=>openInfo());
   $("btnTab").addEventListener("click",()=>setTab(!prefs.tab));
   $("btnInst").addEventListener("click",()=>{ensureAudio();buildInstPop();openPop(popInst,$("btnInst"));});
+  $("btnMix").addEventListener("click",()=>{ensureAudio();if(curPop&&curPop.el===popMix){closePop();return;}buildMixPop();openPop(popMix,$("btnMix"));});
   $("setInst").innerHTML=INSTR.filter(i=>!i.hidden).map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join("");
   $("setInst").addEventListener("change",e=>{setInstrument(e.target.value);});
   $("btnPdf").addEventListener("click",()=>{if(activeId)exportPDF([activeId]);});
