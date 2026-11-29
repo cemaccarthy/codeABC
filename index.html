@@ -2007,6 +2007,7 @@ function ensureAudio(){
       const d=ir.getChannelData(ch);let lp=0;
       for(let i=0;i<len;i++){const k=i/len,cut=.9-.82*k;lp+=(Math.random()*2-1-lp)*cut;d[i]=lp*Math.pow(1-k,3.4)*(i<sr*.004?i/(sr*.004):1);}
     }
+    watchAudioState();
     room=AC.createConvolver();room.buffer=ir;
     const wet=AC.createGain();wet.gain.value=.22;room.connect(wet);wet.connect(comp);
     noiseBuf=AC.createBuffer(1,sr,sr);
@@ -2089,6 +2090,12 @@ function playSfx(kind){
       body(205,KNOCK,{gain:.09,decay:.13,send:.35});hiss({dur:.025,type:"lowpass",freq:1100,q:.6,gain:.03});
       body(196,KNOCK,{when:.13,gain:.075,decay:.12,send:.35});hiss({when:.13,dur:.025,type:"lowpass",freq:1000,q:.6,gain:.025});break;
   }
+}
+/* iOS can interrupt or suspend the audio (another app, a call, the lock screen) without the page
+   being hidden: pause there, so the highlight never runs on ahead of silent music */
+function watchAudioState(){
+  if(!AC||AC._watched)return;AC._watched=true;
+  AC.addEventListener("statechange",()=>{if(AC.state!=="running"&&PB.playing)pause();});
 }
 function typeSfx(){  /* a mechanical key: the click of the stem, then the thump of the keycap */
   if(!prefs.sound||!prefs.type||!AC||!noiseBuf)return;
@@ -3887,7 +3894,7 @@ function buildPerf(){
   const total=Math.max(timeW?timeW(flat.totalDuration*wn):flat.totalDuration*wn,out.length?Math.max(...out.map(n=>n.e)):0);
   const pedalInts=applyPedal(out,prepAbc(n.content),PB.tune,total);
   applyPizz(out,prepAbc(n.content),PB.tune);
-  PB.perf={notes:out,total,wn,tempo:flat.tempo,beats,msm,vo,pedalInts,swingW,swAt,swingLabel,timeW};
+  PB.perf={notes:out,total,wn,tempo:flat.tempo,beats,msm,vo,pedalInts,swingW,swAt,swingLabel,timeW,written:flat.totalDuration*wn};
   PB.perfKey=key;
   return PB.perf;
 }
@@ -3899,13 +3906,27 @@ function buildHighlightEvents(){
   try{
     const tc=new ABCJS.TimingCallbacks(vo,{});
     const ts=(tc.noteTimings||[]).filter(e=>e.type==="event"&&(e.startChar!=null||(e.elements&&e.elements.length)));
-    /* align the engraver's clock with the audio clock */
+    /* A highlight lights up exactly when its notes sound: each event takes the start time of the
+       notes written at the same place (the n-th time it is reached, for repeats). Only events with
+       nothing to play — rests — are timed from the engraver's clock, scaled to the *written* length
+       and then given the same swing and expression (fermatas, rit.) as the music. */
     const last=(tc.noteTimings||[]).reduce((m,e)=>Math.max(m,e.milliseconds||0),0)/1000;
-    const k=last>0&&perf.total>0?perf.total/last:1;
+    const written=perf.written||perf.total;
+    const k=last>0&&written>0?written/last:1;
     const map=prepAbc(activeNote().content).toOrig;
-    PB.events=ts.map(e=>{let t=(e.milliseconds/1000)*k;
-      if(perf.swingW){const set=perf.swAt(e.startChar);if(set&&set.on)t=perf.swingW(t/perf.wn,set,.02)*perf.wn;   /* engraver times are rounded to the ms */}
-      if(perf.timeW)t=perf.timeW(t);
+    const at=new Map();
+    for(const n of perf.notes){if(!Number.isFinite(n.sc))continue;if(!at.has(n.sc))at.set(n.sc,[]);at.get(n.sc).push(n.s);}
+    for(const[sc,list]of at){list.sort((a,b)=>a-b);const g=[];for(const t of list)if(!g.length||t-g[g.length-1]>.04)g.push(t);at.set(sc,g);}
+    const seen=new Map();
+    PB.events=ts.slice().sort((a,b)=>a.milliseconds-b.milliseconds).map(e=>{
+      let t;
+      const g=at.get(e.startChar);
+      if(g&&g.length){const i=seen.get(e.startChar)||0;seen.set(e.startChar,i+1);t=g[Math.min(i,g.length-1)];}
+      else{
+        t=(e.milliseconds/1000)*k;
+        if(perf.swingW){const set=perf.swAt(e.startChar);if(set&&set.on)t=perf.swingW(t/perf.wn,set,.02)*perf.wn;   /* engraver times are rounded to the ms */}
+        if(perf.timeW)t=perf.timeW(t);
+      }
       return{t,els:[].concat(...(e.elements||[])).filter(Boolean),sc:map(e.startChar),ec:map(e.endChar),top:e.top};}).sort((a,b)=>a.t-b.t);
   }catch(e){PB.events=[];}
 }
@@ -3974,8 +3995,20 @@ async function play(){
   syncPlayUI();
 }
 function noteIndexAt(pos){const ns=PB.perf?PB.perf.notes:[];let i=0;while(i<ns.length&&ns[i].s<pos-1e-4)i++;return i;}
+/* Line playback up again from where it should be: everything still to come is rescheduled
+   from the current position, so the sound and the highlight continue together. */
+function resyncPlayback(){
+  if(!PB.playing||!AC||!PB.perf)return;
+  const pos=Math.min(curPos(),PB.perf.total);
+  silence(true);PB.p0=pos;PB.t0=AC.currentTime+.05;PB.idx=noteIndexAt(pos);PB.lastTick=0;
+  schedule();paintPosition(pos,true);
+}
 function schedule(){
   if(!PB.playing||!PB.perf)return;
+  /* the timer was held up (app in the background, a busy page): reschedule rather than drop notes */
+  const nowMs=performance.now();
+  if(PB.lastTick&&nowMs-PB.lastTick>350&&AC.state==="running"){PB.lastTick=nowMs;resyncPlayback();return;}
+  PB.lastTick=nowMs;
   const ns=PB.perf.notes,t=AC.currentTime,horizon=t+.4;
   while(PB.idx<ns.length){
     const n=ns[PB.idx],when=PB.t0+(n.s-PB.p0)/PB.warp;
@@ -5864,13 +5897,13 @@ function wire(){
       flushSave();if(PB.playing)pause();ghCacheNow();
       if(activeNote()&&shownId===activeId){capturePos(activeNote());saveViewsNow();}
       if(GH.linked&&ghCfg.auto&&ghPending())ghSync("auto");
-    }else{settle();if(GH.linked)ghSync("visible");}
+    }else{settle();resyncPlayback();if(GH.linked)ghSync("visible");}
   });
   window.addEventListener("online",()=>{if(GH.linked)ghSync("online");});
   window.addEventListener("offline",()=>{GH.online=false;ghStatus();});
   setInterval(()=>{if(GH.linked&&!document.hidden)ghSync("poll");},120000);
-  window.addEventListener("pageshow",settle);
-  window.addEventListener("focus",settle);
+  window.addEventListener("pageshow",()=>{settle();resyncPlayback();});
+  window.addEventListener("focus",()=>{settle();resyncPlayback();});
   window.addEventListener("orientationchange",()=>setTimeout(settle,300));
   window.addEventListener("resize",()=>{moveThumb();settle();});
   if(window.visualViewport){
@@ -5957,7 +5990,7 @@ function init(){
   updateStats();updateSoundStat();syncInstUI();
   /* automated tests only (index.html#cabc-test): a handle on the app's internals */
   if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},ui,GH,PB,
-    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;}};
+    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;},buildHL:()=>buildHighlightEvents(),toOrig:i=>prepAbc(activeNote().content).toOrig(i)};
   /* A fresh launch shows the link screen; returning to a running app reconnects silently */
   let warm=false;try{warm=!!sessionStorage.getItem(GH_SESSION);}catch(e){}
   if(ghReady()&&warm)ghConnect();else showGate();
