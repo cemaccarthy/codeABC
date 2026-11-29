@@ -2,6 +2,70 @@
 
 Write **ABC music notation**, see clean sheet music, and hear it on a sampled concert grand piano. It's a sibling of mdnotes, with the same layout, themes and typefaces, built for music and made for iPad.
 
+Your tunes live in **a GitHub repository you own**, exactly the way mdnotes keeps its notes: every folder in the repository is a folder in the app, and every `.abc` file is a tune. The app keeps a working copy so it opens quickly and works offline, and commits your changes back to GitHub automatically.
+
+---
+
+## Setting up
+
+### 1. Create a repository for your music
+On github.com, create a new **private** repository, for example `my-tunes`. It can be empty, or it can already contain `.abc` files and folders.
+
+> Use a separate private repository for your music. The repository that hosts the app on GitHub Pages is public.
+
+### 2. Create an access key
+1. Go to **Settings → Developer settings → Personal access tokens → Fine-grained tokens**, then select **Generate new token**.
+2. Under **Repository access**, choose **Only select repositories** and pick your music repository.
+3. Under **Permissions → Repository permissions**, set **Contents** to **Read and write**. Nothing else is needed.
+4. Generate the key and copy it. It starts with `github_pat_`.
+
+### 3. Link it in the app
+1. Open codeABC and tap **link github repository**. This opens **Settings → GitHub**.
+2. Paste the **access key**, then enter the **repository** as `owner/name`. Suggestions appear once the key is pasted.
+3. Optional: **Branch** sets which branch to use. Leave it empty for the default branch.
+4. Optional: **Folder in repository** sets which folder acts as the master folder. Leave it empty to use the whole repository.
+5. Tap **Link repository**.
+
+If the repository is empty, the app offers to add the **guide tunes** (a welcome tune, an ABC field guide and three example pieces). You can also add them later from Settings → GitHub.
+
+### Starting the app
+- **A fresh launch**, after the app has been fully closed, shows a single **link github repository** button. Tap it to reconnect. Your repository and key are remembered.
+- **Switching back** to the app while it's still running goes straight to your tunes.
+
+## How tunes map to the repository
+
+| In the app | In the repository |
+|---|---|
+| A folder or subfolder | A folder. An empty one gets a hidden `.gitkeep` file, because Git can't store empty folders. |
+| A tune | An `.abc` file. New tunes ask for a file name first, and the name becomes the tune's `T:` title. |
+| Rename a tune (⋯ → *Rename file…*) | The file is renamed. |
+| Move a tune | The file moves to the other folder. |
+| Delete a tune or folder | The file is removed. It can still be recovered from the repository's history. |
+| Pins, manual order, created/edited dates | `.codeabc.json` at the top of the master folder. |
+
+Other files in the repository, such as a `README.md` or PDFs, are left untouched and aren't shown. Folders whose names start with `.` are hidden from the sidebar.
+
+## Saving and syncing
+- **Automatic (default):** changes are committed a few seconds after you stop typing, or when you leave the app. Several changes made close together become a single commit. **Settings → GitHub → After a pause of** sets the delay, from 2 to 30 seconds.
+- **Manual:** turn off **Save to GitHub automatically**. Changes then wait until you press **⌘S** or tap **Save to GitHub now**.
+- **Pulling changes:** edits made elsewhere are picked up when the app opens, when you return to it, every two minutes while it's open, and whenever you save.
+- **Offline:** keep writing. The status bar shows `offline · N waiting`, and the changes upload once you're back online.
+- **Conflicts:** if the same tune was changed in the app and elsewhere before syncing, both versions are kept. Yours is saved alongside as `Name (conflict).abc`.
+
+The status bar shows the state: `saved to GitHub 14:32`, `waiting to save…`, `saving to GitHub…`, `N unsaved · ⌘S`, `offline · N waiting` or `GitHub error`.
+
+Tunes stored inside the app by earlier versions are no longer shown. If any are still on the device, **Settings → GitHub → Tunes from earlier versions** can upload them to the repository, download a `.json` backup, or delete them.
+
+The access key is stored only on your device and can reach only the repository you chose; revoke it on GitHub at any time. The app talks directly to `api.github.com` — there's no server in between.
+
+## Moving around
+- Each tune remembers whether you last had it in **Write** or **Score**, and for 20 minutes after you leave it (even across app restarts) **exactly where you were**: the score's scroll position, or the code's scroll position and cursor. After that it opens at the top.
+- Tap the **open tune** in the sidebar again to close it.
+- On the Score page, **Space** plays and pauses (⌘↵ works everywhere).
+- Interface sounds are modelled on real ones: a wooden tap, a switch, a ceramic tick, a page turn, two marimba notes, crumpling paper, wooden knocks and mechanical keys, in a small soft room.
+
+---
+
 ## Features
 - **Write** page: ABC code with syntax highlighting in every theme's colours, line numbers, an insert bar of ABC symbols, auto-closing `[ ]` `{ }` `" "`, and red line numbers on lines with errors.
 - **Score** page: engraved sheet music (abcjs) with play / pause, stop, a timeline you can drag, tempo from 40 to 200%, loop, a count-in, and notes that light up as they play. Tap a note to play from it.
@@ -9,7 +73,7 @@ Write **ABC music notation**, see clean sheet music, and hear it on a sampled co
 - **Sustain pedal** (a codeABC extension to ABC): `!ped!` presses the pedal and `!ped-up!` lifts it. The marks are engraved as *Ped.* and *\**, played on the piano, electric piano, vibraphone and synth, and exported to MIDI as CC64.
 - **Guitar tablature**: with either guitar chosen, a TAB button shows six-line tab under every staff, as tall and wide as the staff. Set the strings with `%%tuning DADGAD`, `%%tuning D2 A2 D3 G3 A3 D4` or `%%tuning drop-d`, and add `%%capo 2` for a capo. Without them, the tab uses standard tuning.
 - **Export**: `.abc`, vector **PDF** sheet music, `.midi` (with the chosen instrument and the pedal), and `.wav` (a 16-bit stereo recording of the chosen instrument).
-- Folders, search, pinning, multi-select, a tunebook export, JSON backup, transposition (semitone and octave).
+- Folders (mirroring the repository), search, pinning, multi-select, a tunebook export, JSON backup, transposition (semitone and octave).
 - 34 themes and 32 monospaced typefaces, carried over from mdnotes.
 - Works offline once loaded (service worker). Installs to the iPad Home Screen with its own icon.
 - ⓘ opens a full guide: getting started, an ABC reference, playback and export, and keyboard shortcuts.

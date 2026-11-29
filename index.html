@@ -7,7 +7,8 @@
   2. Repo → Settings → Pages → Deploy from branch → main / root.
   3. Open https://<you>.github.io/<repo>/ in Safari on your iPad.
   4. Share → “Add to Home Screen”. Launch it from the icon.
-  Tunes, folders and settings live on-device. The app, the score engine and the piano are cached for offline use.
+  Tunes live as .abc files in a GitHub repository you link (Settings → GitHub); only settings stay on the device.
+  The app, the score engine and the instruments are cached for offline use, and edits wait offline until they can upload.
   Score engraving, MIDI and transposition: abcjs (MIT). Piano: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0).
   PDF export: jsPDF + svg2pdf.js (MIT), generated entirely on-device as vector sheet music.
 -->
@@ -697,6 +698,28 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 .dlg{width:min(340px,90vw);background:var(--raised);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.55);animation:popIn .18s ease;}
 .dlg h3{font-size:13px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
 .dlg h3 svg{width:16px;height:16px;color:var(--accent);}
+#gate{position:fixed;inset:0;z-index:135;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);padding:24px;}
+#gate[hidden]{display:none;}
+#gateBtn{height:46px;padding:0 22px;font-size:14px;border-radius:11px;}
+#gateBtn:disabled{opacity:.6;}
+#gateMsg{min-height:1.4em;font-size:12px;color:var(--muted);text-align:center;max-width:360px;}
+#dlgHint{margin-top:8px;font-size:11px;color:var(--muted);word-break:break-all;}
+#dlgHint b{color:var(--text);font-weight:600;}#dlgHint i{font-style:normal;color:var(--text);}
+.gh-state{display:flex;flex-direction:column;gap:3px;margin:0 10px 8px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-size:11.5px;color:var(--muted);}
+.gh-state b{color:var(--text);font-size:12.5px;word-break:break-all;}
+.gh-f{display:flex;flex-direction:column;gap:4px;padding:5px 10px;font-size:11px;color:var(--muted);}
+.gh-f input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--text);}
+.gh-f input:focus{border-color:var(--accent);}
+.gh-btns{display:flex;gap:8px;padding:8px 10px 2px;}
+.gh-btns .primary{height:32px;font-size:12px;}
+.gh-msg{padding:4px 10px 6px;font-size:11.5px;color:var(--red);min-height:1em;}
+.gh-msg:empty{display:none;}
+.gh-note{padding:2px 10px 6px;font-size:11.5px;color:var(--muted);line-height:1.5;}
+.gh-help{margin:10px 10px 4px;font-size:11.5px;color:var(--muted);line-height:1.55;}
+.gh-help summary{cursor:pointer;color:var(--accent);padding:4px 0;}
+.gh-help ol{padding-left:18px;margin:6px 0;}.gh-help li{margin:3px 0;}
+.gh-help b{color:var(--text);}.gh-help code{font-size:11px;}
+#popSettings.over-gate{z-index:160;}
 #dlgInput{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:13px;transition:border-color .15s;}
 #dlgInput:focus{border-color:var(--accent);}
 #dlgInput.shake{animation:shake .3s;}
@@ -920,7 +943,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
       </div>
       <div id="scorePane">
         <div id="transport">
-          <button id="tpPlay" type="button" aria-label="Play" title="Play / pause (⌘↵)"></button>
+          <button id="tpPlay" type="button" aria-label="Play" title="Play / pause (⌘↵, or Space on the Score page)"></button>
           <button id="tpStop" class="ib" type="button" aria-label="Stop and rewind" title="Stop &amp; rewind (⌘.)"></button>
           <div class="tp-mid">
             <div class="tp-row">
@@ -981,6 +1004,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="set-tab" type="button" data-stab="score">Score</button>
     <button class="set-tab" type="button" data-stab="pdf">PDF</button>
     <button class="set-tab" type="button" data-stab="library">Library</button>
+    <button class="set-tab" type="button" data-stab="github">GitHub</button>
   </div>
   <div id="setAppearance">
     <div id="themeGrid"></div>
@@ -1030,6 +1054,40 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <div class="set-row"><span class="slab">Page numbers</span><label class="switch"><input type="checkbox" id="pdfNums"><i></i></label></div>
     <div class="pop-foot">PDFs are vector sheet music made on this device: they stay sharp at any zoom and print cleanly.</div>
   </div>
+  <div id="setGithub" hidden>
+    <div class="pop-title">REPOSITORY</div>
+    <div id="ghState" class="gh-state"></div>
+    <label class="gh-f"><span>Access key</span><input id="ghToken" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <label class="gh-f"><span>Repository</span><input id="ghRepo" list="ghRepoList" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="owner/repository"></label>
+    <datalist id="ghRepoList"></datalist>
+    <label class="gh-f"><span>Branch</span><input id="ghBranch" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="default branch"></label>
+    <label class="gh-f"><span>Folder in repository</span><input id="ghRoot" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="whole repository"></label>
+    <div class="gh-btns"><button id="ghLink" class="primary" type="button">Link repository</button><button id="ghUnlink" class="mini" type="button" hidden>Unlink</button></div>
+    <div id="ghMsg" class="gh-msg"></div>
+    <div class="pop-title">SAVING</div>
+    <div class="set-row"><span class="slab">Save to GitHub automatically</span><label class="switch"><input type="checkbox" id="ghAuto" checked><i></i></label></div>
+    <div class="set-row" id="ghDelayRow"><span class="slab">After a pause of</span><input type="range" id="ghDelay" min="2" max="30" step="1" value="4"><span class="sval" id="ghDelayVal">4s</span></div>
+    <button class="menu-row" id="ghNow" type="button"><span id="ghNowIco"></span><span class="mlab">Save to GitHub now <kbd>⌘S</kbd></span></button>
+    <button class="menu-row" id="ghGuide" type="button"><span id="ghGuideIco"></span><span class="mlab">Add the guide tunes to the repository</span></button>
+    <div id="ghLegacy" hidden>
+      <div class="pop-title">TUNES FROM EARLIER VERSIONS</div>
+      <div class="gh-note" id="ghLegacyTxt"></div>
+      <button class="menu-row" id="ghLegacyUp" type="button"><span id="ghLegacyUpIco"></span><span class="mlab">Upload them to the repository</span></button>
+      <button class="menu-row" id="ghLegacyDl" type="button"><span id="ghLegacyDlIco"></span><span class="mlab">Download a backup (.json)</span></button>
+      <button class="menu-row danger" id="ghLegacyDel" type="button"><span id="ghLegacyDelIco"></span><span class="mlab">Delete them from this device</span></button>
+    </div>
+    <details class="gh-help">
+      <summary>How to create an access key</summary>
+      <ol>
+        <li>On github.com, create a <b>private</b> repository for your music (e.g. <code>my-tunes</code>).</li>
+        <li>Open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b> and tap <b>Generate new token</b>.</li>
+        <li>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick your music repository.</li>
+        <li>Under <b>Permissions → Repository permissions</b> set <b>Contents</b> to <b>Read and write</b>.</li>
+        <li>Generate it, copy the key (it starts with <code>github_pat_</code>) and paste it above.</li>
+      </ol>
+      <p>The key is stored only on this device and can only reach the repository you chose. Revoke it on GitHub at any time.</p>
+    </details>
+  </div>
   <div id="setLibrary" hidden>
     <div class="pop-title">IMPORT / EXPORT</div>
     <button class="menu-row" id="setUpload" type="button"><span id="setUploadIco"></span><span class="mlab">Upload .abc / backup…</span></button>
@@ -1038,7 +1096,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC · stored on this device</div>
+    <div class="pop-foot" id="setStats">codeABC · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1047,10 +1105,15 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="popExport" class="pop" hidden></div>
 <div id="popInst" class="pop" hidden></div>
 
+<div id="gate" hidden>
+  <button id="gateBtn" class="primary" type="button">link github repository</button>
+  <div id="gateMsg" aria-live="polite"></div>
+</div>
 <div id="dlgWrap" hidden>
   <div class="dlg" role="dialog" aria-modal="true">
     <h3><span id="dlgIco"></span><span id="dlgTitle">New folder</span></h3>
     <input id="dlgInput" maxlength="48" autocorrect="off" autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Folder name">
+    <div id="dlgHint" hidden></div>
     <div class="dlg-btns">
       <button id="dlgCancel" class="mini" type="button">Cancel</button>
       <button id="dlgOk" class="primary" type="button">Create</button>
@@ -1235,15 +1298,19 @@ let dragging=null,saveT=null,prevCur=-1,dlgSubmit=null;
 
 /* ---------- seeds: public-domain melodies ---------- */
 function seedData(){
-  const t=now();
-  const fPrac={id:uid(),name:"Practice",parentId:null,created:t-4*864e5};
-  const fTrad={id:uid(),name:"Traditional",parentId:null,created:t-4*864e5};
-  const fJigs={id:uid(),name:"Jigs & reels",parentId:fTrad.id,created:t-3*864e5};
   const welcome=[
     "% ❯ Welcome to codeABC",
     "% Write ABC music notation here; press Score (⌘E) to see the sheet music",
-    "% and ▶ (⌘↵) to hear it on a grand piano. Lines starting with % are comments.",
+    "% and ▶ (⌘↵, or Space in Score) to hear it. Lines starting with % are comments.",
     "% Tap ⓘ in the top bar any time for the full guide.",
+    "%",
+    "% Where your tunes live: plain .abc files in your own GitHub repository.",
+    "% - every folder and subfolder in the repository is a folder here; every .abc file is a tune",
+    "% - new tunes ask for a file name first; rename a file from its ⋯ menu",
+    "% - changes are saved to GitHub a few seconds after you stop typing (⚙ Settings → GitHub)",
+    "% - offline? keep writing — changes upload when you're back; edits made in two places keep both",
+    "% - each tune remembers Write or Score, and for 20 minutes exactly where you were",
+    "% - tap the open tune in the sidebar again to close it",
     "X:1",
     "T:Twinkle, Twinkle, Little Star",
     "C:Traditional",
@@ -1331,46 +1398,41 @@ function seedData(){
     "\"G\"gdd gdd | gdd gfg | \"D\"aee aee | aee agf |",
     "\"G\"gfg \"C\"afg | \"G\"fed \"C\"edc | \"D\"Bcd cAF | \"G\"GBA G3 |]"
   ].join("\n");
-  return {
-    folders:[fPrac,fTrad,fJigs],
-    notes:[
-      {id:uid(),content:welcome,created:t-4*864e5,updated:t-2*6e4,pinned:true,order:0,folderId:null},
-      {id:uid(),content:guide,created:t-4*864e5,updated:t-864e5,pinned:false,order:1,folderId:null},
-      {id:uid(),content:minuet,created:t-3*864e5,updated:t-3*36e5,pinned:false,order:2,folderId:fPrac.id},
-      {id:uid(),content:ode,created:t-3*864e5,updated:t-5*36e5,pinned:false,order:3,folderId:fPrac.id},
-      {id:uid(),content:wash,created:t-2*864e5,updated:t-2*864e5,pinned:false,order:4,folderId:fJigs.id}
-    ]
-  };
+  return {guides:[
+    {name:"Welcome to codeABC",content:welcome,pinned:true},
+    {name:"ABC field guide",content:guide},
+    {name:"Minuet in G",content:minuet,folder:"Practice"},
+    {name:"Ode to Joy",content:ode,folder:"Practice"},
+    {name:"The Irish Washerwoman",content:wash,folder:"Traditional/Jigs & reels"}
+  ]};
 }
 function normalizeNote(n){
-  return {id:String(n.id||uid()),content:String(n.content||""),created:+n.created||now(),updated:+n.updated||now(),pinned:!!n.pinned,order:Number.isFinite(+n.order)?+n.order:0,folderId:n.folderId||null};
+  return {id:String(n.id||uid()),file:String(n.file||""),content:String(n.content||""),created:+n.created||now(),updated:+n.updated||now(),pinned:!!n.pinned,order:Number.isFinite(+n.order)?+n.order:0,folderId:n.folderId||null};
 }
 function load(){
+  /* Only preferences live on the device now. Tunes from earlier versions are moved aside
+     (Settings → GitHub offers to upload, back up or delete them) and never shown. */
   let raw=null;
   try{raw=localStorage.getItem(KEY);}catch(e){storageOK=false;}
-  if(raw){
-    try{
-      const d=JSON.parse(raw);
-      notes=(Array.isArray(d.notes)?d.notes:[]).map(normalizeNote);
-      folders=(Array.isArray(d.folders)?d.folders:[]).map(f=>({id:String(f.id||uid()),name:String(f.name||"Folder"),parentId:f.parentId||null,created:+f.created||now()}));
-      prefs={...DEF_PREFS,...(d.prefs||{})};
-      sanitizePrefs();
-      activeId=d.activeId||null;
-      ui.folderId=folders.some(f=>f.id===prefs.lastFolder)?prefs.lastFolder:null;
-      const fids=new Set(folders.map(f=>f.id));
-      notes.forEach(n=>{if(n.folderId&&!fids.has(n.folderId))n.folderId=null;});
-      folders.forEach(f=>{if(f.parentId&&!fids.has(f.parentId))f.parentId=null;});
-    }catch(e){const s=seedData();notes=s.notes;folders=s.folders;activeId=notes[0].id;}
-  }else{
-    const s=seedData();notes=s.notes;folders=s.folders;activeId=notes[0].id;
-  }
+  notes=[];folders=[];activeId=null;
+  if(!raw)return;
+  try{
+    const d=JSON.parse(raw);
+    if(Array.isArray(d.notes)&&d.notes.length&&!localStorage.getItem(LEGACY_KEY)){
+      localStorage.setItem(LEGACY_KEY,JSON.stringify({notes:d.notes,folders:d.folders||[],saved:now()}));
+    }
+    prefs={...DEF_PREFS,...(d.prefs||{})};
+    sanitizePrefs();
+    if(Array.isArray(d.notes))localStorage.setItem(KEY,JSON.stringify({v:2,prefs}));
+  }catch(e){}
 }
 function persist(){
   try{
     prefs.lastFolder=ui.folderId;
-    localStorage.setItem(KEY,JSON.stringify({v:1,notes,folders,prefs,activeId}));
-    storageOK=true;setSaveState("saved");updateStats();
-  }catch(e){storageOK=false;setSaveState("error");}
+    localStorage.setItem(KEY,JSON.stringify({v:2,prefs}));
+    storageOK=true;
+  }catch(e){storageOK=false;}
+  updateStats();ghNoteChanged();ghStatus();
 }
 const byId=id=>notes.find(n=>n.id===id);
 const folderById=id=>folders.find(f=>f.id===id);
@@ -1415,9 +1477,11 @@ function abcInfo(src){
   if(!o.tunes&&src.trim())o.tunes=1;
   return o;
 }
+function contentTitle(content){return(abcInfo(content).title||"Untitled").slice(0,80);}
 function titleOf(n){
   const i=abcInfo(n.content);
   if(i.title)return i.title.slice(0,80);
+  if(n.file)return fileStem(n.file);
   const first=n.content.split("\n").find(l=>l.trim()&&!/^\s*%/.test(l)&&!FIELD_RX.test(l));
   return first?first.trim().slice(0,40):"Untitled";
 }
@@ -1446,46 +1510,596 @@ function scopeNotes(){
   return arr;
 }
 
-/* ============================== INTERFACE SOUNDS ============================== */
-let AC=null,master=null,noiseBuf=null,lastType=0;
+/* ============================== GITHUB REPOSITORY ==============================
+   Tunes live only in a GitHub repository (the "master folder"), exactly as mdnotes keeps its
+   notes. Every folder and subfolder under the chosen folder is a folder here, every .abc file
+   is a tune, and pins / manual order / dates live in .codeabc.json. The app keeps a working
+   copy in IndexedDB so it opens instantly and works offline; changes are committed back in
+   batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
+const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
+let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
+const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
+  syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
+function saveGhCfg(){try{localStorage.setItem(GH_KEY,JSON.stringify(ghCfg));}catch(e){}}
+const ghReady=()=>!!(ghCfg.token&&ghCfg.owner&&ghCfg.repo&&ghCfg.branch);
+const ghRootDir=()=>(ghCfg.root||"").replace(/^\/+|\/+$/g,"");
+const ghR=()=>{const r=ghRootDir();return r?r+"/":"";};
+const ghRepoKey=()=>`${ghCfg.owner}/${ghCfg.repo}@${ghCfg.branch}:${ghRootDir()}`;
+const ghRepoPath=()=>`/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}`;
+const encPath=p=>p.split("/").map(encodeURIComponent).join("/");
+const unescHtml=s=>s.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
+
+/* ---- names & paths ---- */
+function cleanName(s){return String(s||"").replace(/[\/\\:*?"<>|\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().replace(/^\.+/,"").slice(0,120).trim();}
+function fileNameFor(name){let s=cleanName(name)||"Untitled";if(!/\.abc$/i.test(s))s+=".abc";return s;}
+const fileStem=f=>String(f||"").replace(/\.abc$/i,"");
+function uniqueFile(fid,file,exceptId){
+  const stem=fileStem(file),ext=(file.match(/\.abc$/i)||[".abc"])[0];
+  const taken=new Set(notes.filter(n=>n.id!==exceptId&&(n.folderId||null)===(fid||null)).map(n=>(n.file||"").toLowerCase()));
+  let cand=stem+ext,k=2;
+  while(taken.has(cand.toLowerCase()))cand=`${stem} ${k++}${ext}`;
+  return cand;
+}
+function uniqueFolderName(pid,name,exceptId){
+  const taken=new Set(folders.filter(f=>f.id!==exceptId&&(f.parentId||null)===(pid||null)).map(f=>f.name.toLowerCase()));
+  let cand=name,k=2;
+  while(taken.has(cand.toLowerCase()))cand=`${name} ${k++}`;
+  return cand;
+}
+function folderDir(fid){return folderChain(fid).map(f=>f.name).join("/");}
+function notePath(n){const d=folderDir(n.folderId);return ghR()+(d?d+"/":"")+n.file;}
+const noteRepoDir=n=>{const d=folderDir(n.folderId);return(ghR()+d).replace(/\/$/,"");};
+function ghRel(p){const R=ghR();return p.startsWith(R)?p.slice(R.length):null;}
+function ghKind(p){
+  const rel=ghRel(p);if(!rel)return null;
+  if(rel===".codeabc.json")return"meta";
+  const segs=rel.split("/"),last=segs[segs.length-1],dirs=segs.slice(0,-1);
+  if(dirs[0]==="assets"||dirs.some(s=>s.startsWith(".")))return null;
+  if(last===".gitkeep")return dirs.length?"keep":null;
+  if(last.startsWith("."))return null;
+  return/\.abc$/i.test(last)?"md":null;   /* (kind "md" = a tune file) */
+}
+function ghDirOk(p){const rel=ghRel(p);if(!rel)return false;const s=rel.split("/");return s[0]!=="assets"&&!s.some(x=>x.startsWith("."));}
+function ensureFolderPath(rel){
+  let pid=null;
+  for(const seg of (rel||"").split("/").filter(Boolean)){
+    let f=folders.find(x=>(x.parentId||null)===pid&&x.name===seg);
+    if(!f){f={id:uid(),name:seg,parentId:pid,created:now()};folders.push(f);}
+    pid=f.id;
+  }
+  return pid;
+}
+const folderByRel=rel=>folders.find(f=>folderDir(f.id)===rel);
+const noteByPath=p=>notes.find(n=>notePath(n)===p);
+function subtreeIds(fid){const ids=new Set([fid]);let grew=true,g=0;while(grew&&g++<64){grew=false;for(const f of folders)if(f.parentId&&ids.has(f.parentId)&&!ids.has(f.id)){ids.add(f.id);grew=true;}}return ids;}
+
+/* ---- the files the repository should contain right now ---- */
+function ghMetaText(){
+  const pinned=[],order={},times={};
+  for(const n of notes){
+    const rel=ghRel(notePath(n));
+    if(n.pinned)pinned.push(rel);
+    order[rel]=n.order||0;
+    times[rel]=[Math.round((n.created||0)/1000),Math.round((n.updated||0)/1000)];
+  }
+  const so=o=>Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]]));
+  return JSON.stringify({app:"codeABC",version:1,pinned:pinned.sort(),order:so(order),times:so(times)},null,1)+"\n";
+}
+function ghDesired(){
+  const out={},R=ghR(),withNotes=new Set();
+  for(const n of notes){
+    out[notePath(n)]=n.content;
+    let f=n.folderId,g=0;while(f&&g++<64){withNotes.add(f);f=(folderById(f)||{}).parentId;}
+  }
+  for(const f of folders){
+    const k=R+folderDir(f.id)+"/.gitkeep";
+    if(!withNotes.has(f.id)||GH.base[k])out[k]=GH.base[k]?GH.base[k].text:"";
+  }
+  out[R+".codeabc.json"]=ghMetaText();
+  return out;
+}
+function ghDiff(){
+  const d=ghDesired(),ch=[];
+  for(const p in d){const b=GH.base[p];if(!b||b.text!==d[p])ch.push({path:p,text:d[p]});}
+  for(const p in GH.base)if(!(p in d))ch.push({path:p,del:true});
+  return ch;
+}
+/* dates alone changing in .codeabc.json is not worth a commit; it rides along with the next real one */
+function ghMetaMeaningful(text){
+  const b=GH.base[ghR()+".codeabc.json"];if(!b)return true;
+  try{
+    const o=JSON.parse(b.text||"{}"),n=JSON.parse(text),J=JSON.stringify;
+    return J(o.pinned)!==J(n.pinned)||J(o.order)!==J(n.order)||Object.keys(o.times||{}).join()!==Object.keys(n.times||{}).join();
+  }catch(e){return true;}
+}
+function ghRealDiff(){return ghDiff().filter(c=>ghKind(c.path)!=="meta"||c.del||ghMetaMeaningful(c.text));}
+function ghPending(){return GH.linked?ghRealDiff().length+GH.pendingAssets.length:0;}
+
+/* ---- low level ---- */
+const te=new TextEncoder();
+async function gitSha(bytes){
+  const h=te.encode("blob "+bytes.length+"\0"),all=new Uint8Array(h.length+bytes.length);
+  all.set(h);all.set(bytes,h.length);
+  const d=await crypto.subtle.digest("SHA-1",all);
+  return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const b64ToBytes=b=>Uint8Array.from(atob(String(b).replace(/\s/g,"")),c=>c.charCodeAt(0));
+function bytesToB64(u8){let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
+class GhError extends Error{constructor(m,status,net){super(m);this.status=status;this.net=net;}}
+async function ghApi(method,path,body,token){
+  let r;
+  try{
+    r=await fetch("https://api.github.com"+path,{method,cache:"no-store",headers:{
+      "Accept":"application/vnd.github+json","Authorization":"Bearer "+(token||ghCfg.token),"X-GitHub-Api-Version":"2022-11-28",
+      ...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  }catch(e){throw new GhError("You're offline",0,true);}
+  if(!r.ok){
+    let msg="";try{msg=(await r.json()).message||"";}catch(_){}
+    if(r.status===401)msg="GitHub rejected the access key (it may have expired)";
+    else if(r.status===403&&/not accessible|permission/i.test(msg))msg="The access key isn't allowed to change this repository — give it Contents: Read and write";
+    else if(r.status===404&&!msg.includes("empty"))msg=msg||"Not found";
+    throw new GhError(msg||("GitHub error "+r.status),r.status,false);
+  }
+  return r.status===204?null:r.json();
+}
+async function ghBlobText(sha){const b=await ghApi("GET",`${ghRepoPath()}/git/blobs/${sha}`);return new TextDecoder().decode(b64ToBytes(b.content));}
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const it=items[i++];await fn(it);}}));}
+
+/* ---- working copy in IndexedDB ---- */
+function ghDbOpen(){
+  if(GH.db)return Promise.resolve(GH.db);
+  return new Promise(res=>{
+    try{
+      const r=indexedDB.open("codeabc-github",1);
+      r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("kv"))r.result.createObjectStore("kv");};
+      r.onsuccess=()=>{GH.db=r.result;res(GH.db);};
+      r.onerror=()=>res(null);r.onblocked=()=>res(null);
+    }catch(e){res(null);}
+  });
+}
+async function kvGet(k){const db=await ghDbOpen();if(!db)return null;return new Promise(res=>{try{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null);}catch(e){res(null);}});}
+async function kvSet(k,v){const db=await ghDbOpen();if(!db)return false;return new Promise(res=>{try{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);}catch(e){res(false);}});}
+async function kvDelPrefix(prefix){
+  const db=await ghDbOpen();if(!db)return;
+  return new Promise(res=>{try{
+    const tx=db.transaction("kv","readwrite"),st=tx.objectStore("kv"),q=st.openCursor();
+    q.onsuccess=()=>{const c=q.result;if(!c)return;if(String(c.key).startsWith(prefix))c.delete();c.continue();};
+    tx.oncomplete=()=>res();tx.onerror=()=>res();
+  }catch(e){res();}});
+}
+function ghCacheSoon(){clearTimeout(GH.saveT);GH.saveT=setTimeout(ghCacheNow,400);}
+function ghCacheNow(){
+  clearTimeout(GH.saveT);GH.saveT=null;
+  if(!GH.linked)return Promise.resolve(false);
+  return kvSet("state:"+ghRepoKey(),{notes,folders,activeId,base:GH.base,dirs:GH.dirs,files:GH.files,head:GH.head,tree:GH.tree,pendingAssets:GH.pendingAssets,lastSync:GH.lastSync});
+}
+
+/* ---- pull: bring the repository's changes in (three-way: base / local / remote) ---- */
+async function ghInitEmpty(){
+  await ghApi("PUT",`${ghRepoPath()}/contents/${encPath(ghR()+".codeabc.json")}`,
+    {message:"codeABC: set up repository",content:bytesToB64(te.encode(ghMetaText()))});
+}
+async function ghPull(){
+  const br=encPath(ghCfg.branch);let ref;
+  try{ref=await ghApi("GET",`${ghRepoPath()}/git/ref/heads/${br}`);}
+  catch(e){
+    if(e.status===409){await ghInitEmpty();ref=await ghApi("GET",`${ghRepoPath()}/git/ref/heads/${br}`);}
+    else if(e.status===404)throw new GhError(`Branch “${ghCfg.branch}” wasn't found in ${ghCfg.owner}/${ghCfg.repo}`,404,false);
+    else throw e;
+  }
+  const head=ref.object.sha;
+  if(head===GH.head&&GH.tree)return false;
+  const cm=await ghApi("GET",`${ghRepoPath()}/git/commits/${head}`);
+  const tr=await ghApi("GET",`${ghRepoPath()}/git/trees/${cm.tree.sha}?recursive=1`);
+  if(tr.truncated)toast("This repository is very large — some files may be missing",{kind:"danger",icon:IC.warn,dur:5000});
+  const remote={},files={},dirs=[];
+  for(const e of tr.tree||[]){
+    if(e.type==="blob"){files[e.path]=e.sha;if(ghKind(e.path))remote[e.path]=e.sha;}
+    else if(e.type==="tree"&&ghDirOk(e.path))dirs.push(ghRel(e.path));
+  }
+  await ghMerge(remote,dirs);
+  GH.files=files;GH.head=head;GH.tree=cm.tree.sha;GH.dirs=dirs;
+  return true;
+}
+async function ghMerge(remote,dirs){
+  const all=new Set([...Object.keys(remote),...Object.keys(GH.base)]);
+  const changed=[...all].filter(p=>(remote[p]||null)!==(GH.base[p]?GH.base[p].sha:null));
+  const texts={};
+  await pool(changed.filter(p=>remote[p]),6,async p=>{texts[p]=await ghBlobText(remote[p]);});
+  /* decide against what is on screen *now*, after the downloads */
+  const desired=ghDesired();
+  for(const rel of dirs)ensureFolderPath(rel);
+  const rank=p=>{const k=ghKind(p);return k==="meta"?2:k==="keep"?0:1;};
+  let metaText=null,conflicts=0,activeGone=false,activeChanged=false;
+  for(const p of changed.sort((a,b)=>rank(a)-rank(b))){
+    const kind=ghKind(p),rt=remote[p]?texts[p]:null,bt=GH.base[p]?GH.base[p].text:null,lt=p in desired?desired[p]:null;
+    if(kind==="meta"){if(rt!=null&&(bt==null||lt===bt))metaText=rt;}
+    else if(kind==="keep"){if(rt!=null)ensureFolderPath(ghRel(p).split("/").slice(0,-1).join("/"));}
+    else if(lt===bt||(lt==null&&rt!=null)){       /* untouched here (or deleted here but edited there): take theirs */
+      const n=noteByPath(p);
+      if(rt==null){if(n){notes=notes.filter(x=>x!==n);if(n.id===activeId)activeGone=true;}}
+      else if(n){if(n.content!==rt){n.content=rt;if(n.id===activeId)activeChanged=true;}}
+      else{
+        const rel=ghRel(p),seg=rel.split("/");
+        notes.push({id:uid(),file:seg.pop(),content:rt,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:ensureFolderPath(seg.join("/"))});
+      }
+    }else if(rt!=null&&lt!==rt){                   /* changed on both sides: keep both */
+      const n=noteByPath(p);
+      if(n){
+        n.file=uniqueFile(n.folderId,fileStem(n.file)+" (conflict).abc",n.id);
+        notes.push({id:uid(),file:p.split("/").pop(),content:rt,created:now(),updated:now(),pinned:false,order:(n.order||0)+.5,folderId:n.folderId});
+        conflicts++;
+      }
+    }
+    /* (deleted there but edited here: keep ours — it is uploaded again) */
+    if(remote[p])GH.base[p]={sha:remote[p],text:rt};else delete GH.base[p];
+  }
+  /* folders removed in the repository (and empty here) go too */
+  const rset=new Set(dirs);
+  for(const rel of GH.dirs){
+    if(rset.has(rel))continue;
+    const f=folderByRel(rel);if(!f)continue;
+    const ids=subtreeIds(f.id);
+    if(notes.some(n=>ids.has(n.folderId)))continue;
+    folders=folders.filter(x=>!ids.has(x.id));
+    if(ids.has(ui.folderId))ui.folderId=null;
+  }
+  if(metaText!=null)ghApplyMeta(metaText);
+  if(activeGone)activeId=null;
+  if(activeChanged){const n=activeNote();if(n&&ta.value!==n.content){const s=ta.selectionStart,e=ta.selectionEnd;ta.value=n.content;buildHighlight();updateCounts();invalidatePerf();try{ta.setSelectionRange(Math.min(s,ta.value.length),Math.min(e,ta.value.length));}catch(_){}}}
+  if(conflicts)toast(`${conflicts} tune${conflicts===1?"":"s"} changed in two places — both versions kept (“… (conflict)”)`,{kind:"danger",icon:IC.warn,dur:7000});
+}
+function ghApplyMeta(text){
+  let m;try{m=JSON.parse(text);}catch(e){return;}
+  const pinned=new Set(Array.isArray(m.pinned)?m.pinned:[]),order=m.order||{},times=m.times||{};
+  for(const n of notes){
+    const rel=ghRel(notePath(n));
+    n.pinned=pinned.has(rel);
+    if(Number.isFinite(+order[rel]))n.order=+order[rel];
+    const t=times[rel];if(Array.isArray(t)){if(t[0])n.created=t[0]*1000;if(t[1])n.updated=t[1]*1000;}
+  }
+}
+
+/* ---- push: one commit with everything that changed ---- */
+async function ghPush(){
+  const changes=ghDiff(),assets=GH.pendingAssets.slice();
+  if(!changes.length&&!assets.length)return false;
+  if(!assets.length&&!ghRealDiff().length)return false;
+  const entries=[];
+  for(const c of changes)entries.push(c.del?{path:c.path,mode:"100644",type:"blob",sha:null}:{path:c.path,mode:"100644",type:"blob",content:c.text});
+  const tree=await ghApi("POST",`${ghRepoPath()}/git/trees`,{base_tree:GH.tree,tree:entries});
+  const notesCh=changes.filter(c=>ghKind(c.path)==="md");
+  const msg=notesCh.length===1&&!assets.length?`codeABC: ${notesCh[0].del?"delete":"update"} ${ghRel(notesCh[0].path)}`:(()=>{const k=changes.length+assets.length;return`codeABC: update ${k} file${k===1?"":"s"}`;})();
+  const commit=await ghApi("POST",`${ghRepoPath()}/git/commits`,{message:msg,tree:tree.sha,parents:GH.head?[GH.head]:[]});
+  await ghApi("PATCH",`${ghRepoPath()}/git/refs/heads/${encPath(ghCfg.branch)}`,{sha:commit.sha,force:false});
+  GH.head=commit.sha;GH.tree=tree.sha;
+  for(const c of changes){if(c.del)delete GH.base[c.path];else GH.base[c.path]={sha:await gitSha(te.encode(c.text)),text:c.text};}
+  GH.pendingAssets=GH.pendingAssets.filter(p=>!assets.includes(p));
+  GH.dirs=folders.map(f=>folderDir(f.id));
+  return true;
+}
+
+/* ---- orchestration ---- */
+async function ghSync(reason){
+  if(!GH.linked)return;
+  if(GH.syncing){GH.again=true;return;}
+  GH.syncing=true;clearTimeout(GH.timer);ghStatus();
+  const mayPush=ghCfg.auto||reason==="manual";
+  let lastErr=null;
+  try{
+    for(let attempt=0;attempt<4;attempt++){
+      lastErr=null;
+      if(await ghPull())ghRefreshUI();
+      if(!mayPush)break;
+      try{await ghPush();break;}
+      catch(e){if(e.status===422||e.status===409){lastErr=e;continue;}throw e;}   /* someone else committed first: pull & retry */
+    }
+    if(lastErr)throw lastErr;
+    GH.error="";GH.online=true;GH.lastSync=Date.now();
+  }catch(e){
+    GH.online=!e.net;GH.error=e.net?"":(e.message||"GitHub error");
+    if(!e.net&&reason!=="auto")toast(GH.error,{kind:"danger",icon:IC.warn,dur:6000});
+  }finally{
+    GH.syncing=false;await ghCacheNow();ghStatus();syncGhSettings();
+    if(GH.again){GH.again=false;ghScheduleSync(300);}
+  }
+}
+function ghScheduleSync(ms){clearTimeout(GH.timer);GH.timer=setTimeout(()=>ghSync("auto"),ms);}
+function ghNoteChanged(){
+  if(!GH.linked)return;
+  ghCacheSoon();ghStatus();
+  if(ghCfg.auto&&ghPending())ghScheduleSync(Math.max(1,+ghCfg.delay||4)*1000);
+}
+function ghRefreshUI(){
+  if(!activeNote()){const s=scopeNotes()[0]||notes[0]||null;openNote(s?s.id:null,{silent:true});}
+  else if(ui.mode==="score")renderScore(true);
+  renderList();updateTopbar();updateStats();
+}
+function ghStatus(){
+  const dot=$("saveDot"),txt=$("saveText");if(!dot||!txt)return;
+  let cls="",t;
+  const n=ghPending();
+  if(!GH.linked){t="not linked";cls="error";}
+  else if(GH.syncing){t="saving to GitHub…";cls="dirty";}
+  else if(!GH.online){t=n?`offline · ${n} waiting`:"offline";cls="error";}
+  else if(GH.error){t="GitHub error";cls="error";}
+  else if(n&&!ghCfg.auto){t=`${n} unsaved · ⌘S`;cls="dirty";}
+  else if(n){t="waiting to save…";cls="dirty";}
+  else t=GH.lastSync?"saved to GitHub "+new Date(GH.lastSync).toTimeString().slice(0,5):"saved";
+  dot.className=cls;txt.textContent=t;txt.title=GH.error||"";
+}
+
+/* ---- link screen, connect, unlink ---- */
+function showGate(msg){
+  const g=$("gate");g.hidden=false;
+  $("gateMsg").textContent=msg||"";
+  $("gateBtn").disabled=false;
+}
+async function ghConnect(){
+  const btn=$("gateBtn");
+  GH.linked=true;
+  try{sessionStorage.setItem(GH_SESSION,"1");}catch(e){}
+  const st=await kvGet("state:"+ghRepoKey());
+  if(st){
+    notes=(st.notes||[]).map(normalizeNote);folders=st.folders||[];activeId=st.activeId||null;
+    Object.assign(GH,{base:st.base||{},dirs:st.dirs||[],files:st.files||{},head:st.head||null,tree:st.tree||null,pendingAssets:st.pendingAssets||[],lastSync:st.lastSync||0});
+  }else{
+    notes=[];folders=[];activeId=null;
+    Object.assign(GH,{base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],lastSync:0});
+    btn.disabled=true;$("gateMsg").textContent="Loading your repository…";
+    await ghSync("link");
+    btn.disabled=false;
+    if(GH.error&&!GH.head){GH.linked=false;showGate(GH.error);return false;}
+  }
+  ui.folderId=folders.some(f=>f.id===prefs.lastFolder)?prefs.lastFolder:null;
+  VIEWS=loadViews();
+  $("gate").hidden=true;
+  const start=byId(activeId)||scopeNotes()[0]||notes[0]||null;
+  openNote(start?start.id:null,{silent:true});
+  syncChips();renderList(true);updateStats();ghStatus();syncGhSettings();
+  if(st)ghSync("link");
+  else if(!notes.length)toast("This repository has no tunes yet",{icon:IC.info,action:"Add guide tunes",dur:8000,onAction:addGuideNotes});
+  return true;
+}
+async function ghUnlink(){
+  const n=ghPending();
+  if(n&&!confirm(`${n} change${n===1?"":"s"} haven't reached GitHub yet and will be lost. Unlink anyway?`))return;
+  if(!n&&!confirm(`Unlink ${ghCfg.owner}/${ghCfg.repo}? Your tunes stay safe in the repository.`))return;
+  clearTimeout(GH.timer);
+  await kvDelPrefix("state:"+ghRepoKey());await kvDelPrefix("asset:"+ghRepoKey()+":");
+  ghCfg={auto:ghCfg.auto,delay:ghCfg.delay};saveGhCfg();
+  try{sessionStorage.removeItem(GH_SESSION);}catch(e){}
+  GH.linked=false;GH.assets.clear();notes=[];folders=[];activeId=null;
+  if(PB.playing)pause();
+  closePop();openNote(null,{silent:true});renderList();showGate();syncGhSettings();
+}
+function parseRepo(s){
+  s=String(s||"").trim().replace(/\.git$/,"").replace(/^https?:\/\/github\.com\//i,"").replace(/^\/+|\/+$/g,"");
+  const m=s.match(/^([\w.-]+)\/([\w.-]+)$/);return m?{owner:m[1],repo:m[2]}:null;
+}
+async function ghLinkFromSettings(){
+  const token=$("ghToken").value.trim()||ghCfg.token||"";
+  const rp=parseRepo($("ghRepo").value),root=$("ghRoot").value.trim().replace(/^\/+|\/+$/g,"");
+  const msg=$("ghMsg");
+  if(!token){msg.textContent="Paste an access key first.";return;}
+  if(!rp){msg.textContent="Enter the repository as owner/name.";return;}
+  msg.textContent="Checking…";$("ghLink").disabled=true;
+  try{
+    const info=await ghApi("GET",`/repos/${encodeURIComponent(rp.owner)}/${encodeURIComponent(rp.repo)}`,null,token);
+    if(GH.linked){flushSave();await ghCacheNow();}
+    ghCfg={...ghCfg,token,owner:info.owner.login,repo:info.name,branch:$("ghBranch").value.trim()||info.default_branch||"main",root};
+    saveGhCfg();
+    msg.textContent="";
+    GH.error="";
+    const ok=await ghConnect();
+    if(ok){closePop();toast(`Linked to ${ghCfg.owner}/${ghCfg.repo}`,{kind:"ok",icon:IC.check,dur:2600});sfx("create");}
+    else msg.textContent=GH.error||"Couldn't load the repository.";
+  }catch(e){
+    msg.textContent=e.net?"You're offline — connect to the internet to link.":e.status===404?"Repository not found — check the name, and that the key can access it.":e.message;
+  }finally{$("ghLink").disabled=false;syncGhSettings();}
+}
+let ghRepoListT=null;
+function ghLoadRepoList(){
+  clearTimeout(ghRepoListT);
+  ghRepoListT=setTimeout(async()=>{
+    const token=$("ghToken").value.trim()||ghCfg.token;if(!token)return;
+    try{
+      const list=await ghApi("GET","/user/repos?per_page=100&sort=updated",null,token);
+      $("ghRepoList").innerHTML=list.map(r=>`<option value="${esc(r.full_name)}">`).join("");
+    }catch(e){}
+  },500);
+}
+function fillGhFields(){   /* only when the panel opens, so typing is never overwritten */
+  $("ghToken").value="";
+  $("ghRepo").value=ghCfg.owner?`${ghCfg.owner}/${ghCfg.repo}`:"";
+  $("ghBranch").value=ghCfg.branch||"";
+  $("ghRoot").value=ghCfg.root||"";
+  $("ghMsg").textContent="";
+}
+function syncGhSettings(){
+  const box=$("setGithub");if(!box)return;
+  const linked=GH.linked&&ghReady();
+  $("ghState").innerHTML=linked
+    ?`<b>${esc(ghCfg.owner)}/${esc(ghCfg.repo)}</b><span>branch ${esc(ghCfg.branch)}${ghRootDir()?" · folder "+esc(ghRootDir()):" · whole repository"}</span><span>${esc($("saveText").textContent)}</span>`
+    :`<b>Not linked</b><span>Tunes are stored only in a GitHub repository. Link one below.</span>`;
+  $("ghToken").placeholder=ghCfg.token?"saved — paste a new key to replace it":"github_pat_…";
+  $("ghLink").textContent=linked?"Save & relink":"Link repository";
+  $("ghUnlink").hidden=!linked;
+  $("ghAuto").checked=!!ghCfg.auto;
+  $("ghDelay").value=ghCfg.delay||4;$("ghDelayVal").textContent=(ghCfg.delay||4)+"s";
+  $("ghDelayRow").hidden=!ghCfg.auto;
+  $("ghNow").disabled=!linked;$("ghGuide").disabled=!linked;
+  const L=legacyGet(),cnt=L&&Array.isArray(L.notes)?L.notes.length:0;
+  $("ghLegacy").hidden=!cnt;
+  $("ghLegacyTxt").textContent=`${cnt} tune${cnt===1?"":"s"} from before GitHub sync are still stored on this device. They're not shown in the app.`;
+  $("ghLegacyUp").disabled=!linked;
+}
+
+/* ---- tunes from versions before GitHub sync ---- */
+function legacyGet(){try{return JSON.parse(localStorage.getItem(LEGACY_KEY)||"null");}catch(e){return null;}}
+function legacyClear(){try{localStorage.removeItem(LEGACY_KEY);}catch(e){}syncGhSettings();}
+function legacyUpload(){
+  const L=legacyGet();if(!L||!GH.linked)return;
+  const fmap={},src=Array.isArray(L.folders)?L.folders:[];
+  const place=f=>{
+    if(fmap[f.id]!==undefined)return fmap[f.id];
+    const parent=f.parentId?src.find(x=>x.id===f.parentId):null;
+    const pid=parent?place(parent):null;
+    const name=cleanName(f.name)||"Folder";
+    let ex=folders.find(x=>(x.parentId||null)===pid&&x.name===name);
+    if(!ex){ex={id:uid(),name,parentId:pid,created:+f.created||now()};folders.push(ex);}
+    return fmap[f.id]=ex.id;
+  };
+  src.forEach(place);
+  let count=0;
+  for(const o of L.notes||[]){
+    if(typeof o.content!=="string")continue;
+    const fid=o.folderId&&fmap[o.folderId]!==undefined?fmap[o.folderId]:null;
+    const n={id:uid(),file:"",content:o.content,created:+o.created||now(),updated:+o.updated||now(),pinned:!!o.pinned,order:minOrder()-1,folderId:fid};
+    n.file=uniqueFile(fid,fileNameFor(contentTitle(o.content)));
+    notes.push(n);count++;
+  }
+  legacyClear();
+  persist();renderList();updateStats();ghSync("manual");
+  toast(`${count} older tune${count===1?"":"s"} uploaded to ${ghCfg.repo}`,{kind:"ok",icon:IC.ul,dur:3200});
+}
+function legacyBackup(){
+  const L=legacyGet();if(!L)return;
+  download(`codeabc-old-tunes-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:"codeABC",exported:now(),folders:L.folders||[],notes:L.notes||[]}),"application/json");
+}
+function legacyDelete(){
+  const L=legacyGet(),cnt=L&&L.notes?L.notes.length:0;
+  if(!confirm(`Delete ${cnt} older tune${cnt===1?"":"s"} from this device? This can't be undone.`))return;
+  legacyClear();toast("Older tunes deleted from this device",{kind:"danger",icon:IC.trash,dur:2600});
+}
+function addGuideNotes(){
+  if(!GH.linked)return;
+  const s=seedData();let first=null;
+  for(const g of s.guides){
+    const fid=g.folder?ensureFolderPath(g.folder):null;
+    const n={id:uid(),file:"",content:g.content,created:now(),updated:now(),pinned:!!g.pinned,order:minOrder()-1,folderId:fid};
+    n.file=uniqueFile(fid,fileNameFor(g.name));notes.push(n);if(!first)first=n;
+  }
+  persist();renderList();updateStats();
+  if(first)openNote(first.id,{silent:true});
+  ghSync("manual");
+  toast("Guide tunes added",{kind:"ok",icon:IC.check,dur:2200});
+}
+
+/* ============================== INTERFACE SOUNDS ==============================
+   Every sound is modelled on a real one rather than a synth beep: resonant bodies (wood,
+   marimba bars, ceramic) are built from their own inharmonic partials, paper and keys from
+   shaped noise, and everything plays in a small, soft room so it sits naturally. */
+let AC=null,master=null,room=null,noiseBuf=null,lastType=0;
 function ensureAudio(){
   if(AC)return;
   const Ctx=window.AudioContext||window.webkitAudioContext;
   if(!Ctx)return;
   try{
-    AC=new Ctx({latencyHint:"interactive"});master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);
-    const len=AC.sampleRate*.03;noiseBuf=AC.createBuffer(1,len,AC.sampleRate);
-    const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    AC=new Ctx({latencyHint:"interactive"});
+    const comp=AC.createDynamicsCompressor();
+    comp.threshold.value=-20;comp.knee.value=18;comp.ratio.value=3;comp.attack.value=.003;comp.release.value=.2;
+    comp.connect(AC.destination);
+    master=AC.createGain();master.gain.value=.8;master.connect(comp);
+    /* a small, damped room: decaying stereo noise that gets darker as it fades */
+    const sr=AC.sampleRate,len=Math.floor(sr*.6),ir=AC.createBuffer(2,len,sr);
+    for(let ch=0;ch<2;ch++){
+      const d=ir.getChannelData(ch);let lp=0;
+      for(let i=0;i<len;i++){const k=i/len,cut=.9-.82*k;lp+=(Math.random()*2-1-lp)*cut;d[i]=lp*Math.pow(1-k,3.4)*(i<sr*.004?i/(sr*.004):1);}
+    }
+    room=AC.createConvolver();room.buffer=ir;
+    const wet=AC.createGain();wet.gain.value=.22;room.connect(wet);wet.connect(comp);
+    noiseBuf=AC.createBuffer(1,sr,sr);
+    const n=noiseBuf.getChannelData(0);for(let i=0;i<sr;i++)n[i]=Math.random()*2-1;
   }catch(e){}
 }
-function tone(f,dur,type,g,slide){
-  if(!AC)return;
-  const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime;
-  o.type=type;o.frequency.setValueAtTime(f,t);
-  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
-  gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(gn);gn.connect(master);o.start(t);o.stop(t+dur+.02);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let BOOST=1;   /* per-sound level, so quiet sounds and full ones sit at an even loudness */
+const SFX_LEVEL={tap:3,toggle:3,tick:3.5,open:4,create:.8,delete:.75,error:.6,type:5};
+function route(node,pan,send){
+  if(BOOST!==1){const b=AC.createGain();b.gain.value=BOOST;node.connect(b);node=b;}
+  let last=node;
+  if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;node.connect(p);last=p;}
+  last.connect(master);
+  if(room&&send){const g=AC.createGain();g.gain.value=send;last.connect(g);g.connect(room);}
+}
+/* a struck resonant body: partials = [ratio, amplitude, relative decay] */
+function body(f,partials,{gain=.1,decay=.3,when=0,attack=.0015,pan=0,send=.35}={}){
+  const t=AC.currentTime+when,out=AC.createGain();out.gain.value=gain;
+  for(const[r,a,d]of partials){
+    const fr=f*r;if(fr>AC.sampleRate/2.2)continue;
+    const o=AC.createOscillator(),g=AC.createGain(),end=t+decay*d;
+    o.frequency.value=fr;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+attack);g.gain.exponentialRampToValueAtTime(.0001,end);
+    o.connect(g);g.connect(out);o.start(t);o.stop(end+.03);
+  }
+  route(out,pan,send);
+}
+/* shaped noise: paper, felt, the click of a key */
+function hiss({when=0,dur=.05,type="bandpass",freq=2000,to=0,q=1,gain=.05,attack=.002,pan=0,send=.25}={}){
+  const t=AC.currentTime+when,src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+  src.buffer=noiseBuf;
+  f.type=type;f.Q.value=q;f.frequency.setValueAtTime(freq,t);if(to)f.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(f);f.connect(g);route(g,pan,send);
+  src.start(t,Math.random()*.7,dur+.05);
+}
+const WOOD=[[1,1,1],[2.76,.32,.45],[5.4,.1,.25]];
+const MARIMBA=[[1,1,1],[3.93,.22,.32],[9.2,.05,.12]];
+const CERAMIC=[[1,1,1],[2.32,.42,.6],[4.25,.2,.42],[6.63,.08,.26]];
+const KNOCK=[[1,1,1],[2.6,.3,.5],[4.1,.1,.3]];
+function paper(when,span,grains,{lo=2200,hi=5200,gain=.035,pan=0}={}){
+  for(let i=0;i<grains;i++){
+    const k=i/grains,env=Math.sin(Math.PI*Math.min(1,k*1.15));
+    hiss({when:when+k*span+rnd(0,span/grains),dur:rnd(.012,.03),type:"bandpass",freq:rnd(lo,hi),q:rnd(.5,1.2),gain:gain*(.35+.65*env)*rnd(.6,1),pan:pan+rnd(-.15,.15),send:.3});
+  }
 }
 function sfx(kind){
   if(!prefs.sound||!AC)return;
   if(AC.state==="suspended")AC.resume();
+  BOOST=SFX_LEVEL[kind]||1;
+  try{playSfx(kind);}finally{BOOST=1;}
+}
+function playSfx(kind){
   switch(kind){
-    case"tap":tone(700,.05,"square",.045);break;
-    case"open":tone(520,.06,"sine",.05);setTimeout(()=>tone(780,.07,"sine",.05),45);break;
-    case"create":tone(523,.08,"triangle",.06);setTimeout(()=>tone(784,.1,"triangle",.06),70);break;
-    case"delete":tone(300,.16,"sawtooth",.05,140);break;
-    case"toggle":tone(900,.04,"square",.04);break;
-    case"tick":tone(1200,.03,"sine",.05);break;
-    case"error":tone(180,.14,"square",.06);break;
+    case"tap":      /* fingertip on a wooden desk */
+      body(rnd(1550,1700),WOOD,{gain:.05,decay:.07,send:.25});
+      hiss({dur:.012,freq:3400,q:.8,gain:.025});break;
+    case"toggle":   /* a small switch: press… release */
+      hiss({dur:.014,freq:4300,q:2.5,gain:.05});body(2350,WOOD,{gain:.025,decay:.03,send:.2});
+      hiss({when:.05,dur:.012,freq:3700,q:2.5,gain:.028});body(2050,WOOD,{when:.05,gain:.015,decay:.025,send:.2});break;
+    case"tick":     /* a light ceramic tick */
+      body(2093,CERAMIC,{gain:.03,decay:.32,send:.45});
+      hiss({dur:.008,freq:5200,q:1,gain:.018});break;
+    case"open":     /* turning a page */
+      paper(0,.17,16,{gain:.034,pan:.12});
+      hiss({when:.15,dur:.09,type:"lowpass",freq:900,to:380,q:.7,gain:.03,send:.35});break;
+    case"create":   /* two soft marimba notes */
+      body(784,MARIMBA,{gain:.055,decay:.55,send:.5,attack:.003});
+      body(1174.7,MARIMBA,{when:.095,gain:.05,decay:.6,send:.55,attack:.003});
+      hiss({dur:.01,freq:2500,q:.7,gain:.012});break;
+    case"delete":   /* crumpling paper, dropped in a bin */
+      for(let i=0;i<20;i++)hiss({when:rnd(0,.22),dur:rnd(.006,.022),freq:rnd(900,6000),q:rnd(1,4),gain:rnd(.015,.05),pan:rnd(-.25,.25),send:.25});
+      hiss({dur:.24,type:"highpass",freq:2500,q:.4,gain:.012});
+      body(135,KNOCK,{when:.26,gain:.06,decay:.14,send:.4});
+      hiss({when:.26,dur:.05,type:"lowpass",freq:700,q:.6,gain:.02});break;
+    case"error":    /* two muted knocks on wood */
+      body(205,KNOCK,{gain:.09,decay:.13,send:.35});hiss({dur:.025,type:"lowpass",freq:1100,q:.6,gain:.03});
+      body(196,KNOCK,{when:.13,gain:.075,decay:.12,send:.35});hiss({when:.13,dur:.025,type:"lowpass",freq:1000,q:.6,gain:.025});break;
   }
 }
-function typeSfx(){
+function typeSfx(){  /* a mechanical key: the click of the stem, then the thump of the keycap */
   if(!prefs.sound||!prefs.type||!AC||!noiseBuf)return;
   const t=performance.now();if(t-lastType<28)return;lastType=t;
   if(AC.state==="suspended")AC.resume();
-  const src=AC.createBufferSource(),bp=AC.createBiquadFilter(),gn=AC.createGain();
-  src.buffer=noiseBuf;bp.type="bandpass";bp.frequency.value=2200+Math.random()*900;bp.Q.value=1.2;
-  gn.gain.value=.05;src.connect(bp);bp.connect(gn);gn.connect(master);src.start();
+  const pan=rnd(-.2,.2);
+  BOOST=SFX_LEVEL.type;
+  try{keyClick(pan);}finally{BOOST=1;}
+}
+function keyClick(pan){
+  hiss({dur:rnd(.012,.02),freq:rnd(1900,2900),q:rnd(1.2,2.2),gain:rnd(.03,.045),pan,send:.18});
+  body(rnd(360,470),[[1,1,1],[2.3,.4,.5],[3.9,.12,.3]],{gain:rnd(.025,.035),decay:.05,pan,send:.15});
+  hiss({when:.012,dur:.03,type:"lowpass",freq:rnd(500,700),q:.7,gain:.018,pan,send:.1});
 }
 
 /* ============================== ABC: EDITOR HIGHLIGHT ==============================
@@ -1750,8 +2364,8 @@ function renderScore(force){
   scoreSrc=src;scoreW=w;computeLineStarts(src);
   if(!src.trim()){scoreEl.innerHTML=`<p class="sc-empty">Nothing to engrave yet — switch to Write and add some ABC.</p>`;scoreVis=[];showWarnings([]);return;}
   const count=tuneCountOf(src);
+  const st=scoreScroll.scrollTop;   /* read before clearing: an empty score would snap it to the top */
   scoreEl.innerHTML=Array.from({length:count},(_,i)=>`<div class="tune" data-t="${i}"></div>`).join("");
-  const st=scoreScroll.scrollTop;
   const prep=prepAbc(src),gs=guitarSetup(src,curInst());
   try{
     if(tabOn()){
@@ -3841,16 +4455,15 @@ function toast(msg,{kind="info",icon,action,onAction,dur=4000}={}){
 
 /* ============================== SAVE / STATUS ============================== */
 function setSaveState(st){
-  const dot=$("saveDot"),txt=$("saveText");
-  dot.className=st==="dirty"?"dirty":st==="error"?"error":"";
-  txt.textContent=st==="dirty"?"editing…":st==="error"?"storage full":"saved "+new Date().toTimeString().slice(0,5);
+  if(st!=="dirty"){ghStatus();return;}
+  $("saveDot").className="dirty";$("saveText").textContent="editing…";
 }
 function markDirty(){setSaveState("dirty");clearTimeout(saveT);saveT=setTimeout(persist,600);}
 function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored on this device`;
+  $("setStats").textContent=`codeABC · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -3948,13 +4561,60 @@ function moveThumb(){
   segThumb.style.left=btn.offsetLeft+"px";
   segThumb.style.width=btn.offsetWidth+"px";
 }
-function setMode(m,silent){
-  if(m!=="score")m="write";
+/* ---- per-tune memory: each tune keeps its own Write/Score view for good, and its place
+   (scroll position and cursor in Write, scroll position in Score) for 20 minutes after you
+   leave it — also across app restarts — then it opens at the top ---- */
+const VIEW_KEY="codeabc.views",VIEW_TTL=20*60*1000;
+const loadViews=()=>{try{return JSON.parse(localStorage.getItem(VIEW_KEY)||"{}")||{};}catch(e){return{};}};
+let VIEWS=loadViews(),viewT=null,shownId=null;
+const viewKey=n=>(GH.linked?ghRepoKey():"local")+"|"+(n.file?notePath(n):n.id);
+function viewOf(n){const k=viewKey(n);return VIEWS[k]||(VIEWS[k]={});}
+function saveViewsNow(){
+  clearTimeout(viewT);
+  const keys=Object.keys(VIEWS);
+  if(keys.length>500)keys.sort((a,b)=>(VIEWS[a].t||0)-(VIEWS[b].t||0)).slice(0,keys.length-500).forEach(k=>delete VIEWS[k]);
+  try{localStorage.setItem(VIEW_KEY,JSON.stringify(VIEWS));}catch(e){}
+}
+function saveViewsSoon(){clearTimeout(viewT);viewT=setTimeout(saveViewsNow,300);}
+function capturePos(n){
+  if(!n)return;
+  const v=viewOf(n);
+  v.mode=ui.mode;v.t=Date.now();
+  if(ui.mode==="write"){v.w=ta.scrollTop;v.s=ta.selectionStart;v.e=ta.selectionEnd;}
+  else v.r=scoreScroll.scrollTop;
+  saveViewsSoon();
+}
+function restorePos(n){
+  const v=VIEWS[viewKey(n)],fresh=!!(v&&v.t&&Date.now()-v.t<VIEW_TTL);
+  if(ui.mode==="write"){
+    const len=ta.value.length;
+    if(fresh&&v.w!=null){try{ta.setSelectionRange(Math.min(v.s||0,len),Math.min(v.e||0,len));}catch(_){}ta.scrollTop=v.w;}
+    else{ta.setSelectionRange(0,0);ta.scrollTop=0;}
+    syncScroll();scheduleCaret();
+  }else{
+    const target=fresh&&v.r!=null?v.r:0;
+    scoreScroll.scrollTop=target;
+    /* the score can still be engraving (and fonts loading): hold the place until it settles, unless you scroll */
+    let last=scoreScroll.scrollTop;
+    [60,200,500,1000].forEach(ms=>setTimeout(()=>{
+      if(activeId!==n.id||ui.mode!=="score"||Math.abs(scoreScroll.scrollTop-last)>2)return;
+      scoreScroll.scrollTop=target;last=scoreScroll.scrollTop;
+    },ms));
+  }
+}
+function applyMode(m){
   ui.mode=m;prefs.mode=m;app.dataset.mode=m;
   segBtns.forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
   moveThumb();
-  if(m==="score"){requestAnimationFrame(()=>{renderScore();paintPosition(curPos(),true);});}
-  else{clearLit();requestAnimationFrame(()=>{syncScroll();lintSoon();});}
+}
+function setMode(m,silent){
+  if(m!=="score")m="write";
+  const n=shownId===activeId?activeNote():null,prev=ui.mode;
+  if(n&&prev!==m)capturePos(n);
+  applyMode(m);
+  if(m==="score"){requestAnimationFrame(()=>{renderScore();paintPosition(curPos(),true);if(n&&prev!==m)restorePos(n);});}
+  else{clearLit();requestAnimationFrame(()=>{syncScroll();lintSoon();});if(n&&prev!==m)restorePos(n);}
+  if(n){viewOf(n).mode=m;saveViewsSoon();}
   closePop();
   markDirty();
   if(!silent)sfx("toggle");
@@ -3963,17 +4623,23 @@ function setMode(m,silent){
 /* ============================== TUNE ACTIONS ============================== */
 function openNote(id,{silent=false,focus=false}={}){
   flushSave();
-  if(id!==activeId)invalidatePerf();
+  const old=activeNote();
+  if(old&&shownId===old.id)capturePos(old);   /* only a tune that is actually on screen has a place to remember */
+  if(id!==activeId){invalidatePerf();if(PB.playing)pause();}
   const n=byId(id);
+  shownId=n?n.id:null;
   activeId=n?n.id:null;
   app.classList.toggle("no-note",!n);
   errLines=new Set();scoreSrc=null;PB.tune=0;
   if(n){
     ta.value=n.content;
     buildHighlight();
-    ta.setSelectionRange(0,0);ta.scrollTop=0;syncScroll();
+    const v=VIEWS[viewKey(n)];
+    applyMode(v&&v.mode==="score"?"score":"write");
+    ta.setSelectionRange(0,0);ta.scrollTop=0;scoreScroll.scrollTop=0;syncScroll();
     updateCounts();
-    if(ui.mode==="score")renderScore(true);else lintSoon();
+    if(ui.mode==="score")renderScore(true);else{clearLit();lintSoon();}
+    restorePos(n);
     syncTuneSelect();paintPosition(0,true);paintInfo();
     if(focus)ta.focus();
     if(!silent)sfx("open");
@@ -3981,18 +4647,35 @@ function openNote(id,{silent=false,focus=false}={}){
   updateTopbar();renderList();persist();
   if(!mqWide.matches)setSidebar(false);
 }
-const NEW_TUNE=()=>`X:1\nT:Untitled\nC:\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\n`;
+const NEW_TUNE=(title)=>`X:1\nT:${String(title||"Untitled").replace(/\n/g," ")}\nC:\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\n`;
 function newNote(){
   flushSave();
+  if(!GH.linked){toast("Link a GitHub repository first",{kind:"danger",icon:IC.warn});return;}
   const fid=prefs.filter==="folder"?ui.folderId:null;
-  const n={id:uid(),content:NEW_TUNE(),created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:fid};
-  notes.unshift(n);
-  if(ui.mode==="score")setMode("write",true);
-  ui.query="";searchEl.value="";
-  openNote(n.id,{silent:true,focus:true});
-  /* select "Untitled" so typing names the tune */
-  const at=n.content.indexOf("Untitled");if(at>=0){ta.setSelectionRange(at,at+8);markCurLine();updatePos();scheduleCaret();}
-  sfx("create");
+  const where=fid?folderDir(fid):"";
+  openDlg({title:"New tune",placeholder:"File name",okLabel:"Create",icon:IC.pen,max:120,
+    hint:`Saved as <b>${esc((ghRootDir()?ghRootDir()+"/":"")+(where?where+"/":""))}…</b><i>.abc</i> in ${esc(ghCfg.repo)}`,
+    onSubmit:name=>{
+      const file=uniqueFile(fid,fileNameFor(name));
+      const n={id:uid(),file,content:NEW_TUNE(fileStem(file)),created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:fid};
+      notes.unshift(n);
+      ui.query="";searchEl.value="";
+      openNote(n.id,{silent:true,focus:true});
+      if(ui.mode==="score")setMode("write",true);
+      /* the cursor waits under the header, ready for the first notes */
+      const end=n.content.length;ta.setSelectionRange(end,end);markCurLine();updatePos();scheduleCaret();
+      sfx("create");
+    }});
+}
+function renameNoteDialog(id){
+  const n=byId(id);if(!n)return;
+  openDlg({title:"Rename file",value:fileStem(n.file),placeholder:"File name",okLabel:"Rename",icon:IC.pen,max:120,onSubmit:name=>{
+    const old=VIEWS[viewKey(n)];
+    n.file=uniqueFile(n.folderId,fileNameFor(name),n.id);
+    if(old){VIEWS[viewKey(n)]=old;saveViewsSoon();}
+    persist();renderList();updateTopbar();sfx("tick");
+    toast(`Renamed to “${n.file}”`,{kind:"ok",icon:IC.check,dur:2000});
+  }});
 }
 function removeNotes(ids){
   const idSet=new Set(ids);
@@ -4023,7 +4706,7 @@ function togglePin(id){
 }
 function duplicateNote(id){
   const n=byId(id);if(!n)return;
-  const c={...n,id:uid(),created:now(),updated:now(),pinned:false,order:minOrder()-1};
+  const c={...n,id:uid(),file:uniqueFile(n.folderId,fileStem(n.file||contentTitle(n.content))+" copy.abc"),created:now(),updated:now(),pinned:false,order:minOrder()-1};
   c.content=c.content.replace(/^(T:.*)$/m,"$1 (copy)");
   notes.unshift(c);openNote(c.id,{silent:true});sfx("create");
   toast("Tune duplicated",{kind:"ok",icon:IC.copy,dur:2200});
@@ -4048,6 +4731,7 @@ function backupAll(){
   toast("Backup exported",{kind:"ok",icon:IC.dl,dur:2500});
 }
 async function importFiles(files){
+  if(!GH.linked){toast("Link a GitHub repository first",{kind:"danger",icon:IC.warn});return;}
   let count=0;
   const targetFolder=prefs.filter==="folder"?ui.folderId:null;
   for(const f of files){
@@ -4056,7 +4740,7 @@ async function importFiles(files){
       if(/\.(musicxml|xml|mxl)$/i.test(f.name)){
         await loadScript("musicxml.js");
         const {abc}=await window.CodeABCMusicXML.fromMusicXML(await f.arrayBuffer(),loadScript);
-        notes.unshift({id:uid(),content:abc,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:targetFolder});
+        notes.unshift({id:uid(),file:uniqueFile(targetFolder,fileNameFor(f.name.replace(/\.(musicxml|xml|mxl)$/i,"")||contentTitle(abc))),content:abc,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:targetFolder});
         count++;continue;
       }
       const text=(await f.text()).replace(/\r\n?/g,"\n");
@@ -4068,16 +4752,17 @@ async function importFiles(files){
         (Array.isArray(data.folders)?data.folders:[]).forEach(of=>{
           if(!of||!of.id)return;
           const nid=uid();fmap[of.id]=nid;orig[nid]=of.parentId||null;
-          folders.push({id:nid,name:String(of.name||"Folder").slice(0,48),parentId:null,created:+of.created||now()});
+          folders.push({id:nid,name:cleanName(of.name)||"Folder",parentId:null,created:+of.created||now()});
         });
         folders.forEach(fo=>{if(fo.id in orig)fo.parentId=orig[fo.id]&&fmap[orig[fo.id]]?fmap[orig[fo.id]]:null;});
         arr.forEach((n,i)=>{
           if(typeof n.content!=="string")return;
-          notes.unshift({id:uid(),content:n.content,created:+n.created||now(),updated:+n.updated||now(),pinned:!!n.pinned,order:minOrder()-1-i,folderId:n.folderId&&fmap[n.folderId]?fmap[n.folderId]:null});
+          const fid=n.folderId&&fmap[n.folderId]?fmap[n.folderId]:null;
+          notes.unshift({id:uid(),file:uniqueFile(fid,fileNameFor(n.file?fileStem(n.file):contentTitle(n.content))),content:n.content,created:+n.created||now(),updated:+n.updated||now(),pinned:!!n.pinned,order:minOrder()-1-i,folderId:fid});
           count++;
         });
       }else{
-        notes.unshift({id:uid(),content:text,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:targetFolder});
+        notes.unshift({id:uid(),file:uniqueFile(targetFolder,fileNameFor(f.name.replace(/\.(abc|txt)$/i,"")||contentTitle(text))),content:text,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:targetFolder});
         count++;
       }
     }catch(e){toast(`Couldn't import ${f.name}`,{kind:"danger",icon:IC.warn});sfx("error");}
@@ -4090,11 +4775,13 @@ async function importFiles(files){
 }
 
 /* ============================== FOLDERS ============================== */
-function openDlg({title,value="",okLabel="Create",onSubmit}){
+function openDlg({title,value="",okLabel="Create",onSubmit,placeholder="Folder name",icon,max=48,hint=""}){
   closePop();
   $("dlgTitle").textContent=title;
-  $("dlgIco").innerHTML=IC.folder;
+  $("dlgIco").innerHTML=icon||IC.folder;
   $("dlgOk").textContent=okLabel;
+  dlgInput.placeholder=placeholder;dlgInput.maxLength=max;
+  $("dlgHint").innerHTML=hint;$("dlgHint").hidden=!hint;
   dlgInput.value=value;
   dlgSubmit=onSubmit;
   dlgWrap.hidden=false;
@@ -4108,6 +4795,7 @@ function submitDlg(){
 }
 function createFolderDialog(parentId){
   openDlg({title:parentId?"New subfolder":"New folder",okLabel:"Create",onSubmit:name=>{
+    name=uniqueFolderName(parentId||null,cleanName(name)||"Folder");
     folders.push({id:uid(),name,parentId:parentId||null,created:now()});
     persist();
     if(prefs.filter!=="folder"){prefs.filter="folder";ui.folderId=parentId||null;syncChips();}
@@ -4118,7 +4806,7 @@ function createFolderDialog(parentId){
 function renameFolderDialog(fid){
   const f=folderById(fid);if(!f)return;
   openDlg({title:"Rename folder",value:f.name,okLabel:"Save",onSubmit:name=>{
-    f.name=name;persist();renderList();updateCrumb();updateTopbar();sfx("tick");
+    f.name=uniqueFolderName(f.parentId||null,cleanName(name)||f.name,f.id);persist();renderList();updateCrumb();updateTopbar();sfx("tick");
     toast("Folder renamed",{kind:"ok",icon:IC.check,dur:1800});
   }});
 }
@@ -4127,8 +4815,8 @@ function deleteFolder(fid){
   const parent=f.parentId||null;
   const childMoves=folders.filter(c=>c.parentId===fid).map(c=>({id:c.id,parentId:c.parentId}));
   const noteMoves=notes.filter(n=>n.folderId===fid).map(n=>({id:n.id,folderId:n.folderId}));
-  childMoves.forEach(c=>{folderById(c.id).parentId=parent;});
-  noteMoves.forEach(m=>{byId(m.id).folderId=parent;});
+  childMoves.forEach(c=>{const cf=folderById(c.id);cf.parentId=parent;cf.name=uniqueFolderName(parent,cf.name,cf.id);});
+  noteMoves.forEach(m=>{const mn=byId(m.id);mn.folderId=parent;mn.file=uniqueFile(parent,mn.file,mn.id);});
   folders=folders.filter(x=>x.id!==fid);
   if(ui.folderId===fid)ui.folderId=parent;
   sfx("delete");persist();renderList();updateCrumb();updateTopbar();
@@ -4159,7 +4847,7 @@ function buildFolderMenu(fid){
 function moveNotes(ids,fid){
   const target=fid&&folderById(fid)?fid:null;
   let changed=0;
-  ids.forEach(id=>{const n=byId(id);if(n&&(n.folderId||null)!==target){n.folderId=target;changed++;}});
+  ids.forEach(id=>{const n=byId(id);if(n&&(n.folderId||null)!==target){n.file=uniqueFile(target,n.file,n.id);n.folderId=target;changed++;}});
   if(ui.selectMode)setSelectMode(false);
   persist();renderList();updateTopbar();sfx("tick");
   const dest=target?folderById(target).name:"tunes (root)";
@@ -4216,7 +4904,7 @@ function buildSettingsRows(){
 }
 function syncThemeRows(){popSettings.querySelectorAll(".theme-card").forEach(r=>r.classList.toggle("active",r.dataset.themeId===prefs.theme));}
 function syncFontRows(){popSettings.querySelectorAll(".font-row").forEach(r=>r.classList.toggle("active",r.dataset.fontId===prefs.font));}
-const SET_TABS=["appearance","editor","score","pdf","library"];
+const SET_TABS=["appearance","editor","score","pdf","library","github"];
 function syncSetTab(){
   document.querySelectorAll(".set-tab").forEach(b=>b.classList.toggle("active",b.dataset.stab===ui.setTab));
   $("setAppearance").hidden=ui.setTab!=="appearance";
@@ -4224,6 +4912,8 @@ function syncSetTab(){
   $("setScore").hidden=ui.setTab!=="score";
   $("setPdf").hidden=ui.setTab!=="pdf";
   $("setLibrary").hidden=ui.setTab!=="library";
+  $("setGithub").hidden=ui.setTab!=="github";
+  if(ui.setTab==="github"){fillGhFields();syncGhSettings();}
 }
 function setTheme(id){
   prefs.theme=id;
@@ -4252,6 +4942,7 @@ function buildNoteMenu(id){
   const n=byId(id);if(!n)return;
   const rows=[
     {ic:IC.pin,lab:n.pinned?"Unpin tune":"Pin tune",fn:()=>togglePin(id)},
+    {ic:IC.pen,lab:"Rename file…",fn:()=>renameNoteDialog(id)},
     {ic:IC.folder,lab:"Move to folder…",fn:()=>buildMovePop([id],$("btnMore"))},
     {ic:IC.copy,lab:"Duplicate",fn:()=>duplicateNote(id)},
     {ic:IC.copy,lab:"Copy ABC",fn:()=>copyNote(id)},
@@ -4557,8 +5248,27 @@ ${ex(["X:1","T:My first tune","M:4/4","L:1/4","K:G","G A B c | d2 B2 | c A F D |
 <li>Tap ☑ above the list to select several tunes and move them, export them as one .abc tunebook or one PDF, or delete them.</li>
 <li>Drop <code>.abc</code> files anywhere to import them. A file can hold several tunes, each starting with its own <code>X:</code>.</li>
 </ul>
-<h3>Saving &amp; offline</h3>
-<p>Everything saves automatically on this device as you type — no account, no cloud. Back up from the sidebar footer (⤓ .json). After the first visit, codeABC, the score engine and any piano samples you have played work offline; Settings → Score → <i>Keep piano for offline use</i> downloads the whole piano ahead of time.</p>
+<h3>Where your tunes live: a GitHub repository</h3>
+<p>Your tunes are plain <b>.abc files in your own GitHub repository</b> — readable anywhere, with every version kept. A fresh launch shows <b>link github repository</b>; the first time, it opens ⚙ Settings → GitHub, where you paste an access key and choose the repository (and optionally a branch and a folder inside it). After that, one tap reconnects.</p>
+<table>
+<tr><th>In codeABC</th><th>In the repository</th></tr>
+<tr><td>A folder or subfolder</td><td>A folder (an empty one keeps a hidden <code>.gitkeep</code>)</td></tr>
+<tr><td>A tune</td><td>An <code>.abc</code> file — new tunes ask for a file name first; ⋯ → <i>Rename file…</i> renames it</td></tr>
+<tr><td>Move or delete a tune</td><td>The file moves, or is removed (still in the repository's history)</td></tr>
+<tr><td>Pins, manual order, dates</td><td><code>.codeabc.json</code> at the top of the chosen folder</td></tr>
+</table>
+<ul>
+<li>Changes are <b>saved to GitHub automatically</b> a few seconds after you stop typing (Settings → GitHub sets the pause, 2–30 s), or only when you press ${K("⌘S")} if you turn that off. Several changes close together become one commit.</li>
+<li>Edits made elsewhere (github.com, a computer, another device) are merged in when the app opens, when you come back to it, every two minutes, and whenever you save.</li>
+<li><b>Offline?</b> Keep writing — the status bar shows <i>offline · N waiting</i> and the changes upload when you're back.</li>
+<li>Changed the same tune in two places before it synced? Both are kept: yours is saved beside it as “Name (conflict).abc”.</li>
+<li>Other files in the repository (a README, PDFs…) are left alone and not shown. An empty repository can be filled with the guide tunes from Settings → GitHub.</li>
+<li>The access key stays only on this device and can reach only the repository you chose. The app talks straight to GitHub — no server in between.</li>
+</ul>
+<h3>Your place in each tune</h3>
+<p>Each tune remembers whether you last had it in <b>Write</b> or <b>Score</b>, and for 20 minutes (even if you close the app) <b>exactly where you were</b> — the scroll position of the score, or the code and cursor — so you can look something up in another tune and come straight back. Tap the <b>open tune</b> in the sidebar again to close it.</p>
+<h3>Offline</h3>
+<p>After the first visit, codeABC, the score engine and any instrument you have played work offline; Settings → Score → <i>Keep all instruments for offline use</i> downloads them all ahead of time.</p>
 <h3>On iPad</h3>
 <p>In Safari, tap Share → <b>Add to Home Screen</b> to install codeABC as an app with its own icon. If you hear nothing, check the volume and that the iPad isn't muted.</p>`},
   {id:"abc",name:"ABC guide",html:()=>`
@@ -4781,10 +5491,11 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
     return`<h3>Everywhere</h3><div class="kgrid">
 ${row(K("⌘K"),"Search tunes")}
 ${row(K("⌘E"),"Switch Write ⇄ Score")}
-${row(K("⌘S"),"Save now")}
+${row(K("⌘S"),"Save to GitHub now")}
 ${row(K("⌘⇧P"),"Export sheet music as PDF")}
 ${row(K("Esc"),"Close a menu or dialog · stop playback")}
 ${row(K("⌘↵"),"Play / pause",1)}
+${row(K("Space"),"Play / pause while the score is showing",1)}
 ${row(K("⌘."),"Stop and rewind",1)}
 ${row(K("⌘⇧L"),"Loop on / off",1)}
 ${row(K("⌘⇧↑")+K("⌘⇧↓"),"Tempo faster / slower",1)}
@@ -4845,7 +5556,7 @@ function setIcons(){
     btnMenu:IC.menu,sbClose:IC.chevL,searchIco:IC.search,btnNewFolder:IC.folderPlus,btnNew:IC.plus,
     crumbBack:IC.chevL,selToggle:IC.checkSq,selCancel:IC.x,selDelIco:IC.trash,
     btnBackup:IC.dl,btnImport:IC.ul,btnSettings:IC.gear,btnMore:IC.dots,btnPdf:IC.pdf,btnInfo:IC.info,
-    emptyPlus:IC.plus,setUploadIco:IC.ul,setExportIco:IC.dl,setAbcIco:IC.abcfile,setPdfIco:IC.pdf,setResetIco:IC.undo,setOfflineIco:IC.cloud,
+    emptyPlus:IC.plus,setUploadIco:IC.ul,setExportIco:IC.dl,setAbcIco:IC.abcfile,setPdfIco:IC.pdf,setResetIco:IC.undo,setOfflineIco:IC.cloud,ghNowIco:IC.ul,ghGuideIco:IC.plus,ghLegacyUpIco:IC.ul,ghLegacyDlIco:IC.dl,ghLegacyDelIco:IC.trash,
     instIco:IC.music,tabIco:IC.tab,tpPlay:IC.play,tpStop:IC.stop,tpLoop:IC.loop,tpExport:IC.dl,warnIco:IC.warn,infoClose:IC.x
   };
   for(const[id,svg]of Object.entries(map)){const el=$(id);if(el)el.innerHTML=svg;}
@@ -4915,7 +5626,9 @@ function wire(){
       $("selCount").textContent=ui.selection.size+" selected";
       sfx("tick");return;
     }
-    ensureAudio();openNote(id);
+    ensureAudio();
+    if(id===activeId){openNote(null,{silent:true});sfx("tap");return;}   /* tap the open tune again to close it */
+    openNote(id);
   });
   noteList.addEventListener("keydown",e=>{
     if((e.key==="Enter"||e.key===" ")&&e.target.matches(".note-item,.folder-row")){e.preventDefault();e.target.click();}
@@ -4934,7 +5647,30 @@ function wire(){
   $("setInst").innerHTML=INSTR.filter(i=>!i.hidden).map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join("");
   $("setInst").addEventListener("change",e=>{setInstrument(e.target.value);});
   $("btnPdf").addEventListener("click",()=>{if(activeId)exportPDF([activeId]);});
-  $("btnSettings").addEventListener("click",()=>{ensureAudio();openPop(popSettings,$("btnSettings"));});
+  $("btnSettings").addEventListener("click",()=>{ensureAudio();popSettings.classList.remove("over-gate");openPop(popSettings,$("btnSettings"));});
+  /* link screen: reconnect with the saved repository, or set one up in Settings → GitHub */
+  $("gateBtn").addEventListener("click",()=>{
+    ensureAudio();
+    if(ghReady()){ghConnect();return;}
+    ui.setTab="github";syncSetTab();
+    popSettings.classList.add("over-gate");
+    openPop(popSettings,$("gateBtn"),"left");
+    const vw=window.innerWidth,vh=window.visualViewport?visualViewport.height:window.innerHeight;
+    popSettings.style.left=Math.max(8,(vw-popSettings.offsetWidth)/2)+"px";
+    popSettings.style.top=Math.max(8,(vh-popSettings.offsetHeight)/2)+"px";
+    setTimeout(()=>$("ghToken").focus(),80);
+  });
+  $("ghLink").addEventListener("click",ghLinkFromSettings);
+  $("ghUnlink").addEventListener("click",ghUnlink);
+  $("ghToken").addEventListener("input",ghLoadRepoList);
+  $("ghRepo").addEventListener("focus",ghLoadRepoList);
+  $("ghAuto").addEventListener("change",e=>{ghCfg.auto=e.target.checked;saveGhCfg();syncGhSettings();ghStatus();if(ghCfg.auto&&ghPending())ghScheduleSync(500);sfx("toggle");});
+  $("ghDelay").addEventListener("input",e=>{ghCfg.delay=+e.target.value;saveGhCfg();$("ghDelayVal").textContent=ghCfg.delay+"s";});
+  $("ghNow").addEventListener("click",()=>{flushSave();ghSync("manual");});
+  $("ghGuide").addEventListener("click",()=>{closePop();addGuideNotes();});
+  $("ghLegacyUp").addEventListener("click",()=>{closePop();legacyUpload();});
+  $("ghLegacyDl").addEventListener("click",legacyBackup);
+  $("ghLegacyDel").addEventListener("click",legacyDelete);
   $("btnMore").addEventListener("click",()=>{if(!activeId)return;buildNoteMenu(activeId);openPop(popNote,$("btnMore"));});
   $("btnSound").addEventListener("click",()=>{
     ensureAudio();prefs.sound=!prefs.sound;syncSoundUI();markDirty();
@@ -5052,11 +5788,20 @@ function wire(){
       if(!mqWide.matches&&ui.sbOpen)setSidebar(false);
       return;
     }
+    /* Space: play / pause while the score is showing (not while typing in a field) */
+    if((e.code==="Space"||e.key===" ")&&!mod&&!e.altKey&&!e.shiftKey&&ui.mode==="score"&&activeNote()){
+      const t=e.target,typing=t&&(t===ta||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+      if(!typing&&dlgWrap.hidden&&infoWrap.hidden&&$("gate").hidden&&!curPop){
+        e.preventDefault();
+        if(!e.repeat){ensureAudio();play();}
+        return;
+      }
+    }
     if(!mod)return;
     const inTa=document.activeElement===ta;
     if(k==="k"&&!e.shiftKey){e.preventDefault();closeInfo();setSidebar(true);searchEl.focus();searchEl.select();return;}
     if(k==="e"&&!e.shiftKey){e.preventDefault();if(activeNote())setMode(ui.mode==="score"?"write":"score");return;}
-    if(k==="s"&&!e.shiftKey){e.preventDefault();flushSave();toast("Saved",{kind:"ok",icon:IC.check,dur:1400});sfx("tick");return;}
+    if(k==="s"&&!e.shiftKey){e.preventDefault();flushSave();if(GH.linked){ghSync("manual");toast("Saving to GitHub…",{icon:IC.check,dur:1400});}sfx("tick");return;}
     if(k==="i"&&!e.shiftKey&&!e.altKey){e.preventDefault();if(infoWrap.hidden)openInfo();else closeInfo();return;}
     if(!activeNote())return;
     if(k==="enter"){e.preventDefault();play();return;}
@@ -5085,14 +5830,23 @@ function wire(){
   });
 
   /* lifecycle */
-  window.addEventListener("pagehide",()=>{flushSave();});
+  window.addEventListener("pagehide",()=>{flushSave();ghCacheNow();if(activeNote()&&shownId===activeId){capturePos(activeNote());saveViewsNow();}});
   const settle=()=>{resyncHard();requestAnimationFrame(resyncHard);[60,250,700].forEach(t=>setTimeout(resyncHard,t));};
   if(window.ResizeObserver){
     new ResizeObserver(()=>scheduleWrapCheck()).observe(ta);
     new ResizeObserver(()=>{if(ui.mode==="score")rerenderSoon();}).observe(scoreScroll);
   }
   if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>scheduleWrapCheck());
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){flushSave();if(PB.playing)pause();}else settle();});
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){
+      flushSave();if(PB.playing)pause();ghCacheNow();
+      if(activeNote()&&shownId===activeId){capturePos(activeNote());saveViewsNow();}
+      if(GH.linked&&ghCfg.auto&&ghPending())ghSync("auto");
+    }else{settle();if(GH.linked)ghSync("visible");}
+  });
+  window.addEventListener("online",()=>{if(GH.linked)ghSync("online");});
+  window.addEventListener("offline",()=>{GH.online=false;ghStatus();});
+  setInterval(()=>{if(GH.linked&&!document.hidden)ghSync("poll");},120000);
   window.addEventListener("pageshow",settle);
   window.addEventListener("focus",settle);
   window.addEventListener("orientationchange",()=>setTimeout(settle,300));
@@ -5174,17 +5928,22 @@ function init(){
   syncSetTab();
   wire();
   setSidebar(ui.sbOpen);
-  const start=byId(activeId)||scopeNotes()[0]||notes[0]||null;
-  openNote(start?start.id:null,{silent:true});
-  setMode(prefs.mode==="score"?"score":"write",true);
+  openNote(null,{silent:true});
+  applyMode("write");
   syncChips();
   renderList(true);
   updateStats();updateSoundStat();syncInstUI();
+  /* automated tests only (index.html#cabc-test): a handle on the app's internals */
+  if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},ui,GH,PB,
+    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;}};
+  /* A fresh launch shows the link screen; returning to a running app reconnects silently */
+  let warm=false;try{warm=!!sessionStorage.getItem(GH_SESSION);}catch(e){}
+  if(ghReady()&&warm)ghConnect();else showGate();
   const tick=()=>{$("stClock").textContent=new Date().toTimeString().slice(0,5);};
   tick();setInterval(tick,20000);
   setInterval(()=>{if(!dragging){renderList();updateTopbar();}},60000);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{moveThumb();if(ui.mode==="score")renderScore(true);});
-  setSaveState("saved");
+  ghStatus();
   if(!hasABC())toast("The score engine didn’t load — reload codeABC",{kind:"danger",icon:IC.warn,dur:6000});
   registerSW();
 }
