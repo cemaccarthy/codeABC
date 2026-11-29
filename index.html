@@ -2054,7 +2054,9 @@ function paper(when,span,grains,{lo=2200,hi=5200,gain=.035,pan=0}={}){
     hiss({when:when+k*span+rnd(0,span/grains),dur:rnd(.012,.03),type:"bandpass",freq:rnd(lo,hi),q:rnd(.5,1.2),gain:gain*(.35+.65*env)*rnd(.6,1),pan:pan+rnd(-.15,.15),send:.3});
   }
 }
+let sfxStamp=0;   /* counts every sound requested, so silent controls can be found */
 function sfx(kind){
+  sfxStamp++;
   if(!prefs.sound||!AC)return;
   if(AC.state==="suspended")AC.resume();
   BOOST=SFX_LEVEL[kind]||1;
@@ -5672,6 +5674,26 @@ function wire(){
   $("ghLegacyDl").addEventListener("click",legacyBackup);
   $("ghLegacyDel").addEventListener("click",legacyDelete);
   $("btnMore").addEventListener("click",()=>{if(!activeId)return;buildNoteMenu(activeId);openPop(popNote,$("btnMore"));});
+  /* every control answers with a sound: if a control's own action plays none, it gets the one
+     that matches its kind — the ceramic tick for tabs and chips, the switch for switches, the
+     wooden tap for buttons, a tick when a list choice or slider settles. Music controls are left
+     alone (they make their own sound), and so is the tune list (it has the page turn). */
+  {
+    const CTRL='button,[role="button"],summary,label.switch,.menu-row,.set-tab,.chip';
+    const QUIET='#tpPlay,#tpSeek,#tpTempo,#noteList,#ta';
+    const kindOf=el=>el.matches("label.switch")?"toggle":el.matches('.set-tab,.info-tab,[data-itab],.chip,[id^="chip"],summary,#seg button')?"tick":"tap";
+    const answer=(kind,s0)=>setTimeout(()=>{if(sfxStamp===s0){ensureAudio();sfx(kind);}},0);
+    document.addEventListener("click",e=>{
+      const el=e.target.closest&&e.target.closest(CTRL);
+      if(!el||el.disabled||el.closest(QUIET))return;
+      answer(kindOf(el),sfxStamp);
+    },true);
+    document.addEventListener("change",e=>{
+      const t=e.target;
+      if(!t.matches||!t.matches('select,input[type="range"]')||t.closest(QUIET))return;
+      answer("tick",sfxStamp);
+    },true);
+  }
   $("btnSound").addEventListener("click",()=>{
     ensureAudio();prefs.sound=!prefs.sound;syncSoundUI();markDirty();
     if(prefs.sound)sfx("toggle");
@@ -5935,7 +5957,7 @@ function init(){
   updateStats();updateSoundStat();syncInstUI();
   /* automated tests only (index.html#cabc-test): a handle on the app's internals */
   if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},ui,GH,PB,
-    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;}};
+    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;}};
   /* A fresh launch shows the link screen; returning to a running app reconnects silently */
   let warm=false;try{warm=!!sessionStorage.getItem(GH_SESSION);}catch(e){}
   if(ghReady()&&warm)ghConnect();else showGate();
