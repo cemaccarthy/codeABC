@@ -14,6 +14,55 @@
 -->
 <html lang="en" data-theme="midnight">
 <head>
+<script>
+/* Launch guard. If the app hasn't come up 8 seconds after loading (no launch screen and no tunes on
+   screen), or a script error stopped it, this shows what went wrong, with two ways out: reload, or
+   clear this app's saved files on this device (its cached copy of the app and its local working
+   copy; your files on GitHub and your settings stay) and reload, as a first launch would. */
+(function(){
+  var APP="codeABC",DBS=["codeabc-github"],CACHES=["codeabc-shell"],errs=[],shown=false,ready=false;
+  window.__boot={done:function(){ready=true;},errs:errs};
+  function note(m){errs.push(String(m).slice(0,500));if(shown)show();}
+  window.addEventListener("error",function(e){if(e&&e.message)note(e.message+(e.filename?" ("+String(e.filename).split("/").pop()+":"+e.lineno+":"+e.colno+")":""));},true);
+  window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;note("Unhandled: "+(r&&(r.message||r)||"promise rejected")+(r&&r.stack?"\n"+String(r.stack).split("\n").slice(0,3).join("\n"):""));});
+  function up(){
+    if(ready)return true;
+    var g=document.getElementById("gate"),a=document.getElementById("app");if(!a)return false;
+    if(g&&!g.hidden)return !!(g.querySelector("button")&&g.querySelector("button").offsetHeight);
+    return a.offsetHeight>0&&!!document.querySelector("#topbar button,#tTitle");
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+  function show(){
+    shown=true;var o=document.getElementById("bootGuard");
+    if(!o){o=document.createElement("div");o.id="bootGuard";document.body.appendChild(o);}
+    o.setAttribute("style","position:fixed;inset:0;z-index:2147483647;background:#16181d;color:#e8e8ea;font:14px/1.5 -apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;");
+    o.innerHTML='<div style="max-width:560px;width:100%"><div style="font-size:20px;font-weight:700;margin-bottom:6px">'+APP+' didn’t start</div>'+
+      '<div style="color:#a8abb3;margin-bottom:14px">Your files on GitHub are safe. Try <b>Reload</b> first; if it comes back here, <b>Start fresh</b> clears '+APP+'’s saved copy on this device and starts it as a first launch would. Your settings and access keys stay; changes not yet saved to GitHub from this device would be lost.</div>'+
+      (errs.length?'<pre style="white-space:pre-wrap;word-break:break-word;background:#0b0c0f;border:1px solid #33363d;border-radius:10px;padding:10px 12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#ffb4a8;max-height:40vh;overflow:auto;margin:0 0 14px">'+esc(errs.join("\n\n"))+'</pre>':'<div style="color:#a8abb3;margin-bottom:14px">No error was reported: the app simply never finished starting.</div>')+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="bgReload" style="flex:1;min-width:150px;height:46px;border:0;border-radius:11px;background:#4a8cff;color:#fff;font:inherit;font-weight:700">Reload</button>'+
+      '<button id="bgFresh" style="flex:1;min-width:150px;height:46px;border:1px solid #4a8cff;border-radius:11px;background:transparent;color:#cfe0ff;font:inherit;font-weight:700">Start fresh</button></div>'+
+      '<button id="bgGo" style="margin-top:10px;width:100%;height:38px;border:0;border-radius:9px;background:transparent;color:#a8abb3;font:inherit;text-decoration:underline">Continue anyway</button>'+
+      '<div style="color:#6f737c;font-size:11.5px;margin-top:12px">Please send a screenshot of this screen if it keeps happening.</div></div>';
+    document.getElementById("bgReload").onclick=function(){location.reload();};
+    document.getElementById("bgFresh").onclick=fresh;
+    document.getElementById("bgGo").onclick=function(){o.remove();};
+  }
+  function fresh(){
+    var b=document.getElementById("bgFresh");if(b){b.disabled=true;b.textContent="Clearing…";}
+    var jobs=[];
+    try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+      var here=location.href.replace(/[^\/]*$/,"");return Promise.all(rs.filter(function(r){return here.indexOf(r.scope)===0||r.scope.indexOf(here)===0;}).map(function(r){return r.unregister();}));}));}catch(e){}
+    try{if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return CACHES.some(function(p){return k.indexOf(p)===0;});}).map(function(k){return caches.delete(k);}));}));}catch(e){}
+    try{DBS.forEach(function(n){jobs.push(new Promise(function(res){var q=indexedDB.deleteDatabase(n);q.onsuccess=q.onerror=q.onblocked=function(){res();};setTimeout(res,1500);}));});}catch(e){}
+    try{sessionStorage.clear();}catch(e){}
+    Promise.all(jobs).then(go,go);setTimeout(go,4000);
+    function go(){location.replace(location.href.split("#")[0].split("?")[0]+"?fresh="+Date.now());}
+  }
+  /* not up after 8 s, or a script error while starting: show it */
+  setTimeout(function(){if(!up()||errs.length)show();},8000);
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
