@@ -1,8 +1,8 @@
-# codeABC · v1.1
+# codeABC · v2.3
 
 Write **ABC music notation**, see clean sheet music, and hear it on a sampled concert grand piano. It's a sibling of mdnotes, with the same layout, themes and typefaces, built for music and made for iPad.
 
-Your tunes live in **GitHub repositories you own** — up to three, each with a name you choose (v1.1). Each one works exactly the way mdnotes keeps its notes: every folder in the repository is a folder in the app, and every `.abc` file is a tune. The app keeps a working copy so it opens quickly and works offline, and commits your changes back to GitHub automatically.
+Your tunes live in **GitHub repositories you own** — up to three, each with a name you choose. Each one works exactly the way mdnotes keeps its notes: every folder in the repository is a folder in the app, and every `.abc` file is a tune. The app keeps a working copy so it opens quickly and works offline, and commits your changes back to GitHub automatically.
 
 ---
 
@@ -28,7 +28,7 @@ On github.com, create a new **private** repository, for example `my-tunes`. It c
 
 If the repository is empty, the app offers to add the **guide tunes** (a welcome tune, an ABC field guide and three example pieces). You can also add them later from Settings → GitHub.
 
-### More than one repository (v1.1)
+### More than one repository
 - Up to **three** repositories can be linked at once — for example practice pieces, choir music and arrangements.
 - When adding one (the launch screen's **add another repository**, or Settings → GitHub), give it a **name**. It starts as the repository's name; change it then or later with **Rename** in Settings → GitHub (also reachable from **rename or remove repositories** on the launch screen).
 - Leave the access key empty when adding another: the saved key is used (one fine-grained key can cover several repositories).
