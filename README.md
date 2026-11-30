@@ -1,4 +1,4 @@
-# codeABC · v2.3
+# codeABC · v2.4
 
 Write **ABC music notation**, see clean sheet music, and hear it on a sampled concert grand piano. It's a sibling of mdnotes, with the same layout, themes and typefaces, built for music and made for iPad.
 
@@ -84,7 +84,8 @@ The access key is stored only on your device and can reach only the repository y
 - **Voices panel** (VOICES in the top bar): every voice, grouped by staff, with its name, clef, stem direction and instrument; a volume slider, Mute and Solo for each, and Reset. Applies to playback and WAV export, remembered per tune.
 - **Export**: `.abc`, vector **PDF** sheet music, `.midi` (with the chosen instrument and the pedal), and `.wav` (a 16-bit stereo recording of the chosen instrument).
 - Folders (mirroring the repository), search, pinning, multi-select, a tunebook export, JSON backup, transposition (semitone and octave).
-- 34 themes and 32 monospaced typefaces, carried over from mdnotes.
+- 36 themes and 32 monospaced typefaces, carried over from mdnotes.
+- **Neuro-Chroma Light / Dark** (v2.4): themes built from one red, one yellow and one blue, where each notehead — and only the noteheads — is coloured by its pitch class: C red, C♯/D♭ red-orange, D orange, D♯/E♭ yellow-orange, E yellow, F light green, F♯/G♭ forest green, G cyan-blue, G♯/A♭ blue, A indigo, A♯/B♭ violet, B magenta-violet. The pitch follows the key signature, bar accidentals and ties. Light uses slightly deeper colours on a black staff; Dark uses slightly brighter ones on a white staff. PDF export keeps the colours.
 - Works offline once loaded (service worker). Installs to the iPad Home Screen with its own icon.
 - ⓘ opens a full guide: getting started, an ABC reference, playback and export, and keyboard shortcuts.
 

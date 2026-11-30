@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v2.3
+  codeABC — an ABC music notation console for iPad  ·  v2.4
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -328,6 +328,31 @@ html[data-theme="synthwave"]{
   --syn-q:#9d92c9;--syn-li:#36f9f6;--syn-punc:#6f679a;--syn-com:#6f679a;--syn-str:#72f1b8;--syn-kw:#36f9f6;
   --syn-num:#ff8b39;--syn-fn:#ff7edb;--syn-tag:#fe4450;--syn-key:#36f9f6;--curline:rgba(255,126,219,0.06);--gutter-fg:#4b4468;
 }
+/* Neuro-Chroma: one red, one yellow and one blue — the same tone everywhere — on white or dark grey.
+   Only the noteheads take the twelve pitch colours; everything else in the score is black / white. */
+html[data-theme="neuro-light"]{
+  --bg:#ffffff;--panel:#f4f4f4;--raised:#ffffff;--border:#dcdcdc;--text:#111111;--muted:#666666;
+  --accent:#0047d6;--accent2:#e0000f;--on-accent:#ffffff;--sel:rgba(245,192,0,.32);--code-bg:#f4f4f4;
+  --green:#0047d6;--yellow:#f5c000;--orange:#e0000f;--red:#e0000f;--cyan:#0047d6;--blue:#0047d6;--purple:#0047d6;
+  --glow1:rgba(0,71,214,.04);--glow2:rgba(224,0,15,.03);--glow:0 0 0 transparent;--scan:0;
+  --syn-h:#e0000f;--syn-b:#0047d6;--syn-i:#0047d6;--syn-code:#0047d6;--syn-link:#0047d6;--syn-url:#666666;
+  --syn-q:#666666;--syn-li:#e0000f;--syn-punc:#999999;--syn-com:#8a8a8a;--syn-str:#0047d6;--syn-kw:#e0000f;
+  --syn-num:#e0000f;--syn-fn:#0047d6;--syn-tag:#e0000f;--syn-key:#0047d6;--curline:rgba(245,192,0,.12);--gutter-fg:#bbbbbb;
+  --ink:#000000;
+}
+html[data-theme="neuro-dark"]{
+  --bg:#2b2b2e;--panel:#232326;--raised:#343438;--border:#47474c;--text:#f2f2f2;--muted:#a3a3a8;
+  --accent:#3d8bff;--accent2:#ff3b30;--on-accent:#111111;--sel:rgba(61,139,255,.26);--code-bg:#232326;
+  --green:#3d8bff;--yellow:#ffd60a;--orange:#ff3b30;--red:#ff3b30;--cyan:#3d8bff;--blue:#3d8bff;--purple:#3d8bff;
+  --glow1:rgba(61,139,255,.05);--glow2:rgba(255,59,48,.04);--glow:0 0 0 transparent;--scan:0;
+  --syn-h:#ff3b30;--syn-b:#ffd60a;--syn-i:#3d8bff;--syn-code:#3d8bff;--syn-link:#3d8bff;--syn-url:#a3a3a8;
+  --syn-q:#a3a3a8;--syn-li:#ffd60a;--syn-punc:#77777d;--syn-com:#85858b;--syn-str:#ffd60a;--syn-kw:#ff3b30;
+  --syn-num:#ffd60a;--syn-fn:#3d8bff;--syn-tag:#ff3b30;--syn-key:#3d8bff;--curline:rgba(255,214,10,.06);--gutter-fg:#5c5c62;
+  --ink:#ffffff;
+}
+html[data-theme="neuro-light"] #score{--nc0:#d0021b;--nc1:#e2420c;--nc2:#ec7400;--nc3:#f29d00;--nc4:#e0b800;--nc5:#5fb336;--nc6:#1d7a36;--nc7:#0a93c4;--nc8:#1c55d4;--nc9:#3a24a8;--nc10:#7426b8;--nc11:#a81b86;}
+html[data-theme="neuro-dark"] #score{--nc0:#ff5c5c;--nc1:#ff7f4a;--nc2:#ffa23f;--nc3:#ffc23a;--nc4:#ffe45a;--nc5:#9be46c;--nc6:#43b75c;--nc7:#45cdf2;--nc8:#5e8fff;--nc9:#8273ff;--nc10:#b47dff;--nc11:#ea6fce;}
+html.paper[data-theme="neuro-dark"] #score{--nc0:#d0021b;--nc1:#e2420c;--nc2:#ec7400;--nc3:#f29d00;--nc4:#e0b800;--nc5:#5fb336;--nc6:#1d7a36;--nc7:#0a93c4;--nc8:#1c55d4;--nc9:#3a24a8;--nc10:#7426b8;--nc11:#a81b86;--ink:#000000;}
 html[data-theme="oled"]{
   --bg:#000000;--panel:#050505;--raised:#111111;--border:#262626;--text:#e8e8e8;--muted:#8a8a8a;
   --accent:#4fc3f7;--accent2:#ba68c8;--on-accent:#000000;--sel:rgba(79,195,247,0.3);--code-bg:#050505;
@@ -594,6 +619,36 @@ html.paper #score .tune + .tune{margin-top:22px;border-top:1px solid rgba(0,0,0,
 html.paper #score .abcjs-title{fill:#16181d;}
 html.paper #score .abc-on,html.paper #score .abc-on *{fill:#1f6feb !important;stroke:#1f6feb;}
 html.paper #score .abc-sel,html.paper #score .abc-sel *{fill:#c2185b !important;}
+html[data-theme^="neuro-"] #score{color:var(--ink);}
+html.paper[data-theme^="neuro-"] #score .tune{color:#000;}
+html.paper[data-theme^="neuro-"] #score .abcjs-title{fill:#000;}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="0"]{fill:var(--nc0);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="1"]{fill:var(--nc1);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="2"]{fill:var(--nc2);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="3"]{fill:var(--nc3);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="4"]{fill:var(--nc4);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="5"]{fill:var(--nc5);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="6"]{fill:var(--nc6);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="7"]{fill:var(--nc7);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="8"]{fill:var(--nc8);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="9"]{fill:var(--nc9);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="10"]{fill:var(--nc10);}
+html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="11"]{fill:var(--nc11);}
+/* playing / selected: the head keeps its pitch colour and gets a ring; stems, flags and the rest light up */
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="0"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="0"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="0"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="0"]{fill:var(--nc0) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="1"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="1"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="1"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="1"]{fill:var(--nc1) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="2"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="2"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="2"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="2"]{fill:var(--nc2) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="3"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="3"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="3"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="3"]{fill:var(--nc3) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="4"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="4"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="4"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="4"]{fill:var(--nc4) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="5"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="5"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="5"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="5"]{fill:var(--nc5) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="6"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="6"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="6"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="6"]{fill:var(--nc6) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="7"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="7"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="7"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="7"]{fill:var(--nc7) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="8"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="8"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="8"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="8"]{fill:var(--nc8) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="9"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="9"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="9"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="9"]{fill:var(--nc9) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="10"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="10"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="10"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="10"]{fill:var(--nc10) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="11"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="11"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="11"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="11"]{fill:var(--nc11) !important;}
+html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc]{stroke:var(--accent) !important;stroke-width:2.2px;paint-order:stroke;}
+html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc]{stroke:var(--accent2) !important;stroke-width:2.2px;paint-order:stroke;}
 #scoreWarn{max-width:1200px;margin:0 auto 14px;border:1px solid var(--border);border-left:3px solid var(--yellow);background:var(--raised);border-radius:10px;padding:8px 12px;font-size:11.5px;line-height:1.6;}
 #scoreWarn summary{cursor:pointer;color:var(--yellow);font-weight:700;list-style:none;display:flex;align-items:center;gap:6px;}
 #scoreWarn summary svg{width:14px;height:14px;}
@@ -856,7 +911,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.3">v2.3</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.4">v2.4</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1139,7 +1194,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v2.3 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v2.4 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1266,6 +1321,7 @@ const THEMES=[
   {id:"kanagawa", name:"Kanagawa", group:"dark", dots:["#1f1f28","#7e9cd8","#957fb8"]},
   {id:"ayumirage", name:"Ayu Mirage", group:"dark", dots:["#1f2430","#ffcc66","#dfbfff"]},
   {id:"synthwave", name:"Synthwave", group:"dark", dots:["#262335","#ff7edb","#36f9f6"]},
+  {id:"neuro-dark", name:"Neuro-Chroma Dark", group:"dark", dots:["#2b2b2e","#ff3b30","#ffd60a","#3d8bff"]},
   {id:"oled", name:"OLED Black", group:"dark", dots:["#000000","#4fc3f7","#ba68c8"]},
   {id:"terminal", name:"Terminal", group:"crt",  dots:["#030b06","#33ff77","#7dffb0"]},
   {id:"amber",    name:"Amber",    group:"crt",  dots:["#0d0700","#ffb000","#ffd24a"]},
@@ -1276,6 +1332,7 @@ const THEMES=[
   {id:"latte",    name:"Latte",    group:"light",dots:["#eff1f5","#1e66f5","#8839ef"]},
   {id:"gruvlight",name:"Gruv Light",group:"light",dots:["#fbf1c7","#af3a03","#076678"]},
   {id:"dawn",     name:"Dawn",     group:"light",dots:["#faf4ed","#286983","#907aa9"]},
+  {id:"neuro-light", name:"Neuro-Chroma Light", group:"light",dots:["#ffffff","#e0000f","#f5c000","#0047d6"]},
   {id:"snow", name:"Snow", group:"light",dots:["#ffffff","#0f766e","#7c3aed"]},
   {id:"sepia", name:"Sepia", group:"light",dots:["#f4ecd8","#a0522d","#6b5b95"]},
   {id:"mint", name:"Mint", group:"light",dots:["#f0f8f4","#1b8a5a","#2b7a9b"]},
@@ -1563,7 +1620,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v2.3";
+const APP_VERSION="v2.4";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -2266,7 +2323,7 @@ function keyClick(pan){
 
 /* ============================== ABC: EDITOR HIGHLIGHT ==============================
    Every token class maps onto the active theme's own syntax palette (--syn-*), so the
-   colours follow whichever of the 34 themes is chosen. State carries across lines for
+   colours follow whichever of the 36 themes is chosen. State carries across lines for
    %%begintext blocks. */
 const sp=(c,t)=>`<span class="${c}">${esc(t)}</span>`;
 const FIELD_CLS={T:"tk-title",X:"tk-num",M:"tk-num",L:"tk-num",Q:"tk-num",K:"tk-key",V:"tk-voice",P:"tk-key",I:"tk-dirv",U:"tk-dec",R:"tk-fv"};
@@ -2540,6 +2597,7 @@ function renderScore(force){
     /* every system is its own SVG, tidied and then cropped to what it holds, so a lifted slur or
        a moved articulation can never run into the title or the next system */
     fixArticulations(scoreEl);fixMarcatos(scoreEl);fixSlurs(scoreEl);fixTexts(scoreEl);
+    colourNoteheads(scoreVis);
     layoutSystems(scoreEl,true);
   }
   catch(e){console.error(e);scoreVis=[];scoreEl.innerHTML=`<p class="sc-empty">This ABC couldn’t be engraved: ${esc(e.message||e)}</p>`;}
@@ -3339,6 +3397,55 @@ function cls1(c,re){const m=String(c||"").match(re);return m?m[1]:null;}
 /* Text above the staff (tempo, part labels, "^text" annotations) is placed by abcjs before slurs
    are redrawn, so a slur can run straight through it. Each text is lifted until it clears every
    slur (and every text already lifted) beneath it, lowest first. */
+/* Neuro-Chroma: every notehead gets data-pc = its pitch class (0 = C … 11 = B), worked out the way a
+   player reads it: key signature, then accidentals that last to the bar line (same line or space only),
+   and a tied note keeps the pitch it was tied from, even over a bar line. The themes colour the heads
+   from data-pc in CSS; `fills` (the PDF) writes the colour straight onto each head instead. */
+const NC_LIGHT=["#d0021b","#e2420c","#ec7400","#f29d00","#e0b800","#5fb336","#1d7a36","#0a93c4","#1c55d4","#3a24a8","#7426b8","#a81b86"];
+const NC_DARK =["#ff5c5c","#ff7f4a","#ffa23f","#ffc23a","#ffe45a","#9be46c","#43b75c","#45cdf2","#5e8fff","#8273ff","#b47dff","#ea6fce"];
+const NC_ACC={sharp:1,flat:-1,natural:0,dblsharp:2,dblflat:-2,quartersharp:0,quarterflat:0};
+const NC_STEP=[0,2,4,5,7,9,11];
+function neuroTheme(){return /^neuro-/.test(prefs.theme);}
+function colourNoteheads(tunes,fills){
+  (tunes||[]).forEach(tune=>{
+    if(!tune||!tune.lines)return;
+    const carry={};                       /* "staff:voice" → {pitch → pitch class} still tied */
+    tune.lines.forEach(line=>(line.staff||[]).forEach((st,si)=>{
+      let keyAcc={};
+      const setKey=k=>{keyAcc={};((k&&k.accidentals)||[]).forEach(a=>{keyAcc[(a.note||"").toLowerCase()]=NC_ACC[a.acc]||0;});};
+      (st.voices||[]).forEach((voice,vi)=>{
+        setKey(st.key);
+        const vk=si+":"+vi,tie=carry[vk]||(carry[vk]={});
+        let bar={};
+        const pcOf=(pt,startTie,endTie)=>{
+          const p=pt.pitch;if(typeof p!=="number")return null;
+          const letter=((p%7)+7)%7;
+          if(pt.accidental!=null&&pt.accidental in NC_ACC)bar[p]=NC_ACC[pt.accidental];
+          let pc;
+          if(endTie&&tie[p]!=null&&pt.accidental==null)pc=tie[p];
+          else{const a=bar[p]!=null?bar[p]:(keyAcc["cdefgab"[letter]]||0);pc=((NC_STEP[letter]+a)%12+12)%12;}
+          if(endTie)delete tie[p];
+          if(startTie)tie[p]=pc;
+          return pc;
+        };
+        const paint=(el,pc)=>{if(!el||pc==null||!el.setAttribute)return;el.setAttribute("data-pc",pc);if(fills)el.setAttribute("fill",fills[pc]);};
+        voice.forEach(el=>{
+          if(el.el_type==="bar"){bar={};return;}
+          if(el.el_type==="key"){setKey(el);return;}
+          if(el.el_type!=="note"||!el.abselem)return;
+          const kids=el.abselem.children||[],heads=(el.abselem.heads||[]).filter(h=>/^noteheads\./.test(h.c||""));
+          /* grace notes first: their heads are the noteheads that aren't the main ones */
+          if(el.gracenotes&&el.gracenotes.length){
+            const gh=kids.filter(c=>/^noteheads\./.test(c.c||"")&&heads.indexOf(c)<0&&c.graphelem);
+            el.gracenotes.forEach((g,i)=>{const pc=pcOf(g,false,false);if(gh[i])paint(gh[i].graphelem,pc);});
+          }
+          if(el.rest||!el.pitches)return;
+          el.pitches.forEach((pt,i)=>{const pc=pcOf(pt,!!pt.startTie,!!pt.endTie);const h=heads[i];if(h)paint(h.graphelem,pc);});
+        });
+      });
+    }));
+  });
+}
 function fixTexts(root){
   root.querySelectorAll("svg").forEach(svg=>{
     const slurs=[...svg.querySelectorAll("path.abcjs-slur")];if(!slurs.length)return;
@@ -4649,9 +4756,11 @@ async function exportPDF(ids){
       const src=n.content,count=tuneCountOf(src);
       holder.innerHTML=Array.from({length:count},()=>"<div></div>").join("");
       const popt={oneSvgPerLine:true,staffwidth:Math.round(cw/px2pt)-2,paddingleft:1,paddingright:1,paddingtop:2,paddingbottom:2,foregroundColor:"#000000",add_classes:true,jazzchords:true};
-      if(tabOn()){const it=curInst(),gs=guitarSetup(src,it);[...holder.children].forEach((div,i)=>ABCJS.renderAbc(div,prepAbc(src).text,{...popt,startingTune:i,tablature:tabParams(gs,i,it)}));fixTabs(holder,paper);}
-      else ABCJS.renderAbc([...holder.children],prepAbc(src).text,popt);
+      let vis;
+      if(tabOn()){const it=curInst(),gs=guitarSetup(src,it);vis=[...holder.children].map((div,i)=>ABCJS.renderAbc(div,prepAbc(src).text,{...popt,startingTune:i,tablature:tabParams(gs,i,it)})[0]);fixTabs(holder,paper);}
+      else vis=ABCJS.renderAbc([...holder.children],prepAbc(src).text,popt);
       fixArticulations(holder);fixMarcatos(holder);fixSlurs(holder);fixTexts(holder);
+      if(neuroTheme())colourNoteheads(vis,NC_LIGHT);   /* the PDF is black ink on white: the light colours */
       layoutSystems(holder,false);
       for(const tdiv of holder.children){
         const svgs=[...tdiv.querySelectorAll("svg")];
@@ -4789,7 +4898,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v2.3 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v2.4 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -5854,7 +5963,7 @@ ${row(K("[")+K("{")+K('"'),"Close themselves; type the closer to step over it",1
 <p>A sibling of mdnotes, with the same themes, typefaces and layout — written for music. Your tunes never leave this device unless you export them.</p>
 <h3>Settings</h3>
 <ul>
-<li><b>Look</b> — 34 themes (light, dark and CRT) and 32 monospaced typefaces; the ABC highlighting follows the theme.</li>
+<li><b>Look</b> — 36 themes (light, dark and CRT) and 32 monospaced typefaces; the ABC highlighting follows the theme. <b>Neuro-Chroma Light</b> and <b>Neuro-Chroma Dark</b> colour every notehead by its pitch — C red, C♯ red-orange, D orange, D♯ yellow-orange, E yellow, F light green, F♯ forest green, G cyan-blue, G♯ blue, A indigo, A♯ violet, B magenta-violet — reading the key signature, accidentals and ties, on a black (light) or white (dark) staff. The PDF keeps the colours.</li>
 <li><b>Editor</b> — font size, line numbers, auto-closing brackets, the playing-line marker, CRT effects and interface sounds.</li>
 <li><b>Score</b> — score size, margins, theme or paper-sheet colours, follow playback, instrument, volume, reverb, chord symbols, count-in and offline sounds.</li>
 <li><b>PDF</b> — page size, margins, paper colour, staff size, spacing, footer and page numbers.</li>
@@ -6280,7 +6389,7 @@ function init(){
   renderList(true);
   updateStats();updateSoundStat();syncInstUI();
   /* automated tests only (index.html#cabc-test): a handle on the app's internals */
-  if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},ui,GH,PB,
+  if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},get scoreVis(){return scoreVis;},ui,GH,PB,
     notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;},buildHL:()=>buildHighlightEvents(),toOrig:i=>prepAbc(activeNote().content).toOrig(i)};
   /* A fresh launch shows the link screen; returning to a running app reconnects silently */
   let warm=null;try{warm=sessionStorage.getItem(GH_SESSION);}catch(e){}
