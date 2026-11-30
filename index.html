@@ -1518,6 +1518,7 @@ function load(){
   let raw=null;
   try{raw=localStorage.getItem(KEY);}catch(e){storageOK=false;}
   notes=[];folders=[];activeId=null;
+  savedPrefsJSON=prefsJSON();   /* nothing stored (or unreadable): defaults count as already saved */
   if(!raw)return;
   try{
     const d=JSON.parse(raw);
@@ -1527,12 +1528,19 @@ function load(){
     prefs={...DEF_PREFS,...(d.prefs||{})};
     sanitizePrefs();
     if(Array.isArray(d.notes))localStorage.setItem(KEY,JSON.stringify({v:2,prefs}));
+    prefs.lastFolder=prefs.lastFolder??null;
+    savedPrefsJSON=prefsJSON();
   }catch(e){}
 }
+/* Preferences are written only when they differ from what was loaded, so starting the app
+   never writes anything — a momentarily empty read at launch can't overwrite real settings. */
+let savedPrefsJSON=null;
+const prefsJSON=()=>JSON.stringify({v:2,prefs});
 function persist(){
   try{
     prefs.lastFolder=ui.folderId;
-    localStorage.setItem(KEY,JSON.stringify({v:2,prefs}));
+    const json=prefsJSON();
+    if(json!==savedPrefsJSON){localStorage.setItem(KEY,json);savedPrefsJSON=json;}
     storageOK=true;
   }catch(e){storageOK=false;}
   updateStats();ghNoteChanged();ghStatus();
