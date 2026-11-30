@@ -1,8 +1,8 @@
-# codeABC
+# codeABC · v1.1
 
 Write **ABC music notation**, see clean sheet music, and hear it on a sampled concert grand piano. It's a sibling of mdnotes, with the same layout, themes and typefaces, built for music and made for iPad.
 
-Your tunes live in **a GitHub repository you own**, exactly the way mdnotes keeps its notes: every folder in the repository is a folder in the app, and every `.abc` file is a tune. The app keeps a working copy so it opens quickly and works offline, and commits your changes back to GitHub automatically.
+Your tunes live in **GitHub repositories you own** — up to three, each with a name you choose (v1.1). Each one works exactly the way mdnotes keeps its notes: every folder in the repository is a folder in the app, and every `.abc` file is a tune. The app keeps a working copy so it opens quickly and works offline, and commits your changes back to GitHub automatically.
 
 ---
 
@@ -28,8 +28,17 @@ On github.com, create a new **private** repository, for example `my-tunes`. It c
 
 If the repository is empty, the app offers to add the **guide tunes** (a welcome tune, an ABC field guide and three example pieces). You can also add them later from Settings → GitHub.
 
+### More than one repository (v1.1)
+- Up to **three** repositories can be linked at once — for example practice pieces, choir music and arrangements.
+- When adding one (the launch screen's **add another repository**, or Settings → GitHub), give it a **name**. It starts as the repository's name; change it then or later with **Rename** in Settings → GitHub (also reachable from **rename or remove repositories** on the launch screen).
+- Leave the access key empty when adding another: the saved key is used (one fine-grained key can cover several repositories).
+- Switching (Settings → GitHub → **Open**) saves the repository you leave first. Each repository keeps its own offline copy, places and voice mixes. **Remove** forgets a repository on this device; its tunes stay on GitHub.
+
 ### Starting the app
-- **A fresh launch**, after the app has been fully closed, shows a single **link github repository** button. Tap it to reconnect. Your repository and key are remembered.
+- **No repository yet:** a single **link github repository** button.
+- **One repository:** **connect to *name***, and below it, in a quieter style, **add another repository**.
+- **Two or three:** “Which repository?” with a **connect to *name*** button for each (and **add another repository** while there are fewer than three).
+- **A fresh launch**, after the app has been fully closed, shows the launch screen above. Your repositories and key are remembered.
 - **Switching back** to the app while it's still running goes straight to your tunes.
 
 ## How tunes map to the repository
