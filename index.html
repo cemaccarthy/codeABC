@@ -1894,7 +1894,12 @@ async function ghMerge(remote,dirs){
   const desired=ghDesired();
   for(const rel of dirs)ensureFolderPath(rel);
   const rank=p=>{const k=ghKind(p);return k==="meta"?2:k==="keep"?0:1;};
-  let metaText=null,conflicts=0,activeGone=false,activeChanged=false;
+  let metaText=null,conflicts=0,combined=0,activeGone=false,activeChanged=false;
+  /* when each file was last edited on the other side (from the repository's own list of dates) */
+  let rTimes={};
+  {const mp=[...all].find(p=>ghKind(p)==="meta");
+    try{const mt=mp?(remote[mp]&&texts[mp]!=null?texts[mp]:(GH.base[mp]||{}).text):null;if(mt)rTimes=JSON.parse(mt).times||{};}catch(e){}}
+  const remoteTime=rel=>{const t=rTimes[rel];return Array.isArray(t)&&t[1]?t[1]*1000:0;};
   for(const p of changed.sort((a,b)=>rank(a)-rank(b))){
     const kind=ghKind(p),rt=remote[p]?texts[p]:null,bt=GH.base[p]?GH.base[p].text:null,lt=p in desired?desired[p]:null;
     if(kind==="meta"){if(rt!=null&&(bt==null||lt===bt))metaText=rt;}
@@ -1907,12 +1912,17 @@ async function ghMerge(remote,dirs){
         const rel=ghRel(p),seg=rel.split("/");
         notes.push({id:uid(),file:seg.pop(),content:rt,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:ensureFolderPath(seg.join("/"))});
       }
-    }else if(rt!=null&&lt!==rt){                   /* changed on both sides: keep both */
+    }else if(rt!=null&&lt!==rt){                   /* changed on both sides: still one copy */
       const n=noteByPath(p);
       if(n){
-        n.file=uniqueFile(n.folderId,fileStem(n.file)+" (conflict).abc",n.id);
-        notes.push({id:uid(),file:p.split("/").pop(),content:rt,created:now(),updated:now(),pinned:false,order:(n.order||0)+.5,folderId:n.folderId});
-        conflicts++;
+        /* changes to different lines are combined; changes to the same lines: the newer edit wins
+           (the other stays in the repository's history) */
+        const m=bt!=null?merge3(bt,lt,rt):null;
+        let text=m;
+        let when=now();
+        if(m!=null)combined++;
+        else{const rtm=remoteTime(ghRel(p));text=rtm>(n.updated||0)?rt:lt;when=text===rt?rtm:(n.updated||now());conflicts++;}
+        if(n.content!==text){n.content=text;n.updated=Math.max(n.updated||0,when);if(n.id===activeId)activeChanged=true;}
       }
     }
     /* (deleted there but edited here: keep ours — it is uploaded again) */
@@ -1931,7 +1941,50 @@ async function ghMerge(remote,dirs){
   if(metaText!=null)ghApplyMeta(metaText);
   if(activeGone)activeId=null;
   if(activeChanged){const n=activeNote();if(n&&ta.value!==n.content){const s=ta.selectionStart,e=ta.selectionEnd;ta.value=n.content;buildHighlight();updateCounts();invalidatePerf();try{ta.setSelectionRange(Math.min(s,ta.value.length),Math.min(e,ta.value.length));}catch(_){}}}
-  if(conflicts)toast(`${conflicts} tune${conflicts===1?"":"s"} changed in two places — both versions kept (“… (conflict)”)`,{kind:"danger",icon:IC.warn,dur:7000});
+  if(combined||conflicts)toast(`${combined+conflicts} tune${combined+conflicts===1?"":"s"} also changed on another device — `+(conflicts?"the newer version kept":"both sets of changes combined"),{icon:IC.info,dur:5000});
+  dedupeConflicts();
+}
+/* line-based three-way merge: base → ours and base → theirs; null when both changed the same lines */
+function diffHunks(a,b){
+  const n=a.length,m=b.length;if(n*m>6e6)return null;
+  const W=m+1,L=new Uint32Array((n+1)*W);
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i*W+j]=a[i]===b[j]?L[(i+1)*W+j+1]+1:Math.max(L[(i+1)*W+j],L[i*W+j+1]);
+  const out=[];let i=0,j=0,hs=-1,hb=null;
+  const flush=()=>{if(hs>=0){out.push({s:hs,e:i,lines:hb});hs=-1;hb=null;}};
+  while(i<n||j<m){
+    if(i<n&&j<m&&a[i]===b[j]){flush();i++;j++;}
+    else if(j<m&&(i>=n||L[i*W+j+1]>=L[(i+1)*W+j])){if(hs<0){hs=i;hb=[];}hb.push(b[j]);j++;}
+    else{if(hs<0){hs=i;hb=[];}i++;}
+  }
+  flush();return out;
+}
+function merge3(base,ours,theirs){
+  if(ours===theirs)return ours;if(ours===base)return theirs;if(theirs===base)return ours;
+  const B=base.split("\n"),A=diffHunks(B,ours.split("\n")),C=diffHunks(B,theirs.split("\n"));
+  if(!A||!C)return null;
+  const same=(x,y)=>x.s===y.s&&x.e===y.e&&x.lines.join("\n")===y.lines.join("\n");
+  const touch=(x,y)=>(x.s<y.e&&y.s<x.e)||x.s===y.s||((x.s===x.e||y.s===y.e)&&x.s<=y.e&&y.s<=x.e);
+  const keep=C.filter(c=>{for(const a of A){if(touch(a,c)){if(same(a,c))return false;throw 0;}}return true;});
+  const hs=A.concat(keep).sort((x,y)=>x.s-y.s||x.e-y.e),out=[];let pos=0;
+  for(const h of hs){for(let k=pos;k<h.s;k++)out.push(B[k]);out.push(...h.lines);pos=h.e;}
+  for(let k=pos;k<B.length;k++)out.push(B[k]);
+  return out.join("\n");
+}
+const _merge3=merge3;merge3=(b,o,t)=>{try{return _merge3(b,o,t);}catch(e){return null;}};
+/* earlier versions kept both copies, one named "… (conflict)": the copy that matches its original goes;
+   if they differ, the one edited last keeps the original name and the other goes (it stays in the
+   repository's history) */
+function dedupeConflicts(){
+  const rx=/^(.*) \(conflict\)(?: \d+)?\.abc$/i;let removed=0;
+  for(const c of notes.slice()){
+    const m=String(c.file||"").match(rx);if(!m||!notes.includes(c))continue;
+    const orig=notes.find(n=>n!==c&&(n.folderId||null)===(c.folderId||null)&&String(n.file||"").toLowerCase()===(m[1]+".abc").toLowerCase());
+    if(!orig)continue;
+    if(String(c.content).trim()!==String(orig.content).trim()&&(c.updated||0)>(orig.updated||0)){orig.content=c.content;orig.updated=c.updated;}
+    notes=notes.filter(n=>n!==c);if(c.id===activeId)activeId=orig.id;removed++;
+  }
+  if(removed){renderList();toast(`${removed} duplicate “(conflict)” cop${removed===1?"y":"ies"} removed — one copy of each tune kept`,{icon:IC.check,dur:5000});ghNoteChanged();}
+  return removed;
 }
 function ghApplyMeta(text){
   let m;try{m=JSON.parse(text);}catch(e){return;}
@@ -2119,6 +2172,7 @@ async function ghConnect(){
   const start=byId(activeId)||scopeNotes()[0]||notes[0]||null;
   openNote(start?start.id:null,{silent:true});
   syncChips();renderList(true);updateStats();ghStatus();syncGhSettings();updateCrumb();
+  dedupeConflicts();
   if(st)ghSync("link");
   else if(!notes.length)toast("This repository has no tunes yet",{icon:IC.info,action:"Add guide tunes",dur:8000,onAction:addGuideNotes});
   return true;
@@ -5753,7 +5807,7 @@ ${ex(["X:1","T:My first tune","M:4/4","L:1/4","K:G","G A B c | d2 B2 | c A F D |
 <li>Changes are <b>saved to GitHub automatically</b> a few seconds after you stop typing (Settings → GitHub sets the pause, 2–30 s), or only when you press ${K("⌘S")} if you turn that off. Several changes close together become one commit.</li>
 <li>Edits made elsewhere (github.com, a computer, another device) are merged in when the app opens, when you come back to it, every two minutes, and whenever you save.</li>
 <li><b>Offline?</b> Keep writing — the status bar shows <i>offline · N waiting</i> and the changes upload when you're back.</li>
-<li>Changed the same tune in two places before it synced? Both are kept: yours is saved beside it as “Name (conflict).abc”.</li>
+<li>Changed the same tune in two places before it synced? There is still only one copy: changes to different lines are combined, and where both changed the same lines the newer edit is kept (the other stays in the repository’s history).</li>
 <li>Other files in the repository (a README, PDFs…) are left alone and not shown. An empty repository can be filled with the guide tunes from Settings → GitHub.</li>
 <li><b>Up to three repositories</b> (say, practice pieces, choir music and arrangements): give each a name — it starts as the repository's name — and the launch screen says <i>connect to</i> that name. With one repository you get its button and <i>add another repository</i>; with two or three you choose which to open. Rename, open or remove them in Settings → GitHub (or <i>rename or remove repositories</i> on the launch screen). Switching saves the one you leave first; each keeps its own offline copy, places and voice mixes.</li>
 <li>The access key stays only on this device and can reach only the repositories you chose. The app talks straight to GitHub — no server in between. One key can cover all your music repositories.</li>
