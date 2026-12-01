@@ -14,6 +14,55 @@
 -->
 <html lang="en" data-theme="midnight">
 <head>
+<script>
+/* Launch guard. If the app hasn't come up 8 seconds after loading (no launch screen and no tunes on
+   screen), or a script error stopped it, this shows what went wrong, with two ways out: reload, or
+   clear this app's saved files on this device (its cached copy of the app and its local working
+   copy; your files on GitHub and your settings stay) and reload, as a first launch would. */
+(function(){
+  var APP="codeABC",DBS=["codeabc-github"],CACHES=["codeabc-shell"],errs=[],shown=false,ready=false;
+  window.__boot={done:function(){ready=true;},errs:errs};
+  function note(m){errs.push(String(m).slice(0,500));if(shown)show();}
+  window.addEventListener("error",function(e){if(e&&e.message)note(e.message+(e.filename?" ("+String(e.filename).split("/").pop()+":"+e.lineno+":"+e.colno+")":""));},true);
+  window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;note("Unhandled: "+(r&&(r.message||r)||"promise rejected")+(r&&r.stack?"\n"+String(r.stack).split("\n").slice(0,3).join("\n"):""));});
+  function up(){
+    if(ready)return true;
+    var g=document.getElementById("gate"),a=document.getElementById("app");if(!a)return false;
+    if(g&&!g.hidden)return !!(g.querySelector("button")&&g.querySelector("button").offsetHeight);
+    return a.offsetHeight>0&&!!document.querySelector("#topbar button,#tTitle");
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+  function show(){
+    shown=true;var o=document.getElementById("bootGuard");
+    if(!o){o=document.createElement("div");o.id="bootGuard";document.body.appendChild(o);}
+    o.setAttribute("style","position:fixed;inset:0;z-index:2147483647;background:#16181d;color:#e8e8ea;font:14px/1.5 -apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;");
+    o.innerHTML='<div style="max-width:560px;width:100%"><div style="font-size:20px;font-weight:700;margin-bottom:6px">'+APP+' didn’t start</div>'+
+      '<div style="color:#a8abb3;margin-bottom:14px">Your files on GitHub are safe. Try <b>Reload</b> first; if it comes back here, <b>Start fresh</b> clears '+APP+'’s saved copy on this device and starts it as a first launch would. Your settings and access keys stay; changes not yet saved to GitHub from this device would be lost.</div>'+
+      (errs.length?'<pre style="white-space:pre-wrap;word-break:break-word;background:#0b0c0f;border:1px solid #33363d;border-radius:10px;padding:10px 12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#ffb4a8;max-height:40vh;overflow:auto;margin:0 0 14px">'+esc(errs.join("\n\n"))+'</pre>':'<div style="color:#a8abb3;margin-bottom:14px">No error was reported: the app simply never finished starting.</div>')+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="bgReload" style="flex:1;min-width:150px;height:46px;border:0;border-radius:11px;background:#4a8cff;color:#fff;font:inherit;font-weight:700">Reload</button>'+
+      '<button id="bgFresh" style="flex:1;min-width:150px;height:46px;border:1px solid #4a8cff;border-radius:11px;background:transparent;color:#cfe0ff;font:inherit;font-weight:700">Start fresh</button></div>'+
+      '<button id="bgGo" style="margin-top:10px;width:100%;height:38px;border:0;border-radius:9px;background:transparent;color:#a8abb3;font:inherit;text-decoration:underline">Continue anyway</button>'+
+      '<div style="color:#6f737c;font-size:11.5px;margin-top:12px">Please send a screenshot of this screen if it keeps happening.</div></div>';
+    document.getElementById("bgReload").onclick=function(){location.reload();};
+    document.getElementById("bgFresh").onclick=fresh;
+    document.getElementById("bgGo").onclick=function(){o.remove();};
+  }
+  function fresh(){
+    var b=document.getElementById("bgFresh");if(b){b.disabled=true;b.textContent="Clearing…";}
+    var jobs=[];
+    try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+      var here=location.href.replace(/[^\/]*$/,"");return Promise.all(rs.filter(function(r){return here.indexOf(r.scope)===0||r.scope.indexOf(here)===0;}).map(function(r){return r.unregister();}));}));}catch(e){}
+    try{if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return CACHES.some(function(p){return k.indexOf(p)===0;});}).map(function(k){return caches.delete(k);}));}));}catch(e){}
+    try{DBS.forEach(function(n){jobs.push(new Promise(function(res){var q=indexedDB.deleteDatabase(n);q.onsuccess=q.onerror=q.onblocked=function(){res();};setTimeout(res,1500);}));});}catch(e){}
+    try{sessionStorage.clear();}catch(e){}
+    Promise.all(jobs).then(go,go);setTimeout(go,4000);
+    function go(){location.replace(location.href.split("#")[0].split("?")[0]+"?fresh="+Date.now());}
+  }
+  /* not up after 8 s, or a script error while starting: show it */
+  setTimeout(function(){if(!up()||errs.length)show();},8000);
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1518,6 +1567,7 @@ function load(){
   let raw=null;
   try{raw=localStorage.getItem(KEY);}catch(e){storageOK=false;}
   notes=[];folders=[];activeId=null;
+  savedPrefsJSON=prefsJSON();   /* nothing stored (or unreadable): defaults count as already saved */
   if(!raw)return;
   try{
     const d=JSON.parse(raw);
@@ -1527,12 +1577,19 @@ function load(){
     prefs={...DEF_PREFS,...(d.prefs||{})};
     sanitizePrefs();
     if(Array.isArray(d.notes))localStorage.setItem(KEY,JSON.stringify({v:2,prefs}));
+    prefs.lastFolder=prefs.lastFolder??null;
+    savedPrefsJSON=prefsJSON();
   }catch(e){}
 }
+/* Preferences are written only when they differ from what was loaded, so starting the app
+   never writes anything — a momentarily empty read at launch can't overwrite real settings. */
+let savedPrefsJSON=null;
+const prefsJSON=()=>JSON.stringify({v:2,prefs});
 function persist(){
   try{
     prefs.lastFolder=ui.folderId;
-    localStorage.setItem(KEY,JSON.stringify({v:2,prefs}));
+    const json=prefsJSON();
+    if(json!==savedPrefsJSON){localStorage.setItem(KEY,json);savedPrefsJSON=json;}
     storageOK=true;
   }catch(e){storageOK=false;}
   updateStats();ghNoteChanged();ghStatus();
@@ -1837,7 +1894,12 @@ async function ghMerge(remote,dirs){
   const desired=ghDesired();
   for(const rel of dirs)ensureFolderPath(rel);
   const rank=p=>{const k=ghKind(p);return k==="meta"?2:k==="keep"?0:1;};
-  let metaText=null,conflicts=0,activeGone=false,activeChanged=false;
+  let metaText=null,conflicts=0,combined=0,activeGone=false,activeChanged=false;
+  /* when each file was last edited on the other side (from the repository's own list of dates) */
+  let rTimes={};
+  {const mp=[...all].find(p=>ghKind(p)==="meta");
+    try{const mt=mp?(remote[mp]&&texts[mp]!=null?texts[mp]:(GH.base[mp]||{}).text):null;if(mt)rTimes=JSON.parse(mt).times||{};}catch(e){}}
+  const remoteTime=rel=>{const t=rTimes[rel];return Array.isArray(t)&&t[1]?t[1]*1000:0;};
   for(const p of changed.sort((a,b)=>rank(a)-rank(b))){
     const kind=ghKind(p),rt=remote[p]?texts[p]:null,bt=GH.base[p]?GH.base[p].text:null,lt=p in desired?desired[p]:null;
     if(kind==="meta"){if(rt!=null&&(bt==null||lt===bt))metaText=rt;}
@@ -1850,12 +1912,17 @@ async function ghMerge(remote,dirs){
         const rel=ghRel(p),seg=rel.split("/");
         notes.push({id:uid(),file:seg.pop(),content:rt,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:ensureFolderPath(seg.join("/"))});
       }
-    }else if(rt!=null&&lt!==rt){                   /* changed on both sides: keep both */
+    }else if(rt!=null&&lt!==rt){                   /* changed on both sides: still one copy */
       const n=noteByPath(p);
       if(n){
-        n.file=uniqueFile(n.folderId,fileStem(n.file)+" (conflict).abc",n.id);
-        notes.push({id:uid(),file:p.split("/").pop(),content:rt,created:now(),updated:now(),pinned:false,order:(n.order||0)+.5,folderId:n.folderId});
-        conflicts++;
+        /* changes to different lines are combined; changes to the same lines: the newer edit wins
+           (the other stays in the repository's history) */
+        const m=bt!=null?merge3(bt,lt,rt):null;
+        let text=m;
+        let when=now();
+        if(m!=null)combined++;
+        else{const rtm=remoteTime(ghRel(p));text=rtm>(n.updated||0)?rt:lt;when=text===rt?rtm:(n.updated||now());conflicts++;}
+        if(n.content!==text){n.content=text;n.updated=Math.max(n.updated||0,when);if(n.id===activeId)activeChanged=true;}
       }
     }
     /* (deleted there but edited here: keep ours — it is uploaded again) */
@@ -1874,7 +1941,50 @@ async function ghMerge(remote,dirs){
   if(metaText!=null)ghApplyMeta(metaText);
   if(activeGone)activeId=null;
   if(activeChanged){const n=activeNote();if(n&&ta.value!==n.content){const s=ta.selectionStart,e=ta.selectionEnd;ta.value=n.content;buildHighlight();updateCounts();invalidatePerf();try{ta.setSelectionRange(Math.min(s,ta.value.length),Math.min(e,ta.value.length));}catch(_){}}}
-  if(conflicts)toast(`${conflicts} tune${conflicts===1?"":"s"} changed in two places — both versions kept (“… (conflict)”)`,{kind:"danger",icon:IC.warn,dur:7000});
+  if(combined||conflicts)toast(`${combined+conflicts} tune${combined+conflicts===1?"":"s"} also changed on another device — `+(conflicts?"the newer version kept":"both sets of changes combined"),{icon:IC.info,dur:5000});
+  dedupeConflicts();
+}
+/* line-based three-way merge: base → ours and base → theirs; null when both changed the same lines */
+function diffHunks(a,b){
+  const n=a.length,m=b.length;if(n*m>6e6)return null;
+  const W=m+1,L=new Uint32Array((n+1)*W);
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i*W+j]=a[i]===b[j]?L[(i+1)*W+j+1]+1:Math.max(L[(i+1)*W+j],L[i*W+j+1]);
+  const out=[];let i=0,j=0,hs=-1,hb=null;
+  const flush=()=>{if(hs>=0){out.push({s:hs,e:i,lines:hb});hs=-1;hb=null;}};
+  while(i<n||j<m){
+    if(i<n&&j<m&&a[i]===b[j]){flush();i++;j++;}
+    else if(j<m&&(i>=n||L[i*W+j+1]>=L[(i+1)*W+j])){if(hs<0){hs=i;hb=[];}hb.push(b[j]);j++;}
+    else{if(hs<0){hs=i;hb=[];}i++;}
+  }
+  flush();return out;
+}
+function merge3(base,ours,theirs){
+  if(ours===theirs)return ours;if(ours===base)return theirs;if(theirs===base)return ours;
+  const B=base.split("\n"),A=diffHunks(B,ours.split("\n")),C=diffHunks(B,theirs.split("\n"));
+  if(!A||!C)return null;
+  const same=(x,y)=>x.s===y.s&&x.e===y.e&&x.lines.join("\n")===y.lines.join("\n");
+  const touch=(x,y)=>(x.s<y.e&&y.s<x.e)||x.s===y.s||((x.s===x.e||y.s===y.e)&&x.s<=y.e&&y.s<=x.e);
+  const keep=C.filter(c=>{for(const a of A){if(touch(a,c)){if(same(a,c))return false;throw 0;}}return true;});
+  const hs=A.concat(keep).sort((x,y)=>x.s-y.s||x.e-y.e),out=[];let pos=0;
+  for(const h of hs){for(let k=pos;k<h.s;k++)out.push(B[k]);out.push(...h.lines);pos=h.e;}
+  for(let k=pos;k<B.length;k++)out.push(B[k]);
+  return out.join("\n");
+}
+const _merge3=merge3;merge3=(b,o,t)=>{try{return _merge3(b,o,t);}catch(e){return null;}};
+/* earlier versions kept both copies, one named "… (conflict)": the copy that matches its original goes;
+   if they differ, the one edited last keeps the original name and the other goes (it stays in the
+   repository's history) */
+function dedupeConflicts(){
+  const rx=/^(.*) \(conflict\)(?: \d+)?\.abc$/i;let removed=0;
+  for(const c of notes.slice()){
+    const m=String(c.file||"").match(rx);if(!m||!notes.includes(c))continue;
+    const orig=notes.find(n=>n!==c&&(n.folderId||null)===(c.folderId||null)&&String(n.file||"").toLowerCase()===(m[1]+".abc").toLowerCase());
+    if(!orig)continue;
+    if(String(c.content).trim()!==String(orig.content).trim()&&(c.updated||0)>(orig.updated||0)){orig.content=c.content;orig.updated=c.updated;}
+    notes=notes.filter(n=>n!==c);if(c.id===activeId)activeId=orig.id;removed++;
+  }
+  if(removed){renderList();toast(`${removed} duplicate “(conflict)” cop${removed===1?"y":"ies"} removed — one copy of each tune kept`,{icon:IC.check,dur:5000});ghNoteChanged();}
+  return removed;
 }
 function ghApplyMeta(text){
   let m;try{m=JSON.parse(text);}catch(e){return;}
@@ -2062,6 +2172,7 @@ async function ghConnect(){
   const start=byId(activeId)||scopeNotes()[0]||notes[0]||null;
   openNote(start?start.id:null,{silent:true});
   syncChips();renderList(true);updateStats();ghStatus();syncGhSettings();updateCrumb();
+  dedupeConflicts();
   if(st)ghSync("link");
   else if(!notes.length)toast("This repository has no tunes yet",{icon:IC.info,action:"Add guide tunes",dur:8000,onAction:addGuideNotes});
   return true;
@@ -5797,7 +5908,7 @@ ${ex(["X:1","T:My first tune","M:4/4","L:1/4","K:G","G A B c | d2 B2 | c A F D |
 <li>Changes are <b>saved to GitHub automatically</b> a few seconds after you stop typing (Settings → GitHub sets the pause, 2–30 s), or only when you press ${K("⌘S")} if you turn that off. Several changes close together become one commit.</li>
 <li>Edits made elsewhere (github.com, a computer, another device) are merged in when the app opens, when you come back to it, every two minutes, and whenever you save.</li>
 <li><b>Offline?</b> Keep writing — the status bar shows <i>offline · N waiting</i> and the changes upload when you're back.</li>
-<li>Changed the same tune in two places before it synced? Both are kept: yours is saved beside it as “Name (conflict).abc”.</li>
+<li>Changed the same tune in two places before it synced? There is still only one copy: changes to different lines are combined, and where both changed the same lines the newer edit is kept (the other stays in the repository’s history).</li>
 <li>Other files in the repository (a README, PDFs…) are left alone and not shown. An empty repository can be filled with the guide tunes from Settings → GitHub.</li>
 <li><b>Up to three repositories</b> (say, practice pieces, choir music and arrangements): give each a name — it starts as the repository's name — and the launch screen says <i>connect to</i> that name. With one repository you get its button and <i>add another repository</i>; with two or three you choose which to open. Rename, open or remove them in Settings → GitHub (or <i>rename or remove repositories</i> on the launch screen). Switching saves the one you leave first; each keeps its own offline copy, places and voice mixes.</li>
 <li>The access key stays only on this device and can reach only the repositories you chose. The app talks straight to GitHub — no server in between. One key can cover all your music repositories.</li>
