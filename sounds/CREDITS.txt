@@ -47,3 +47,11 @@ Saxophones (sounds/soprano-sax, alto-sax, tenor-sax, baritone-sax)
   https://creativecommons.org/licenses/by/4.0/
   Changes: trimmed, tuned with the library's corrections, re-looped with phase-matched loops,
   level-matched between dynamics and converted to MP3.
+
+Upright bass, percussion and world instruments (v2.5)
+  sounds/upright-bass (soft v80 and hard v120 plucks), music-box, kalimba, celesta, glockenspiel,
+  tubular-bells, steel-drums, dulcimer, timpani, woodblock, taiko, melodic-tom, agogo, banjo,
+  sitar, koto, shamisen: rendered note by note from GeneralUser GS v1.471 by S. Christian Collins
+  (programs 32, 10, 108, 8, 9, 14, 114, 15, 47, 115, 116, 117, 113, 105, 104, 107, 106) with
+  spessasynth_core, reverb and chorus off; trimmed, faded, tuned and encoded as VBR MP3.
+  Licence in GeneralUser-GS-LICENSE.txt.
