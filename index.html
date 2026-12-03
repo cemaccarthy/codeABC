@@ -441,7 +441,9 @@ mark{background:var(--sel);color:inherit;border-radius:3px;padding:0 2px;}
 *{scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
 
 /* ============================== APP FRAME ============================== */
-#app{position:fixed;left:0;right:0;top:0;height:100dvh;display:flex;overflow:hidden;
+/* pinned to all four edges: in a Home Screen app with a see-through status bar, iPadOS measures
+   100vh/100dvh as the screen minus the status bar, which left an empty strip along the bottom */
+#app{position:fixed;inset:0;display:flex;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   background:radial-gradient(900px 500px at 12% -8%, var(--glow1), transparent 60%),radial-gradient(800px 600px at 108% 112%, var(--glow2), transparent 60%),var(--bg);}
 #sidebar{width:var(--sbw);flex:none;display:flex;flex-direction:column;min-height:0;background:linear-gradient(180deg,var(--panel),var(--bg) 140%);border-right:1px solid var(--border);transition:margin-left .22s ease;}
