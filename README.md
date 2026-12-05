@@ -1,4 +1,4 @@
-# codeABC · v2.5
+# codeABC · v2.6
 
 Write **ABC music notation**, see clean sheet music, and hear it on a sampled concert grand piano. It's a sibling of mdnotes, with the same layout, themes and typefaces, built for music and made for iPad.
 
@@ -77,8 +77,9 @@ The access key is stored only on your device and can reach only the repository y
 
 ## Features
 - **Write** page: ABC code with syntax highlighting in every theme's colours, line numbers, an insert bar of ABC symbols, auto-closing `[ ]` `{ }` `" "`, and red line numbers on lines with errors.
-- **Score** page: engraved sheet music (abcjs) with play / pause, stop, a timeline you can drag, tempo from 40 to 200%, loop, a count-in, and notes that light up as they play. Tap a note to play from it.
+- **Score** page: engraved sheet music (abcjs) with play / pause, stop, a timeline you can drag, tempo from 40 to 200%, loop, a count-in, and notes that light up as they play. Tap any note — in any voice, the bass included — to select it, hear it on its own voice's instrument and play from there; then ← and → step through that voice, playing only its notes. Switch to Write while the music plays and the notes being played are marked in the ABC text.
 - **Instruments** (switch with the ♫ button in the top bar, or ⌘⇧O): a grand piano (Salamander Grand Piano V3, a Yamaha C5 recorded in 3 velocity layers), harpsichord, clavichord, electric piano, classical and steel-string guitars, pizzicato strings, vibraphone, marimba, xylophone and a synthesizer. All are stereo 44.1 kHz and play through a concert-hall reverb.
+- **New in v2.6**: dynamics belong to the staff — a `!p!` or a hairpin in any voice applies to every voice on its staff, or on both staves of a braced grand staff (`%%score {(1 2) | (3 4)}`), and never to other staves.
 - **New in v2.5 — 32 more sounds**: a plucked jazz **upright bass** (soft and hard plucks, 4-string tablature); **percussion**: music box, kalimba, celesta, glockenspiel, tubular bells, steel drums, hammered dulcimer, timpani, wood block, taiko drum, melodic toms and agogô bells; **world**: banjo, sitar, koto and shamisen; **synthesizers**: hoover, wobble bass, 80s poly synth, choir pad (vowel formants), FM bass, lo-fi keys and pulsing pad; and **8-bit**: octave and power arpeggios, duty-cycle sweep, 8-bit bass, handheld echo lead, 8-bit bell, slide lead and 8-bit pluck. Use them with ♫ or `%%instrument` (e.g. `%%instrument kalimba`); real General MIDI programs map to them too (e.g. `%%MIDI program 108` is the kalimba).
 - **Sustain pedal** (a codeABC extension to ABC): `!ped!` presses the pedal and `!ped-up!` lifts it. The marks are engraved as *Ped.* and *\**, played on the piano, electric piano, vibraphone and synth, and exported to MIDI as CC64.
 - **Guitar tablature**: with either guitar chosen, a TAB button shows six-line tab under every staff, as tall and wide as the staff. Set the strings with `%%tuning DADGAD`, `%%tuning D2 A2 D3 G3 A3 D4` or `%%tuning drop-d`, and add `%%capo 2` for a capo. Without them, the tab uses standard tuning.

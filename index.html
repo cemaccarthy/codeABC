@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v2.5
+  codeABC — an ABC music notation console for iPad  ·  v2.6
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -589,6 +589,9 @@ div.wprobe{height:auto;}
 #lines{position:relative;}
 #caret{position:absolute;left:0;top:0;width:2px;margin-left:-1px;border-radius:1px;background:var(--accent);pointer-events:none;display:none;animation:caretBlink 1.06s steps(1) infinite;}
 #caret.on{display:block;}
+/* the notes sounding now, marked in the ABC text while the music plays */
+#txtMarks{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:-1;}
+.tmark{position:absolute;border-radius:3px;background:color-mix(in srgb,var(--accent) 28%,transparent);box-shadow:0 0 0 1.5px var(--accent);}
 @keyframes caretBlink{0%,50%{opacity:1;}50.01%,100%{opacity:0;}}
 #lines{counter-reset:ln;}
 .ln{counter-increment:ln;position:relative;padding-left:calc(var(--gw) + 22px);min-height:var(--lh);}
@@ -661,6 +664,8 @@ div.wprobe{height:auto;}
 #score .tune + .tune{margin-top:14px;border-top:1px dashed var(--border);padding-top:22px;}
 #score svg{display:block;width:100%;height:auto;overflow:visible;}
 #score .abcjs-note,#score .abcjs-rest,#score .abcjs-chord{cursor:pointer;}
+/* staff lines are drawn over the lower staves' notes: let taps go through them to the notes */
+#score .abcjs-staff,#score .abcjs-staff *,#score .abcjs-ledger{pointer-events:none;}
 #score .abcjs-title{fill:var(--text);}
 #score .abc-on,#score .abc-on *{fill:var(--accent) !important;stroke:var(--accent);}
 #score .abc-sel,#score .abc-sel *{fill:var(--accent2) !important;}
@@ -962,7 +967,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.5">v2.5</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.6">v2.6</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1245,7 +1250,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v2.5 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v2.6 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1679,7 +1684,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v2.5";
+const APP_VERSION="v2.6";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -2517,7 +2522,8 @@ function buildHighlight(){
     html+=`<div class="ln${errLines.has(i)?" err":""}">${body||"<br>"}</div>`;
   });
   if(v==="")html=`<div class="ln"><span class="tk-ghost">X:1  T:Untitled  K:C — start typing, or tap X: above…</span></div>`;
-  linesEl.innerHTML=html;linesEl.appendChild(caretEl);
+  linesEl.innerHTML=html;linesEl.appendChild(caretEl);linesEl.appendChild(txtMarks);
+  if(ui.mode!=="score"&&PB.evIdx>=0)requestAnimationFrame(()=>paintPosition(curPos(),true));
   prevCur=-1;playLineIdx=-1;markCurLine();syncScroll();scheduleWrapCheck();placeCaret();
 }
 let playLineIdx=-1;
@@ -2720,6 +2726,7 @@ function renderScore(force){
   syncTuneSelect();
   if(PB.perf&&scoreVis[PB.tune])PB.perf.vo=scoreVis[PB.tune];
   buildHighlightEvents();
+  reselect();
   paintPosition(curPos(),true);
 }
 function showWarnings(ws){
@@ -2743,16 +2750,87 @@ const lintSoon=debounce(()=>{
 function onScoreClick(abcelem,tuneNumber,classes){
   if(!abcelem)return;
   const n=activeNote();if(!n)return;
-  const map=prepAbc(n.content).toOrig;
-  abcelem={startChar:map(abcelem.startChar),endChar:map(abcelem.endChar),midiPitches:abcelem.midiPitches};
-  if(Number.isFinite(abcelem.startChar)&&abcelem.startChar>=0){
-    try{ta.setSelectionRange(abcelem.startChar,abcelem.endChar>abcelem.startChar?abcelem.endChar:abcelem.startChar);}catch(_){}
-  }
+  const raw=abcelem.startChar,map=prepAbc(n.content).toOrig;
+  const sc=map(abcelem.startChar),ec=map(abcelem.endChar);
+  if(Number.isFinite(sc)&&sc>=0){try{ta.setSelectionRange(sc,ec>sc?ec:sc);}catch(_){}}
   if(tuneNumber!==PB.tune&&scoreVis[tuneNumber]){selectTune(tuneNumber);}
-  const ev=PB.events.find(e=>e.sc<=abcelem.startChar&&abcelem.startChar<e.ec)||PB.events.find(e=>e.sc===abcelem.startChar);
+  /* every voice's notes can be picked, the bass as well as the melody */
+  const vo=scoreVis[tuneNumber]||scoreVis[PB.tune];
+  const vk=vo?voiceKeyMap(vo).get(raw):null;
+  setSel(vo&&vk?{tune:tuneNumber,vk,el:abcelem}:null);
+  goToElem(abcelem,sc);
+  if(!PB.playing)hearElem(abcelem,vk);
+}
+/* ---------- the selected note: click one, then ← → walk through its voice ---------- */
+let SEL=null;
+function voiceSeq(vo,vk){
+  const[si,vi]=vk.split(":").map(Number),out=[];
+  (vo&&vo.lines||[]).forEach(l=>{const st=l.staff&&l.staff[si],v=st&&st.voices&&st.voices[vi];
+    if(v)v.forEach(el=>{if(el.el_type==="note"&&!el.rest&&el.abselem&&Number.isFinite(el.startChar))out.push(el);});});
+  return out;
+}
+function elemsOf(el){return(el&&el.abselem&&el.abselem.elemset||[]).filter(x=>x&&x.classList);}
+function paintSel(){
+  scoreEl.querySelectorAll(".abc-sel").forEach(x=>x.classList.remove("abc-sel"));
+  if(SEL&&ui.mode==="score")elemsOf(SEL.el).forEach(x=>x.classList.add("abc-sel"));
+}
+function setSel(sel){
+  SEL=sel;
+  if(SEL){
+    const seq=voiceSeq(scoreVis[SEL.tune],SEL.vk),i=seq.indexOf(SEL.el);
+    /* a rest sits between the notes on either side of it */
+    SEL.pos=i>=0?i:seq.filter(e=>e.startChar<SEL.el.startChar).length-.5;
+  }
+  paintSel();
+}
+/* after the score is drawn again, find the same note in the new drawing */
+function reselect(){
+  if(!SEL)return;
+  const vo=scoreVis[SEL.tune];if(!vo){SEL=null;return;}
+  const sc=SEL.el.startChar;let found=null;
+  (vo.lines||[]).forEach(l=>(l.staff||[]).forEach((st,si)=>(st.voices||[]).forEach((v,vi)=>v.forEach(el=>{
+    if(!found&&el.startChar===sc&&si+":"+vi===SEL.vk)found=el;}))));
+  if(found){SEL.el=found;paintSel();}else SEL=null;
+}
+/* move the playback position to an element (the first time it is played) */
+function goToElem(abcelem,sc){
+  if(!PB.events.length)buildHighlightEvents();
+  const els=elemsOf(abcelem);
+  const ev=(els.length&&PB.events.find(e=>e.els.some(x=>els.includes(x))))
+    ||PB.events.find(e=>(e.scs||[e.sc]).includes(sc))
+    ||PB.events.find(e=>e.sc<=sc&&sc<e.ec);
   if(ev){seekTo(ev.t);sfx("tick");}
-  const pitches=(abcelem.midiPitches||[]).filter(p=>p.cmd==="note");
-  if(!PB.playing&&pitches.length)auditionNotes(pitches);
+}
+/* sound one written note or chord, on its own voice's instrument and at its own dynamic */
+function hearElem(abcelem,vk){
+  const perf=buildPerf();
+  let ns=perf?perf.notes.filter(n=>n.sc===abcelem.startChar&&(!vk||n.vk===vk)):[];
+  if(ns.length){const s0=Math.min(...ns.map(n=>n.s));ns=ns.filter(n=>n.s-s0<.01);}
+  if(!ns.length){
+    const pitches=(abcelem.midiPitches||[]).filter(q=>q.cmd==="note");
+    if(pitches.length)auditionNotes(pitches);
+    return;
+  }
+  unlockAudio();if(!AC)return;
+  const notes=ns.slice(0,8).map(n=>({p:n.p,s:0,e:clamp(n.e-n.s,.3,1.4),v:n.v,c:n.c||0,ins:n.ins,pz:n.pz,vk:n.vk,mix:1}));
+  const sets=new Map();notes.forEach(q=>{const it=effInst(q);if(!it.osc){const L=it.pick(q.v);sets.set(sndKey(it,L),[it,L]);}});
+  hearElem.last=notes;
+  const go=()=>{if(!PB.chain)PB.chain=buildChain(AC);const t=AC.currentTime+.02;notes.forEach(q=>voice(AC,PB.chain.input,q,t,1));};
+  const need=[...sets.values()].filter(([it,L])=>!SND.buf[sndKey(it,L)]);
+  if(!need.length)go();else Promise.all(need.map(([it,L])=>loadLayer(it,L))).then(go).catch(()=>{});
+}
+function stepSel(dir){
+  if(!SEL)return false;
+  const vo=scoreVis[SEL.tune],seq=voiceSeq(vo,SEL.vk);if(!seq.length)return false;
+  const i=dir>0?Math.floor(SEL.pos)+1:Math.ceil(SEL.pos)-1;
+  if(i<0||i>=seq.length){sfx("tick");return true;}
+  const el=seq[i];SEL.el=el;SEL.pos=i;paintSel();
+  const n=activeNote(),map=prepAbc(n.content).toOrig,sc=map(el.startChar),ec=map(el.endChar);
+  try{ta.setSelectionRange(sc,ec>sc?ec:sc);}catch(_){}
+  const x=elemsOf(el)[0];if(x)keepVisible(x,true);
+  goToElem(el,sc);
+  if(!PB.playing)hearElem(el,SEL.vk);
+  return true;
 }
 
 /* ============================== INSTRUMENTS ==============================
@@ -4275,6 +4353,82 @@ function applyExpression(out,vo,wn,total,swung){
   if(!swung)out.forEach((n,i)=>{const j=h32(Number.isFinite(n.sc)?n.sc:i,n.tr,n.p);n.v=clamp(Math.round(n.v+j*4),1,127);const dt=j*.006;n.s=Math.max(0,n.s+dt);n.e+=dt;});
   return buildWarp(holds,pauses,tempo,total);
 }
+/* Dynamics belong to the staff, not to one voice: a !p! or a hairpin written in any voice of a staff
+   (or of a braced grand staff, such as a piano's two hands) applies to every voice on it, and never
+   to the other staves. abcjs plays a dynamic only in the voice it is written in, so each note is moved
+   by the difference between its staff's level and its own voice's level at that moment. */
+const DYN_LV={pppp:15,ppp:30,pp:45,p:60,mp:75,mf:90,f:105,ff:120,fff:127,ffff:127};
+function staffGroups(vo){
+  let best=[];(vo&&vo.lines||[]).forEach(l=>{if(l.staff&&l.staff.length>best.length)best=l.staff;});
+  const g=[];let open=null;
+  best.forEach((st,si)=>{
+    if(open!=null){g[si]=open;if(st.brace==="end")open=null;return;}
+    g[si]=si;if(st.brace==="start")open=si;
+  });
+  return si=>g[si]!=null?g[si]:si;
+}
+/* abcjs is given the tune without its dynamics (it would play each one only in its own voice, and
+   lets some leak into a second voice of the bar); codeABC then sets every note's level itself */
+const DYN_STRIP=new Set([...Object.keys(DYN_LV),"crescendo(","crescendo)","diminuendo(","diminuendo)"]);
+function withoutDynamics(vo,fn){
+  const saved=[];
+  (vo.lines||[]).forEach(l=>(l.staff||[]).forEach(st=>(st.voices||[]).forEach(v=>v.forEach(el=>{
+    if(Array.isArray(el.decoration)&&el.decoration.some(x=>DYN_STRIP.has(x))){saved.push([el,el.decoration]);el.decoration=el.decoration.filter(x=>!DYN_STRIP.has(x));}
+  }))));
+  try{return fn();}finally{saved.forEach(([el,d])=>{el.decoration=d;});}
+}
+function shareDynamics(out,vo){
+  const grpOf=staffGroups(vo),DEF=105,E=1e-3;
+  /* each voice's marks, in written order; a mark on a rest belongs to the voice's next note */
+  const marks=[],pins=[];   /* {vk,sc,lv} / {vk,sc,dir|end} */
+  (vo.lines||[]).forEach(l=>(l.staff||[]).forEach((st,si)=>(st.voices||[]).forEach((v,vi)=>{
+    const vk=si+":"+vi;let pend=[],pendPin=[];
+    v.forEach(el=>{
+      if(el.el_type!=="note"||!Number.isFinite(el.startChar))return;
+      (el.decoration||[]).forEach(x=>{if(DYN_LV[x]!=null)pend.push(DYN_LV[x]);
+        if(x==="crescendo("||x==="diminuendo(")pendPin.push({dir:x[0]==="c"?1:-1});
+        if(x==="crescendo)"||x==="diminuendo)")pendPin.push({end:true});});
+      if(el.rest)return;
+      pend.forEach(lv=>marks.push({vk,sc:el.startChar,lv}));pendPin.forEach(q=>pins.push({vk,sc:el.startChar,...q}));pend=[];pendPin=[];
+    });
+  })));
+  if(!marks.length&&!pins.length)return;
+  /* the times each note is played at (a repeat plays it again) */
+  const at=new Map();out.forEach(n=>{const k=n.vk+"|"+n.sc;if(!at.has(k))at.set(k,new Set());at.get(k).add(+n.s.toFixed(4));});
+  const timesOf=(vk,sc)=>[...(at.get(vk+"|"+sc)||[])].sort((x,y)=>x-y);
+  const gOf=vk=>grpOf(+vk.split(":")[0]);
+  const ev=[];marks.forEach(m=>timesOf(m.vk,m.sc).forEach(t=>ev.push({g:gOf(m.vk),t,lv:m.lv})));
+  ev.sort((x,y)=>x.t-y.t);
+  /* hairpins as spans of time on their staff group (the same hairpin in two voices counts once) */
+  const spans=[],seen=new Set();
+  const byVoice=new Map();pins.forEach(q=>{if(!byVoice.has(q.vk))byVoice.set(q.vk,[]);byVoice.get(q.vk).push(q);});
+  byVoice.forEach((P,vk)=>{let cur=null;P.forEach(q=>{
+    if(q.dir){cur=q;return;}
+    if(!cur)return;
+    timesOf(vk,cur.sc).forEach(t0=>{const t1=timesOf(vk,q.sc).find(t=>t>=t0);if(t1==null)return;
+      const g=gOf(vk),key=g+"|"+t0.toFixed(3)+"|"+t1.toFixed(3);if(seen.has(key))return;seen.add(key);spans.push({g,t0,t1,dir:cur.dir});});
+    cur=null;
+  });});
+  spans.sort((x,y)=>x.t0-y.t0);
+  const step=(g,t)=>{let v=DEF;for(const e of ev){if(e.t>t+E)break;if(e.g===g)v=e.lv;}return v;};
+  /* a written dynamic ends any hairpin before it; a hairpin with none after it rises or falls 50 */
+  const memo=new Map();
+  const level=(g,t,lim=Infinity)=>{
+    let v=step(g,t);
+    for(const h of spans){
+      if(h.g!==g||h.t0>t+E||h.t0>=lim-E)continue;
+      if(ev.some(e=>e.g===g&&e.t>h.t0+E&&e.t<=t+E&&e.t<h.t1-E))continue;
+      if(t>h.t1+E&&ev.some(e=>e.g===g&&e.t>=h.t1-E&&e.t<=t+E))continue;
+      let k=memo.get(h);
+      if(!k){const ls=level(g,h.t0,h.t0),nx=ev.find(e=>e.g===g&&e.t>=h.t1-E);k={ls,tg:nx?nx.lv:clamp(ls+50*h.dir,15,127)};memo.set(h,k);}
+      const f=h.t1>h.t0?clamp((t-h.t0)/(h.t1-h.t0),0,1):1;
+      if(t<=h.t1+E)v+=(k.tg-k.ls)*f-(t>=h.t1-E&&ev.some(e=>e.g===g&&Math.abs(e.t-h.t1)<=E)?(k.tg-k.ls):0);
+      else v+=k.tg-k.ls;
+    }
+    return v;
+  };
+  out.forEach(n=>{const d=level(gOf(n.vk),n.s)-DEF;if(d)n.v=clamp(Math.round(n.v+d),1,127);});
+}
 /* the performance clock: written time → played time, with fermatas, pauses and tempo changes */
 function buildWarp(holds,pauses,tempo,total){
   if(!holds.length&&!pauses.length&&!tempo.length)return null;
@@ -4436,7 +4590,7 @@ function buildPerf(){
   if(PB.tune>=vis.length)PB.tune=0;
   const vo=vis[PB.tune];if(!vo)return null;
   let flat;
-  try{flat=vo.setUpAudio({chordsOff:!prefs.chords});}catch(e){console.error(e);return null;}
+  try{flat=withoutDynamics(vo,()=>vo.setUpAudio({chordsOff:!prefs.chords}));}catch(e){console.error(e);return null;}
   const mf=vo.getMeterFraction?vo.getMeterFraction():{num:4,den:4};
   const meterSize=mf&&mf.den?mf.num/mf.den:1;
   const msm=vo.millisecondsPerMeasure(flat.tempo);
@@ -4459,6 +4613,7 @@ function buildPerf(){
   });
   /* every note knows its voice — "staff:voice" as abcjs lays the tune out — for the mixer */
   {const vk=voiceKeyMap(vo);out.forEach(n=>{n.vk=vk.get(n.sc)||"0:0";});}
+  try{shareDynamics(out,vo);}catch(e){console.error(e);}
   /* swing: move the off-beat of every pair, then the accents and a little looseness */
   const swAt=swingFor(ptext,ta,tb);let swingW=null,swingLabel="";
   if(swAt){
@@ -4537,7 +4692,8 @@ function buildHighlightEvents(){
         if(perf.swingW){const set=perf.swAt(e.startChar);if(set&&set.on)t=perf.swingW(t/perf.wn,set,.02)*perf.wn;   /* engraver times are rounded to the ms */}
         if(perf.timeW)t=perf.timeW(t);
       }
-      return{t,els:[].concat(...(e.elements||[])).filter(Boolean),sc:map(e.startChar),ec:map(e.endChar),top:e.top};}).sort((a,b)=>a.t-b.t);
+      const scs=(e.startCharArray||[e.startChar]).map(map),ecs=(e.endCharArray||[e.endChar]).map(map);
+      return{t,els:[].concat(...(e.elements||[])).filter(Boolean),sc:map(e.startChar),ec:map(e.endChar),scs,ecs,top:e.top};}).sort((a,b)=>a.t-b.t);
   }catch(e){PB.events=[];}
 }
 const curPos=()=>PB.playing&&AC?PB.p0+Math.max(0,AC.currentTime-PB.t0)*PB.warp:PB.pos;
@@ -4714,13 +4870,58 @@ function paintPosition(pos,force){
   if(ui.mode==="score"){
     ev.els.forEach(el=>{if(el&&el.classList){el.classList.add("abc-on");PB.lit.push(el);}});
     if(prefs.autoScroll&&PB.playing&&ev.els[0])keepVisible(ev.els[0]);
-  }
+  }else markText(ev);
   if(prefs.followLine&&Number.isFinite(ev.sc)&&ev.sc>=0)markPlayLine(lineOfChar(ev.sc));
 }
-function clearLit(){PB.lit.forEach(el=>el.classList&&el.classList.remove("abc-on"));PB.lit=[];}
+function clearLit(){PB.lit.forEach(el=>el.classList&&el.classList.remove("abc-on"));PB.lit=[];clearTextMarks();}
+/* ---------- the notes sounding now, marked in the ABC text (Write view) ---------- */
+const txtMarks=document.createElement("div");txtMarks.id="txtMarks";txtMarks.setAttribute("aria-hidden","true");
+let txtScrollT=0;
+function clearTextMarks(){if(txtMarks.firstChild)txtMarks.textContent="";}
+/* a DOM range over characters a…b of one editor line */
+function textLineRange(li,a,b){
+  const row=linesEl.children[li];if(!row||!row.classList.contains("ln"))return null;
+  const w=document.createTreeWalker(row,NodeFilter.SHOW_TEXT);let pos=0,r=null,node;
+  while(node=w.nextNode()){
+    const L=node.nodeValue.length;
+    if(!r&&a<=pos+L){r=document.createRange();r.setStart(node,Math.max(0,a-pos));}
+    if(r&&b<=pos+L){r.setEnd(node,Math.max(0,b-pos));return r;}
+    pos+=L;
+  }
+  if(r&&node===null){try{const last=row.lastChild;r.setEndAfter(last);}catch(_){}return r;}
+  return r;
+}
+function markText(ev){
+  clearTextMarks();
+  if(!ev||!ev.scs||!linesEl.isConnected)return;
+  if(txtMarks.parentNode!==linesEl)linesEl.appendChild(txtMarks);
+  const base=linesEl.getBoundingClientRect(),v=ta.value,done=new Set();let first=null;
+  ev.scs.forEach((a,k)=>{if(done.has(a))return;done.add(a);
+    let b=ev.ecs[k];if(!Number.isFinite(a)||a<0)return;if(!Number.isFinite(b)||b<=a)b=a+1;
+    const li=lineOfChar(a),l0=lineStarts[li]||0,lineEnd=v.indexOf("\n",l0);
+    b=Math.min(b,lineEnd<0?v.length:lineEnd);
+    while(a<b&&/\s/.test(v[a]))a++;while(b>a&&/\s/.test(v[b-1]))b--;if(b<=a)return;
+    const r=textLineRange(li,a-l0,b-l0);if(!r)return;
+    /* one box per visual line: the coloured tokens of a chord are many little rectangles */
+    const rows=[];[...r.getClientRects()].forEach(q=>{if(q.width<1)return;const w=rows.find(o=>Math.abs(o.top-q.top)<q.height/2);
+      if(w){w.left=Math.min(w.left,q.left);w.right=Math.max(w.right,q.right);w.top=Math.min(w.top,q.top);w.height=Math.max(w.height,q.height);}
+      else rows.push({left:q.left,right:q.right,top:q.top,height:q.height});});
+    rows.forEach(o=>o.width=o.right-o.left);
+    rows.forEach(q=>{
+      const m=document.createElement("div");m.className="tmark";
+      const x=q.left-base.left,y=q.top-base.top;
+      m.style.cssText=`left:${x-1}px;top:${y}px;width:${q.width+2}px;height:${q.height}px`;
+      txtMarks.appendChild(m);if(!first)first={y,h:q.height};});
+  });
+  /* keep the notes being played in view while the music runs */
+  if(first&&PB.playing&&prefs.autoScroll){
+    const now=performance.now(),top=ta.scrollTop,vh=ta.clientHeight;
+    if(now-txtScrollT>350&&(first.y<top+12||first.y+first.h>top+vh-40)){txtScrollT=now;ta.scrollTop=Math.max(0,first.y-vh*.3);syncScroll();}
+  }
+}
 let lastScrollT=0;
-function keepVisible(el){
-  const t=performance.now();if(t-lastScrollT<350)return;
+function keepVisible(el,now){
+  const t=performance.now();if(!now&&t-lastScrollT<350)return;
   const sys=el.closest("svg")||el;
   const r=el.getBoundingClientRect(),pr=scoreScroll.getBoundingClientRect();
   if(r.top<pr.top+40||r.bottom>pr.bottom-60){
@@ -5112,7 +5313,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v2.5 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v2.6 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -5261,8 +5462,8 @@ function setMode(m,silent){
   const n=shownId===activeId?activeNote():null,prev=ui.mode;
   if(n&&prev!==m)capturePos(n);
   applyMode(m);
-  if(m==="score"){requestAnimationFrame(()=>{renderScore();paintPosition(curPos(),true);if(n&&prev!==m)restorePos(n);});}
-  else{clearLit();requestAnimationFrame(()=>{syncScroll();lintSoon();});if(n&&prev!==m)restorePos(n);}
+  if(m==="score"){clearTextMarks();requestAnimationFrame(()=>{renderScore();paintPosition(curPos(),true);paintSel();if(n&&prev!==m)restorePos(n);});}
+  else{clearLit();requestAnimationFrame(()=>{syncScroll();lintSoon();if(PB.playing||PB.pos>0)paintPosition(curPos(),true);});if(n&&prev!==m)restorePos(n);}
   if(n){viewOf(n).mode=m;saveViewsSoon();}
   closePop();
   markDirty();
@@ -5274,7 +5475,7 @@ function openNote(id,{silent=false,focus=false}={}){
   flushSave();
   const old=activeNote();
   if(old&&shownId===old.id)capturePos(old);   /* only a tune that is actually on screen has a place to remember */
-  if(id!==activeId){invalidatePerf();if(PB.playing)pause();}
+  if(id!==activeId){invalidatePerf();if(PB.playing)pause();SEL=null;}
   const n=byId(id);
   shownId=n?n.id:null;
   activeId=n?n.id:null;
@@ -5974,7 +6175,7 @@ ${ex(["X:1","T:String quartet","M:4/4","L:1/4","K:D","%%score (Vln1 Vln2) (Vla) 
 <tr><td><code>.c</code> staccato · <code>!wedge!c</code> staccatissimo</td><td>about half the note · about a third, a little sharper</td></tr>
 <tr><td><code>(.c .d)</code> portato · <code>!tenuto!c</code> / <code>!-!c</code></td><td>three-quarters, gently separated · full length, slightly leaned on</td></tr>
 <tr><td><code>!>!c</code> accent · <code>!marcato!c</code> · <code>!sfz!c</code> (also <code>!sf!</code>, <code>!fz!</code>, <code>!sffz!</code>, <code>!rfz!</code>)</td><td>stronger than the dynamic around them, in that order; on bowed, wind, brass and synth sounds the note then falls back to the dynamic, as a real <i>sforzando</i> does</td></tr>
-<tr><td><code>!p!</code> … <code>!ff!</code>, hairpins <code>!&lt;(!</code> … <code>!&lt;)!</code></td><td>dynamics as before; on instruments that can hold a sound (strings, winds, brass, saxes, organ, synths) a hairpin also swells or fades <i>inside</i> long notes</td></tr>
+<tr><td><code>!p!</code> … <code>!ff!</code>, hairpins <code>!&lt;(!</code> … <code>!&lt;)!</code></td><td>dynamics belong to the staff: a dynamic or hairpin written in any voice applies to every voice on that staff — or on both staves of a braced grand staff, such as a piano's <code>%%score {(1 2) | (3 4)}</code> — and never to the other staves. On instruments that can hold a sound (strings, winds, brass, saxes, organ, synths) a hairpin also swells or fades <i>inside</i> long notes</td></tr>
 <tr><td><code>"_cresc."</code> · <code>"_dim."</code></td><td>grows or fades gradually to the next written dynamic</td></tr>
 <tr><td><code>!fermata!c</code> (or <code>Hc</code>), also on rests</td><td>held about twice as long, everything waits for it</td></tr>
 <tr><td><code>!breath!</code> · <code>!caesura!</code></td><td>a short breath · a clear pause (a caesura is engraved as // above the staff)</td></tr>
@@ -6124,7 +6325,9 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <h3>Transport</h3>
 <ul>
 <li><b>▶ / ❚❚</b> play and pause — ${K("⌘↵")}. <b>■</b> stops and rewinds — ${K("⌘.")}.</li>
-<li>Drag the timeline to jump. Tap any note in the score to start from it; while stopped, tapping a note also lets you hear it, and selects it in the code.</li>
+<li>Drag the timeline to jump. Tap any note in the score — in any voice, the bass included — to select it and start from it; while stopped you also hear it (just that note or chord, on its voice's instrument), and it is selected in the code.</li>
+<li>With a note selected, <b>←</b> and <b>→</b> step to the previous / next note of that voice only, and play it on its own. <b>Esc</b> lets go of the selection.</li>
+<li>Switch to <b>Write</b> while the music plays and the notes being played are marked in the ABC text as they sound.</li>
 <li>The <b>tempo</b> slider plays from 40% to 200% of the tune's <code>Q:</code> tempo — ${K("⌘⇧↑")} ${K("⌘⇧↓")}. ${K("⌘⇧0")} resets it.</li>
 <li><b>Loop</b> repeats the tune — ${K("⌘⇧L")}. Settings → Score adds a one-bar count-in click.</li>
 <li>Notes light up as they play and the score scrolls along (Settings → Score → <i>Follow playback</i>).</li>
@@ -6154,6 +6357,8 @@ ${row(K("⌘⇧P"),"Export sheet music as PDF")}
 ${row(K("Esc"),"Close a menu or dialog · stop playback")}
 ${row(K("⌘↵"),"Play / pause",1)}
 ${row(K("Space"),"Play / pause while the score is showing",1)}
+${row(K("←")+" "+K("→"),"With a note selected in the score: the previous / next note of that voice, played on its own",1)}
+${row(K("Esc"),"Let go of the selected note",1)}
 ${row(K("⌘."),"Stop and rewind",1)}
 ${row(K("⌘⇧L"),"Loop on / off",1)}
 ${row(K("⌘⇧↑")+K("⌘⇧↓"),"Tempo faster / slower",1)}
@@ -6453,9 +6658,17 @@ function wire(){
       if(!dlgWrap.hidden){closeDlg();return;}
       if(curPop){closePop();return;}
       if(PB.playing){pause();return;}
+      if(SEL&&ui.mode==="score"){setSel(null);return;}
       if(ui.selectMode){setSelectMode(false);return;}
       if(!mqWide.matches&&ui.sbOpen)setSidebar(false);
       return;
+    }
+    /* ← →: the previous / next note of the selected note's voice, heard on its own */
+    if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&!mod&&!e.altKey&&!e.shiftKey&&ui.mode==="score"&&SEL&&activeNote()){
+      const t=e.target,typing=t&&(t===ta||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+      if(!typing&&dlgWrap.hidden&&infoWrap.hidden&&$("gate").hidden&&!curPop){
+        if(stepSel(e.key==="ArrowRight"?1:-1)){e.preventDefault();return;}
+      }
     }
     /* Space: play / pause while the score is showing (not while typing in a field) */
     if((e.code==="Space"||e.key===" ")&&!mod&&!e.altKey&&!e.shiftKey&&ui.mode==="score"&&activeNote()){
@@ -6604,7 +6817,7 @@ function init(){
   updateStats();updateSoundStat();syncInstUI();
   /* automated tests only (index.html#cabc-test): a handle on the app's internals */
   if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},get scoreVis(){return scoreVis;},ui,GH,PB,
-    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;},buildHL:()=>buildHighlightEvents(),toOrig:i=>prepAbc(activeNote().content).toOrig(i)};
+    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;},buildHL:()=>buildHighlightEvents(),get SEL(){return SEL;},hearElem,stepSel,buildPerfNow:()=>{PB.perf=null;PB.perfKey=null;return buildPerf();},toOrig:i=>prepAbc(activeNote().content).toOrig(i)};
   /* A fresh launch shows the link screen; returning to a running app reconnects silently */
   let warm=null;try{warm=sessionStorage.getItem(GH_SESSION);}catch(e){}
   if(warm&&ghReady()&&(warm===REPOS.active||warm==="1"))ghConnect();else showGate();
