@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v2.6
+  codeABC — an ABC music notation console for iPad  ·  v2.7
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -591,7 +591,10 @@ div.wprobe{height:auto;}
 #caret.on{display:block;}
 /* the notes sounding now, marked in the ABC text while the music plays */
 #txtMarks{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:-1;}
-.tmark{position:absolute;border-radius:3px;background:color-mix(in srgb,var(--accent) 28%,transparent);box-shadow:0 0 0 1.5px var(--accent);}
+.tmark{position:absolute;left:0;top:0;border-radius:5px;background:color-mix(in srgb,var(--accent) 24%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent),0 0 10px color-mix(in srgb,var(--accent) 22%,transparent);
+  opacity:0;will-change:transform,width,opacity;transition:transform .16s cubic-bezier(.25,.8,.3,1),width .16s cubic-bezier(.25,.8,.3,1),height .16s ease,opacity .18s ease;}
+.tmark.on{opacity:1;}
+@media (prefers-reduced-motion:reduce){.tmark{transition:opacity .12s ease;}}
 @keyframes caretBlink{0%,50%{opacity:1;}50.01%,100%{opacity:0;}}
 #lines{counter-reset:ln;}
 .ln{counter-increment:ln;position:relative;padding-left:calc(var(--gw) + 22px);min-height:var(--lh);}
@@ -967,7 +970,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.6">v2.6</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.7">v2.7</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1250,7 +1253,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v2.6 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v2.7 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1684,7 +1687,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v2.6";
+const APP_VERSION="v2.7";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -4682,7 +4685,7 @@ function buildHighlightEvents(){
     const at=new Map();
     for(const n of perf.notes){if(!Number.isFinite(n.sc))continue;if(!at.has(n.sc))at.set(n.sc,[]);at.get(n.sc).push(n.s);}
     for(const[sc,list]of at){list.sort((a,b)=>a-b);const g=[];for(const t of list)if(!g.length||t-g[g.length-1]>.04)g.push(t);at.set(sc,g);}
-    const seen=new Map();
+    const seen=new Map(),vkm=voiceKeyMap(vo);
     PB.events=ts.slice().sort((a,b)=>a.milliseconds-b.milliseconds).map(e=>{
       let t;
       const g=at.get(e.startChar);
@@ -4692,8 +4695,8 @@ function buildHighlightEvents(){
         if(perf.swingW){const set=perf.swAt(e.startChar);if(set&&set.on)t=perf.swingW(t/perf.wn,set,.02)*perf.wn;   /* engraver times are rounded to the ms */}
         if(perf.timeW)t=perf.timeW(t);
       }
-      const scs=(e.startCharArray||[e.startChar]).map(map),ecs=(e.endCharArray||[e.endChar]).map(map);
-      return{t,els:[].concat(...(e.elements||[])).filter(Boolean),sc:map(e.startChar),ec:map(e.endChar),scs,ecs,top:e.top};}).sort((a,b)=>a.t-b.t);
+      const raw=e.startCharArray||[e.startChar],scs=raw.map(map),ecs=(e.endCharArray||[e.endChar]).map(map),vks=raw.map(c=>vkm.get(c)||"?");
+      return{t,els:[].concat(...(e.elements||[])).filter(Boolean),sc:map(e.startChar),ec:map(e.endChar),scs,ecs,vks,top:e.top};}).sort((a,b)=>a.t-b.t);
   }catch(e){PB.events=[];}
 }
 const curPos=()=>PB.playing&&AC?PB.p0+Math.max(0,AC.currentTime-PB.t0)*PB.warp:PB.pos;
@@ -4736,6 +4739,7 @@ function unlockAudio(){
 }
 async function play(){
   if(PB.playing){pause();return;}
+  if(SEL)setSel(null);   /* the music takes over from the selected note */
   if(PB.loading)return;
   unlockAudio();
   if(!AC){toast("Audio isn’t available in this browser",{kind:"danger",icon:IC.warn});return;}
@@ -4866,18 +4870,18 @@ function paintPosition(pos,force){
   if(!PB.playing&&pos===0){clearLit();markPlayLine(-1);return;}
   const ev=PB.events[i];
   if(!ev)return;
-  clearLit();
+  clearLit(true);
   if(ui.mode==="score"){
     ev.els.forEach(el=>{if(el&&el.classList){el.classList.add("abc-on");PB.lit.push(el);}});
     if(prefs.autoScroll&&PB.playing&&ev.els[0])keepVisible(ev.els[0]);
   }else markText(ev);
   if(prefs.followLine&&Number.isFinite(ev.sc)&&ev.sc>=0)markPlayLine(lineOfChar(ev.sc));
 }
-function clearLit(){PB.lit.forEach(el=>el.classList&&el.classList.remove("abc-on"));PB.lit=[];clearTextMarks();}
+function clearLit(keepText){PB.lit.forEach(el=>el.classList&&el.classList.remove("abc-on"));PB.lit=[];if(!keepText)clearTextMarks();}
 /* ---------- the notes sounding now, marked in the ABC text (Write view) ---------- */
 const txtMarks=document.createElement("div");txtMarks.id="txtMarks";txtMarks.setAttribute("aria-hidden","true");
 let txtScrollT=0;
-function clearTextMarks(){if(txtMarks.firstChild)txtMarks.textContent="";}
+function clearTextMarks(){tMarks.forEach(m=>clearTimeout(m._rm));tMarks.clear();if(txtMarks.firstChild)txtMarks.textContent="";}
 /* a DOM range over characters a…b of one editor line */
 function textLineRange(li,a,b){
   const row=linesEl.children[li];if(!row||!row.classList.contains("ln"))return null;
@@ -4891,11 +4895,14 @@ function textLineRange(li,a,b){
   if(r&&node===null){try{const last=row.lastChild;r.setEndAfter(last);}catch(_){}return r;}
   return r;
 }
+/* Each row of the ABC (each voice's line) keeps its own box, which glides from note to note;
+   a box fades in when a row starts sounding and out when it stops. Nothing is rebuilt per note,
+   so the marking moves as smoothly as the music. */
+const tMarks=new Map();   /* row key → box */
 function markText(ev){
-  clearTextMarks();
-  if(!ev||!ev.scs||!linesEl.isConnected)return;
+  if(!ev||!ev.scs||!linesEl.isConnected){clearTextMarks();return;}
   if(txtMarks.parentNode!==linesEl)linesEl.appendChild(txtMarks);
-  const base=linesEl.getBoundingClientRect(),v=ta.value,done=new Set();let first=null;
+  const base=linesEl.getBoundingClientRect(),v=ta.value,done=new Set(),boxes=[];let first=null;
   ev.scs.forEach((a,k)=>{if(done.has(a))return;done.add(a);
     let b=ev.ecs[k];if(!Number.isFinite(a)||a<0)return;if(!Number.isFinite(b)||b<=a)b=a+1;
     const li=lineOfChar(a),l0=lineStarts[li]||0,lineEnd=v.indexOf("\n",l0);
@@ -4906,17 +4913,33 @@ function markText(ev){
     const rows=[];[...r.getClientRects()].forEach(q=>{if(q.width<1)return;const w=rows.find(o=>Math.abs(o.top-q.top)<q.height/2);
       if(w){w.left=Math.min(w.left,q.left);w.right=Math.max(w.right,q.right);w.top=Math.min(w.top,q.top);w.height=Math.max(w.height,q.height);}
       else rows.push({left:q.left,right:q.right,top:q.top,height:q.height});});
-    rows.forEach(o=>o.width=o.right-o.left);
-    rows.forEach(q=>{
-      const m=document.createElement("div");m.className="tmark";
-      const x=q.left-base.left,y=q.top-base.top;
-      m.style.cssText=`left:${x-1}px;top:${y}px;width:${q.width+2}px;height:${q.height}px`;
-      txtMarks.appendChild(m);if(!first)first={y,h:q.height};});
+    rows.forEach(q=>{const x=q.left-base.left-2,y=q.top-base.top-1,w=q.right-q.left+4,h=q.height+2;
+      boxes.push({key:"V"+((ev.vks&&ev.vks[k])||li),x,y,w,h});if(!first)first={y,h};});
   });
-  /* keep the notes being played in view while the music runs */
+  /* the same ABC line can hold two moments at once only rarely; give extras their own keys */
+  const seen={};boxes.forEach(bx=>{const n=seen[bx.key]=(seen[bx.key]||0)+1;if(n>1)bx.key+="#"+n;});
+  const keep=new Set();
+  boxes.forEach(bx=>{
+    keep.add(bx.key);
+    let m=tMarks.get(bx.key);const fresh=!m||m._gone;
+    if(!m){m=document.createElement("div");m.className="tmark";txtMarks.appendChild(m);tMarks.set(bx.key,m);}
+    clearTimeout(m._rm);m._gone=false;
+    /* a box that is just appearing (or jumping to another visual line) is placed without gliding */
+    const jump=fresh||Math.abs((m._y||0)-bx.y)>bx.h*.6;
+    if(jump){m.style.transition="none";}
+    m.style.transform=`translate(${bx.x}px,${bx.y}px)`;m.style.width=bx.w+"px";m.style.height=bx.h+"px";m._y=bx.y;
+    if(jump){void m.offsetWidth;m.style.transition="";}
+    m.classList.add("on");
+  });
+  /* a voice that doesn't move at this moment is still holding its note: its box stays; only a
+     chord's extra boxes (a chord split over two visual lines) go when that voice moves on */
+  const moved=new Set(boxes.map(bx=>bx.key.split("#")[0]));
+  tMarks.forEach((m,k)=>{if(keep.has(k)||m._gone||!moved.has(k.split("#")[0]))return;m._gone=true;m.classList.remove("on");
+    m._rm=setTimeout(()=>{if(m._gone){m.remove();tMarks.delete(k);}},260);});
+  /* keep the notes being played in view while the music runs, scrolling gently */
   if(first&&PB.playing&&prefs.autoScroll){
     const now=performance.now(),top=ta.scrollTop,vh=ta.clientHeight;
-    if(now-txtScrollT>350&&(first.y<top+12||first.y+first.h>top+vh-40)){txtScrollT=now;ta.scrollTop=Math.max(0,first.y-vh*.3);syncScroll();}
+    if(now-txtScrollT>600&&(first.y<top+12||first.y+first.h>top+vh-40)){txtScrollT=now;try{ta.scrollTo({top:Math.max(0,first.y-vh*.3),behavior:"smooth"});}catch(_){ta.scrollTop=Math.max(0,first.y-vh*.3);}}
   }
 }
 let lastScrollT=0;
@@ -5313,7 +5336,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v2.6 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v2.7 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -6327,7 +6350,8 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <li><b>▶ / ❚❚</b> play and pause — ${K("⌘↵")}. <b>■</b> stops and rewinds — ${K("⌘.")}.</li>
 <li>Drag the timeline to jump. Tap any note in the score — in any voice, the bass included — to select it and start from it; while stopped you also hear it (just that note or chord, on its voice's instrument), and it is selected in the code.</li>
 <li>With a note selected, <b>←</b> and <b>→</b> step to the previous / next note of that voice only, and play it on its own. <b>Esc</b> lets go of the selection.</li>
-<li>Switch to <b>Write</b> while the music plays and the notes being played are marked in the ABC text as they sound.</li>
+<li>Pressing play lets go of a selected note, so only the music is lit.</li>
+<li>Switch to <b>Write</b> while the music plays and the notes being played are marked in the ABC text as they sound: each voice has its own soft box that glides from note to note, and stays on a note for as long as it is held.</li>
 <li>The <b>tempo</b> slider plays from 40% to 200% of the tune's <code>Q:</code> tempo — ${K("⌘⇧↑")} ${K("⌘⇧↓")}. ${K("⌘⇧0")} resets it.</li>
 <li><b>Loop</b> repeats the tune — ${K("⌘⇧L")}. Settings → Score adds a one-bar count-in click.</li>
 <li>Notes light up as they play and the score scrolls along (Settings → Score → <i>Follow playback</i>).</li>
