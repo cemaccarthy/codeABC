@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v2.8
+  codeABC — an ABC music notation console for iPad  ·  v2.9
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -970,7 +970,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.8">v2.8</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.9">v2.9</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1253,7 +1253,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v2.8 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v2.9 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1687,7 +1687,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v2.8";
+const APP_VERSION="v2.9";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -3167,15 +3167,24 @@ function setChainLevels(c){
 }
 /* the end of a note: its own length, or held on by the sustain pedal on instruments that have one */
 const noteEnd=(it,n)=>it.pedal&&n.pe>n.e?n.pe:n.e;
+/* How loud a note is for its velocity. Forte (velocity 105, the level with no marking) sounds
+   as it always has; every step of dynamic below or above it changes the level the way an
+   ensemble does — p about 11 dB under f, pp about 17, ppp about 25 — for every instrument,
+   sampled or synthesised, whatever its own velocity response. */
+const DYN_EXP=2.3,DYN_F=105;
+function levelAt(it,v,ref){
+  return clamp(Math.pow(DYN_F/ref,it.dyn),.25,1.55)*clamp(Math.pow(Math.max(1,v)/DYN_F,DYN_EXP),.008,1.6);
+}
 function voice(ctx,dest,n,when,warp,it){
   it=it||effInst(n);
   /* guitars sound an octave below the written note, as in all guitar music */
   const p=clamp(Math.round(n.p+(it.oct||0)),0,127);
   const mixF=n.mix==null?1:n.mix;if(mixF<=0)return null;   /* the voices panel: volume, mute, solo */
-  const amp0=it.gain*clamp(Math.pow(Math.max(1,n.v)/(it.osc?90:it.ref[layerToUse(it,n.v)]||90),it.dyn),.25,1.55)*mixF;
+  const ref0=it.osc?90:it.ref[layerToUse(it,n.v)]||90;
+  const amp0=it.gain*levelAt(it,n.v,ref0)*mixF;
   const dur=Math.max(.04,(noteEnd(it,n)-n.s)/warp);
   if(it.osc){
-    const r=v=>clamp(Math.pow(Math.max(1,v)/90,it.dyn),.25,1.55)/clamp(Math.pow(Math.max(1,n.v)/90,it.dyn),.25,1.55);
+    const r=v=>levelAt(it,v,90)/levelAt(it,n.v,90);
     return synthVoice(ctx,dest,{...n,p:it.oct?p:n.p,_r2:n.v2!=null?r(n.v2):null,_rb:n.vb!=null?r(n.vb):null},when,when+dur,amp0,it);
   }
   const L=layerToUse(it,n.v);if(L===undefined)return null;
@@ -3198,7 +3207,7 @@ function voice(ctx,dest,n,when,warp,it){
   /* mallets and plucked strings ring out whatever the written length */
   const off=it.ring?when+Math.max(dur,buf.duration/rate):when+dur;
   const rel=it.rel(p);
-  const ampAt=v=>it.gain*clamp(Math.pow(Math.max(1,v)/(it.ref[L]||90),it.dyn),.25,1.55)*mixF;
+  const ampAt=v=>it.gain*levelAt(it,v,it.ref[L]||90)*mixF;
   /* accents on sustaining instruments: a burst at the attack that then settles */
   g.gain.setValueAtTime(n.vb!=null&&off-when>.2?amp0*(n.boost||1):amp0,when);
   if(n.v2!=null&&off-when>.12)g.gain.linearRampToValueAtTime(ampAt(n.v2),off);          /* a swell inside the note */
@@ -5135,11 +5144,14 @@ async function exportWav(){
   }catch(e){console.error(e);toast("WAV export failed",{kind:"danger",icon:IC.warn});sfx("error");}
   finally{wavBusy=false;}
 }
+const WAV_LIFT=1.6;
 function encodeWav(buf){
   const chs=[buf.getChannelData(0),buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)];
   let peak=0,last=0;
   for(const d of chs)for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>peak)peak=a;if(a>.0003&&i>last)last=i;}
-  const gain=peak>0?.891/peak:1;     /* normalise to −1 dBFS */
+  /* keep the peak under −1 dBFS, but never lift a soft piece up to full volume: a piece written
+     piano should still sound piano in the exported file */
+  const gain=peak>0?Math.min(.891/peak,WAV_LIFT):1;
   const frames=Math.min(buf.length,last+Math.floor(buf.sampleRate*.35));
   const bytes=44+frames*4,ab=new ArrayBuffer(bytes),dv=new DataView(ab);
   const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
@@ -5336,7 +5348,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v2.8 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v2.9 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -6841,7 +6853,13 @@ function init(){
   updateStats();updateSoundStat();syncInstUI();
   /* automated tests only (index.html#cabc-test): a handle on the app's internals */
   if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},get scoreVis(){return scoreVis;},ui,GH,PB,
-    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;},buildHL:()=>buildHighlightEvents(),get SEL(){return SEL;},hearElem,stepSel,buildPerfNow:()=>{PB.perf=null;PB.perfKey=null;return buildPerf();},toOrig:i=>prepAbc(activeNote().content).toOrig(i)};
+    notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;},buildHL:()=>buildHighlightEvents(),get SEL(){return SEL;},hearElem,stepSel,buildPerfNow:()=>{PB.perf=null;PB.perfKey=null;return buildPerf();},toOrig:i=>prepAbc(activeNote().content).toOrig(i),
+    /* render the tune offline and report its loudness (RMS dB) in windows of the given seconds */
+    renderLevels:async(win)=>{PB.perf=null;PB.perfKey=null;const perf=buildPerf();unlockAudio();await ensureLayers(perf);
+      const sr=44100,len=Math.ceil((perf.total+1)*sr),ctx=new OfflineAudioContext(2,len,sr),ch=buildChain(ctx);
+      for(const n of perf.notes)voice(ctx,ch.input,n,n.s,1);const buf=await ctx.startRendering(),d=buf.getChannelData(0),out=[];
+      for(let t=0;t+win<=perf.total+1e-6;t+=win){let e=0;const a=Math.floor(t*sr),b=Math.floor((t+win)*sr);for(let i=a;i<b;i++)e+=d[i]*d[i];out.push(+(10*Math.log10(e/(b-a)+1e-12)).toFixed(1));}
+      return out;}};
   /* A fresh launch shows the link screen; returning to a running app reconnects silently */
   let warm=null;try{warm=sessionStorage.getItem(GH_SESSION);}catch(e){}
   if(warm&&ghReady()&&(warm===REPOS.active||warm==="1"))ghConnect();else showGate();
