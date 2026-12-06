@@ -1,4 +1,4 @@
-# codeABC · v3.0
+# codeABC · v3.1
 
 Write **ABC music notation**, see clean sheet music, and hear it on a sampled concert grand piano. It's a sibling of mdnotes, with the same layout, themes and typefaces, built for music and made for iPad.
 
@@ -113,3 +113,8 @@ The access key is stored only on your device and can reach only the repository y
 - Salamander Grand Piano V3 by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The MP3 conversions by Jan Forst ([samples-piano-mp3](https://github.com/darosh/samples-piano-mp3)) are MIT-licensed. For codeABC they were trimmed and faded (3.5 to 10 s per note) and re-encoded at 128 kbps.
 - Guitar recordings come from [tonejs-instruments](https://github.com/Makefully-Studios/tonejs-instruments) (MIT). The harpsichord, electric piano, pizzicato, vibraphone, marimba and xylophone come from GeneralUser GS by S. Christian Collins (licence in `sounds/`), rendered to samples with spessasynth. The upright bass, percussion (music box, kalimba, celesta, glockenspiel, tubular bells, steel drums, dulcimer, timpani, wood block, taiko, toms, agogô) and world instruments (banjo, sitar, koto, shamisen) are rendered from GeneralUser GS the same way. The clavichord is a physical model written for codeABC.
 - [jsPDF](https://github.com/parallax/jsPDF) and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js), MIT licence.
+
+## If it won't open
+codeABC shows a **Loading codeABC…** screen from the very first moment instead of a blank page. If it takes longer than 5 seconds, a **Reload** link appears; if the app still hasn't started after 8 seconds, a screen explains what went wrong with **Reload** and **Start fresh** buttons. When you open it, codeABC waits at most 4 seconds for GitHub before using the copy saved on your device, so a slow connection no longer leaves the screen stuck; with no connection and no saved copy you get a **Retry** button.
+
+If it still won't open, clear only these apps' saved data rather than everything: Settings → Apps → Safari → Advanced → Website Data, search for **github.io** and delete it. Your files are in GitHub, so only the offline copies and any changes not yet synced are lost.
