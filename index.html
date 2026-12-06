@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v2.9
+  codeABC — an ABC music notation console for iPad  ·  v3.0
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -775,6 +775,7 @@ html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc],html[data-th
 .menu-row.danger svg{color:var(--red);}
 .menu-row.danger:hover{background:rgba(255,80,80,.1);}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;font-size:12px;}
+.set-row .slab small{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:1px;}
 .set-row .slab{flex:1;color:var(--text);}
 .set-row .sval{font-size:10.5px;color:var(--accent);min-width:36px;text-align:right;}
 input[type="range"]{-webkit-appearance:none;appearance:none;width:110px;height:4px;border-radius:4px;background:var(--border);flex:none;}
@@ -970,7 +971,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v2.9">v2.9</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.0">v3.0</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1191,6 +1192,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <div class="set-row"><span class="slab">Volume</span><input type="range" id="setVol" min="0" max="100" step="1" value="80"><span class="sval" id="setVolVal">80%</span></div>
     <div class="set-row"><span class="slab">Concert hall reverb</span><input type="range" id="setRev" min="0" max="100" step="1" value="28"><span class="sval" id="setRevVal">28%</span></div>
     <div class="set-row"><span class="slab">Play chord symbols</span><label class="switch"><input type="checkbox" id="setChords" checked><i></i></label></div>
+    <div class="set-row"><span class="slab">Play alongside other audio<small>keeps sounding with a picture-in-picture video or music. The ring/silent switch then mutes codeABC</small></span><label class="switch"><input type="checkbox" id="setMixAudio"><i></i></label></div>
     <div class="set-row"><span class="slab">Count-in click</span><label class="switch"><input type="checkbox" id="setCount"><i></i></label></div>
     <button class="menu-row" id="setOffline" type="button"><span id="setOfflineIco"></span><span class="mlab">Keep all instruments for offline use</span></button>
     <div class="pop-foot" id="pianoStat"></div>
@@ -1253,7 +1255,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v2.9 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.0 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1450,7 +1452,7 @@ function ensureWebFonts(){
 
 /* ============================== STATE ============================== */
 const KEY="codeabc.v1";
-const DEF_PREFS={theme:"midnight",mode:"write",fontSize:15,lineNumbers:true,autoPair:true,followLine:true,crt:true,sound:true,type:false,sort:"edited",filter:"folder",font:"sf",lastFolder:null,
+const DEF_PREFS={theme:"midnight",mode:"write",fontSize:15,lineNumbers:true,autoPair:true,followLine:true,crt:true,sound:true,type:false,mixAudio:true,sort:"edited",filter:"folder",font:"sf",lastFolder:null,
   scoreScale:100,readMargin:6,scoreColors:"theme",autoScroll:true,
   instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,
   pdfSize:"letter",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true};
@@ -1687,7 +1689,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v2.9";
+const APP_VERSION="v3.0";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -2327,7 +2329,7 @@ function ensureAudio(){
   const Ctx=window.AudioContext||window.webkitAudioContext;
   if(!Ctx)return;
   try{
-    AC=new Ctx({latencyHint:"interactive"});
+    AC=new Ctx({latencyHint:"interactive"});setAudioSession();
     const comp=AC.createDynamicsCompressor();
     comp.threshold.value=-20;comp.knee.value=18;comp.ratio.value=3;comp.attack.value=.003;comp.release.value=.2;
     comp.connect(AC.destination);
@@ -4741,9 +4743,14 @@ function setLoading(on,f){
   if(on)$("tpInfo").innerHTML=`loading ${esc(PB.perf?instSummary(PB.perf):curInst().name.toLowerCase())} <b>${Math.round((f||0)*100)}%</b>`;
   else paintInfo();
 }
+/* iPhone / iPad (Safari 16.4+): "playback" takes the audio over, so a picture-in-picture video pauses or
+   codeABC goes quiet; "ambient" plays alongside other apps (but follows the ring/silent switch) */
+function setAudioSession(){
+  try{const want=prefs.mixAudio!==false?"ambient":"playback";if(navigator.audioSession&&navigator.audioSession.type!==want)navigator.audioSession.type=want;}catch(_){}
+}
 function unlockAudio(){
   ensureAudio();
-  try{if(navigator.audioSession&&navigator.audioSession.type!=="playback")navigator.audioSession.type="playback";}catch(_){}
+  setAudioSession();
   if(AC&&AC.state!=="running")try{AC.resume();}catch(_){}
 }
 async function play(){
@@ -5348,7 +5355,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v2.9 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.0 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -5884,7 +5891,7 @@ function sanitizePrefs(){
   num("tempo",40,200);num("pdfScale",60,140);num("pdfGap",0,40);
 }
 const RANGES=[["setSize","fontSize","px"],["setScale","scoreScale","%"],["setMargin","readMargin","%"],["setVol","volume","%"],["setRev","reverb","%"],["pdfScale","pdfScale","%"],["pdfGap","pdfGap","pt"]];
-const SWITCHES=[["setLn","lineNumbers"],["setPair","autoPair"],["setFollow","followLine"],["setCrt","crt"],["setType","type"],["setAutoScroll","autoScroll"],["setChords","chords"],["setCount","countIn"],["pdfNewPage","pdfNewPage"],["pdfFooter","pdfFooter"],["pdfNums","pdfNums"]];
+const SWITCHES=[["setLn","lineNumbers"],["setPair","autoPair"],["setFollow","followLine"],["setCrt","crt"],["setType","type"],["setAutoScroll","autoScroll"],["setMixAudio","mixAudio"],["setChords","chords"],["setCount","countIn"],["pdfNewPage","pdfNewPage"],["pdfFooter","pdfFooter"],["pdfNums","pdfNums"]];
 const SELECTS=[["setColors","scoreColors"],["pdfSize","pdfSize"],["pdfMargin","pdfMargin"],["pdfPaper","pdfPaper"]];
 function syncChips(){
   $("chipFolder").classList.toggle("active",prefs.filter==="folder");
@@ -6632,6 +6639,7 @@ function wire(){
   SWITCHES.forEach(([id,k])=>$(id).addEventListener("change",e=>{
     prefs[k]=e.target.checked;markDirty();sfx("toggle");
     if(k==="lineNumbers"){editorPane.classList.toggle("no-ln",!prefs.lineNumbers);if(activeNote())buildHighlight();}
+    if(k==="mixAudio")setAudioSession();
     if(k==="crt")document.documentElement.classList.toggle("no-crt",!prefs.crt);
     if(k==="type")ensureAudio();
     if(k==="chords")invalidatePerf();
