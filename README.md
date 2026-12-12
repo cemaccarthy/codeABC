@@ -1,4 +1,4 @@
-# codeABC · v3.2
+# codeABC · v3.3
 
 Write **ABC music notation**, see clean sheet music, and hear it on a sampled concert grand piano. It's a sibling of mdnotes, with the same layout, themes and typefaces, built for music and made for iPad.
 
@@ -79,7 +79,7 @@ The access key is stored only on your device and can reach only the repository y
 - **Write** page: ABC code with syntax highlighting in every theme's colours, line numbers, an insert bar of ABC symbols, auto-closing `[ ]` `{ }` `" "`, and red line numbers on lines with errors.
 - **Score** page: engraved sheet music (abcjs) with play / pause, stop, a timeline you can drag, tempo from 40 to 200%, loop, a count-in, and notes that light up as they play. Tap any note — in any voice, the bass included — to select it, hear it on its own voice's instrument and play from there; then ← and → step through that voice, playing only its notes. Pressing play clears the selected note. Switch to Write while the music plays and the notes being played are marked in the ABC text — one soft box per voice that glides from note to note (v2.7). Selecting or stepping through notes plays only the notes themselves, with no interface click (v2.8).
 - **Instruments** (switch with the ♫ button in the top bar, or ⌘⇧O): a grand piano (Salamander Grand Piano V3, a Yamaha C5 recorded in 3 velocity layers), harpsichord, clavichord, electric piano, classical and steel-string guitars, pizzicato strings, vibraphone, marimba, xylophone and a synthesizer. All are stereo 44.1 kHz and play through a concert-hall reverb.
-- **New in v3.2**: the **tenor ukulele** now sounds an octave below the written note, as guitars do, so it is clearly deeper and warmer than the soprano ukulele (which still sounds as written). Its notes below middle C are new samples made from the recordings an octave up, lowered with the body resonance kept. Tab is unchanged — it follows the written notes.
+- **New in v3.3**: **ten new themes**: five dark — **Deep Sea** (teal on blue-black), **Ember** (warm orange on charcoal), **Pine** (green on forest night), **Plum** (orchid on wine) and **Slate** (coral on cool grey) — and five light — **Peach**, **Sage**, **Glacier**, **Citrus** and **Stone**. Pick them in Settings → Look. The tenor ukulele is back to sounding as written, like every ukulele.
 - **New in v3.0 — play alongside other audio** (Settings → Score → Sound, on by default): on iPhone and iPad, codeABC's sound mixes with a picture-in-picture video or music from another app instead of stopping it, or being stopped by it. While it's on, the ring/silent switch mutes codeABC; turn it off to have codeABC take over the audio and ignore the switch.
 - **New in v2.9**: dynamics carry much more weight in playback, on every instrument: `!p!` now sounds about 11 dB under `!f!` (it was about 5), `!pp!` about 17 and `!ppp!` about 25, with hairpins and accents scaled to match. Forte, the level of unmarked music, is unchanged. WAV export no longer lifts a quiet piece up to full volume.
 - **New in v2.6**: dynamics belong to the staff — a `!p!` or a hairpin in any voice applies to every voice on its staff, or on both staves of a braced grand staff (`%%score {(1 2) | (3 4)}`), and never to other staves.
@@ -89,7 +89,7 @@ The access key is stored only on your device and can reach only the repository y
 - **Voices panel** (VOICES in the top bar): every voice, grouped by staff, with its name, clef, stem direction and instrument; a volume slider, Mute and Solo for each, and Reset. Applies to playback and WAV export, remembered per tune.
 - **Export**: `.abc`, vector **PDF** sheet music, `.midi` (with the chosen instrument and the pedal), and `.wav` (a 16-bit stereo recording of the chosen instrument).
 - Folders (mirroring the repository), search, pinning, multi-select, a tunebook export, JSON backup, transposition (semitone and octave).
-- 36 themes and 32 monospaced typefaces, carried over from mdnotes.
+- 46 themes and 32 monospaced typefaces, carried over from mdnotes.
 - **Neuro-Chroma Light / Dark** (v2.4): themes built from one red, one yellow and one blue, where each notehead — and only the noteheads — is coloured by its pitch class: C red, C♯/D♭ red-orange, D orange, D♯/E♭ yellow-orange, E yellow, F light green, F♯/G♭ forest green, G cyan-blue, G♯/A♭ blue, A indigo, A♯/B♭ violet, B magenta-violet. The pitch follows the key signature, bar accidentals and ties. Light uses slightly deeper colours on a black staff; Dark uses slightly brighter ones on a white staff. PDF export keeps the colours.
 - Works offline once loaded (service worker). Installs to the iPad Home Screen with its own icon.
 - ⓘ opens a full guide: getting started, an ABC reference, playback and export, and keyboard shortcuts.
