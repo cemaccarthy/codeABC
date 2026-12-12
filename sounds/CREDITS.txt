@@ -57,3 +57,8 @@ Upright bass, percussion and world instruments (v2.5)
   (programs 32, 10, 108, 8, 9, 14, 114, 15, 47, 115, 116, 117, 113, 105, 104, 107, 106) with
   spessasynth_core, reverb and chorus off; trimmed, faded, tuned and encoded as VBR MP3.
   Licence in GeneralUser-GS-LICENSE.txt.
+
+Church organ, accordion, harmonica, piccolo, recorder, pan flute, ocarina, English horn, choir, string ensemble,
+orchestra hit (sounds/church-organ, accordion, harmonica, piccolo, recorder, pan-flute, ocarina, english-horn,
+choir-aahs, strings, orchestra-hit): rendered note by note from GeneralUser GS v1.471 (programs 19, 21, 22, 72, 74,
+75, 79, 69, 52, 48, 55) the same way, one sample every minor third; sustained ones are given a seamless loop (v3.4).
