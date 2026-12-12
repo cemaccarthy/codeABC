@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.1
+  codeABC — an ABC music notation console for iPad  ·  v3.2
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -979,7 +979,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.1">v3.1</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.2">v3.2</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1263,7 +1263,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.1 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.2 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1697,7 +1697,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.1";
+const APP_VERSION="v3.2";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -2881,9 +2881,11 @@ const INSTR=[
   {id:"soprano-uke",name:"Soprano ukulele",short:"Soprano uke",gm:24,grp:"Guitars",desc:"Bright, short-ringing soprano · 4-string tablature",
    layers:[100],ref:{100:96},pitches:[60,62,64,66,67,69,71,73,75,77,79,81,84],pedal:false,dyn:1.1,gain:.56,rel:()=>.16,
    tab:true,tabKind:"uke",soft:true,spread:true},
-  {id:"tenor-uke",name:"Tenor ukulele",short:"Tenor uke",gm:24,grp:"Guitars",desc:"Recorded tenor ukulele, warm and ringing · 4-string tablature · low-G ready",
-   layers:[100],ref:{100:96},pitches:[60,62,64,66,67,69,71,73,75,77,79,81,84],pedal:false,dyn:1.1,gain:.43,rel:()=>.2,
-   tab:true,tabKind:"uke",soft:true,spread:true},
+  /* the tenor sounds an octave below the written note, like a guitar; below middle C its notes are
+     the recordings an octave up, lowered with the body resonance kept (sounds/tenor-uke 48–59) */
+  {id:"tenor-uke",name:"Tenor ukulele",short:"Tenor uke",gm:24,grp:"Guitars",desc:"Recorded tenor ukulele, warm and ringing · sounds an octave below written, like a guitar · 4-string tablature · low-G ready",
+   layers:[100],ref:{100:96},pitches:[48,50,52,54,55,57,59,60,62,64,66,67,69,71,73,75,77,79,81,84],pedal:false,dyn:1.1,gain:.43,rel:p=>p<60?.3:.2,
+   tab:true,tabKind:"uke",soft:true,spread:true,oct:-12},
   {id:"bass-guitar",name:"Electric bass",short:"E.bass",gm:33,grp:"Guitars",desc:"Recorded fingerstyle electric bass · 4-string tablature",
    layers:[100],ref:{100:96},pitches:[25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73],pedal:false,dyn:1.1,gain:.28,rel:()=>.12,
    tab:true,tabKind:"bass",soft:true,oct:-12},
@@ -5363,7 +5365,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.1 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.2 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -6295,7 +6297,7 @@ ${ex(["%%tuning DADGAD","%%capo 2","X:1","T:Celtic air","M:3/4","L:1/8","K:D","D
 <li>Other ABC programs read <code>%%tuning</code> and <code>%%capo</code> as unknown directives and skip them.</li>
 </ul>
 <h4>Ukulele</h4>
-<p><b>Soprano ukulele</b> and <b>Tenor ukulele</b> show four-line tab. Ukulele music is <b>written at the pitch it sounds</b> (treble clef, middle C is <code>C</code>). Standard tuning is the re-entrant <b>G C E A</b> with a high G (G4 C4 E4 A4) — the G string shows as the bottom line of the tab, the A string as the top, as in ukulele books.</p>
+<p><b>Soprano ukulele</b> and <b>Tenor ukulele</b> show four-line tab. Soprano ukulele music is <b>written at the pitch it sounds</b> (treble clef, middle C is <code>C</code>); the <b>tenor ukulele sounds an octave lower than written</b>, as guitars do, for a deeper, warmer part. The tab is the same for both — it follows the written notes. Standard tuning is the re-entrant <b>G C E A</b> with a high G (G4 C4 E4 A4) — the G string shows as the bottom line of the tab, the A string as the top, as in ukulele books.</p>
 <table>
 <tr><th>Write</th><th>Tuning</th></tr>
 <tr><td><code>%%tuning low-g</code></td><td>G3 C4 E4 A4 — low G, for arrangements that go below middle C (down to G under the staff, <code>G,</code>)</td></tr>
@@ -6341,7 +6343,7 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <tr><td><b>Electric piano</b></td><td>Tine electric piano, 2 velocity layers</td><td>yes</td></tr>
 <tr><td><b>Classical guitar</b></td><td>Real nylon-string guitar recordings, a sample about every whole tone, each note allowed to decay naturally. Like the real instrument's music, it sounds an octave below the written notes</td><td>—</td></tr>
 <tr><td><b>Steel-string guitar</b></td><td>Real acoustic guitar recordings, one for every semitone from D2 to D5 (GeneralUser GS above that); sounds an octave below the written notes</td><td>—</td></tr>
-<tr><td><b>Tenor ukulele</b></td><td>Real tenor ukulele recordings (FreePats), a sample every whole tone from C4; low-G notes below that are the C4 recording, lowered. Sounds as written</td><td>—</td></tr>
+<tr><td><b>Tenor ukulele</b></td><td>Real tenor ukulele recordings (FreePats), a sample every whole tone; the notes below middle C are those recordings an octave up, lowered with their body resonance kept. Sounds an octave below written, like a guitar</td><td>—</td></tr>
 <tr><td><b>Soprano ukulele</b></td><td>The same recordings voiced as a soprano: smaller body, brighter top and a shorter ring</td><td>—</td></tr>
 <tr><td><b>Electric bass</b></td><td>Real fingerstyle electric bass recordings, a sample every minor third from C♯1 (so five-string BEAD tuning works); sounds an octave below the written notes</td><td>—</td></tr>
 <tr><td><b>Picked bass</b></td><td>Electric bass played with a pick, from GeneralUser GS; sounds an octave below the written notes</td><td>—</td></tr>
@@ -6875,7 +6877,17 @@ function init(){
       const sr=44100,len=Math.ceil((perf.total+1)*sr),ctx=new OfflineAudioContext(2,len,sr),ch=buildChain(ctx);
       for(const n of perf.notes)voice(ctx,ch.input,n,n.s,1);const buf=await ctx.startRendering(),d=buf.getChannelData(0),out=[];
       for(let t=0;t+win<=perf.total+1e-6;t+=win){let e=0;const a=Math.floor(t*sr),b=Math.floor((t+win)*sr);for(let i=a;i<b;i++)e+=d[i]*d[i];out.push(+(10*Math.log10(e/(b-a)+1e-12)).toFixed(1));}
-      return out;}};
+      return out;},
+    /* render the tune offline and estimate the pitch (MIDI) sounding between t0 and t1 seconds */
+    renderPitch:async(t0,t1)=>{PB.perf=null;PB.perfKey=null;const perf=buildPerf();unlockAudio();await ensureLayers(perf);
+      const sr=44100,ctx=new OfflineAudioContext(1,Math.ceil((t1+.1)*sr),sr);
+      for(const n of perf.notes)voice(ctx,ctx.destination,n,n.s,1);const d=(await ctx.startRendering()).getChannelData(0);
+      const a=Math.floor(t0*sr),N=Math.floor((t1-t0)*sr),lo=Math.floor(sr/1000),hi=Math.floor(sr/50);let best=0,lag=lo;
+      for(let L=lo;L<hi;L++){let c=0,e=0;for(let i=0;i<N-L;i+=2){c+=d[a+i]*d[a+i+L];e+=d[a+i+L]*d[a+i+L];}const r=c/Math.sqrt(e+1e-9);if(r>best*1.06){best=r;lag=L;}}
+      /* refine the peak between whole samples */
+      const R=L=>{let c=0,e=0;for(let i=0;i<N-L;i++){c+=d[a+i]*d[a+i+L];e+=d[a+i+L]*d[a+i+L];}return c/Math.sqrt(e+1e-9);};
+      const y0=R(lag-1),y1=R(lag),y2=R(lag+1),dl=(y0-y2)/(2*(y0-2*y1+y2)||1);
+      return +(69+12*Math.log2(sr/(lag+(Math.abs(dl)<1?dl:0))/440)).toFixed(2);}};
   /* A fresh launch shows the link screen; returning to a running app reconnects silently */
   let warm=null;try{warm=sessionStorage.getItem(GH_SESSION);}catch(e){}
   if(warm&&ghReady()&&(warm===REPOS.active||warm==="1"))ghConnect();else showGate();

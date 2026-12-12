@@ -22,6 +22,8 @@ Flute, clarinet, bassoon: solo recordings from tonejs-instruments (MIT), WAV ori
 Ukuleles (sounds/tenor-uke, sounds/soprano-uke)
   Tenor ukulele recorded by Mateusz Dąbrowski, FreePats project (freepats.zenvoid.org),
   released under CC0 1.0. The soprano set is the same recordings re-voiced (EQ and decay).
+  Tenor notes 48–59 (C3–B3) are the recordings an octave up, pitch-shifted down with
+  Rubber Band (formants preserved), since the tenor plays an octave below written (v3.2).
 
 Electric bass (sounds/bass-guitar)
   tonejs-instruments "bass-electric" samples, MIT licence.
