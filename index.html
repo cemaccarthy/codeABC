@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.5
+  codeABC — an ABC music notation console for iPad  ·  v3.6
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1029,6 +1029,8 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 /* ---------- page layout editor ---------- */
 /* off-screen engraving: abcjs measures text in these, so the 18px icon size must not apply */
 .eng-hold svg{width:auto;height:auto;}
+#engWrap,#popEngFont{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+#engWrap input[type="text"],#engWrap input[type="number"]{-webkit-user-select:text;user-select:text;}
 #engWrap{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;background:var(--bg);color:var(--text);padding-top:env(safe-area-inset-top);}
 #engWrap[hidden]{display:none;}
 #engBar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);background:var(--panel);min-width:0;}
@@ -1049,8 +1051,19 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 .eng-btn.arm{border-color:var(--red);color:var(--red);}
 .eng-aa{font-family:Georgia,serif;font-size:14px;font-weight:700;}
 #engBody{flex:1;min-height:0;display:flex;position:relative;}
-#engScroll{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--bg) 86%,#808080);-webkit-overflow-scrolling:touch;}
+#engView{flex:1;min-width:0;position:relative;}
+#engScroll{position:absolute;inset:0;scrollbar-width:none;overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--bg) 86%,#808080);-webkit-overflow-scrolling:touch;}
 #engScroll.panning{cursor:grabbing;}
+#engScroll::-webkit-scrollbar{display:none;}
+.eng-bar{position:absolute;z-index:3;background:color-mix(in srgb,var(--panel) 80%,transparent);touch-action:none;}
+.eng-bar[hidden]{display:none;}
+.eng-bar.v{top:0;right:0;bottom:14px;width:14px;border-left:1px solid var(--border);}
+.eng-bar.h{left:0;right:14px;bottom:0;height:14px;border-top:1px solid var(--border);}
+.eng-bar i{position:absolute;border-radius:6px;background:var(--muted);opacity:.75;cursor:grab;}
+.eng-bar.v i{left:3px;right:3px;min-height:36px;}
+.eng-bar.h i{top:3px;bottom:3px;min-width:36px;}
+.eng-bar i:hover,.eng-bar.drag i{opacity:1;background:var(--accent);}
+.eng-bar.v.solo{bottom:0;} .eng-bar.h.solo{right:0;}
 #engPages{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px;min-width:min-content;width:max-content;min-width:100%;}
 .eng-page{position:relative;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.18),0 14px 40px rgba(0,0,0,.22);overflow:hidden;color:#000;}
 .eng-page svg.eng-sys{position:absolute;display:block;overflow:visible;}
@@ -1158,7 +1171,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.5">v3.5</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.6">v3.6</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1446,7 +1459,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.5 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.6 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1480,7 +1493,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button id="engPanelBtn" class="ib" type="button" aria-label="Show or hide the layout settings" title="Layout settings"></button>
   </header>
   <div id="engBody">
-    <div id="engScroll"><div id="engPages"></div></div>
+    <div id="engView"><div id="engScroll"><div id="engPages"></div></div><div class="eng-bar v" id="engVbar" hidden><i></i></div><div class="eng-bar h" id="engHbar" hidden><i></i></div></div>
     <aside id="engPanel">
       <div id="engSel"></div>
       <div class="pop-div"></div>
@@ -1941,7 +1954,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.5";
+const APP_VERSION="v3.6";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -5714,7 +5727,16 @@ function engShiftBelow(svg,mid,dy,k,vmap){
   const kids=[...svg.children].filter(c=>c!==wrap).concat(wrap?[...wrap.children]:[]);
   for(const c of kids){
     if(!c.getBBox||c.tagName==="defs")continue;
-    const v=vmap&&cls1(c.getAttribute("class"),/abcjs-v(\d+)/);
+    const cl=c.getAttribute("class")||"";
+    /* a brace spans the whole group: it is stretched to the new height */
+    if(/\babcjs-brace\b/.test(cl)){
+      let b;try{b=c.getBBox();}catch(_){continue;}
+      if(b&&b.y<mid&&b.y+b.height>mid&&b.height>0){const k=(b.height+dy)/b.height,y0=b.y;
+        c.setAttribute("transform",((c.getAttribute("transform")||"")+` translate(0 ${y0}) scale(1 ${k.toFixed(4)}) translate(0 ${-y0})`).trim());}
+      continue;
+    }
+    /* bar lines of a grand staff reach up to the staff above: they go by where they lie, so they stretch */
+    const v=/\babcjs-(bar|bracket)\b/.test(cl)?null:vmap&&cls1(cl,/abcjs-v(\d+)/);
     if(v!=null&&vmap[v]!=null){if(vmap[v]>k)c.setAttribute("transform",((c.getAttribute("transform")||"")+` translate(0 ${dy})`).trim());continue;}
     let b;try{b=c.getBBox();}catch(_){continue;}
     if(!b||(!b.width&&!b.height))continue;
@@ -5984,7 +6006,36 @@ function engZoomApply(){
     if(f){const fy=L.H-L.M*.55,fs=+f.dataset.size||8;f.style.left=L.M*z+"px";f.style.right=L.M*z+"px";f.style.top=(fy-11)*z+"px";f.style.height=11*z+"px";f.style.fontSize=fs*z+"px";f.style.borderTopWidth=Math.max(.5,.5*z)+"px";}
   });
   engEl.zv.textContent=Math.round(z/Z100*100)+"%";
-  engHandles();engSelPaint();
+  engHandles();engSelPaint();engBars();
+}
+/* scroll bars of our own, always visible (Safari on iPad hides its own) */
+function engBars(){
+  const sc=engEl.scroll;if(!sc)return;
+  const V=$("engVbar"),Hb=$("engHbar");
+  const needV=sc.scrollHeight>sc.clientHeight+1,needH=sc.scrollWidth>sc.clientWidth+1;
+  V.hidden=!needV;Hb.hidden=!needH;V.classList.toggle("solo",!needH);Hb.classList.toggle("solo",!needV);
+  if(needV){const tr=V.clientHeight,th=Math.max(36,tr*sc.clientHeight/sc.scrollHeight),t=V.firstChild;
+    t.style.height=th+"px";t.style.top=(tr-th)*sc.scrollTop/Math.max(1,sc.scrollHeight-sc.clientHeight)+"px";}
+  if(needH){const tr=Hb.clientWidth,tw=Math.max(36,tr*sc.clientWidth/sc.scrollWidth),t=Hb.firstChild;
+    t.style.width=tw+"px";t.style.left=(tr-tw)*sc.scrollLeft/Math.max(1,sc.scrollWidth-sc.clientWidth)+"px";}
+}
+function engBarInit(bar,vert){
+  const sc=engEl.scroll,thumb=bar.firstChild;
+  const size=()=>vert?[bar.clientHeight,thumb.offsetHeight,sc.scrollHeight-sc.clientHeight]:[bar.clientWidth,thumb.offsetWidth,sc.scrollWidth-sc.clientWidth];
+  const set=v=>{if(vert)sc.scrollTop=v;else sc.scrollLeft=v;};
+  bar.addEventListener("pointerdown",e=>{
+    e.preventDefault();e.stopPropagation();
+    const[tr,th,max]=size(),r=bar.getBoundingClientRect(),pos=vert?e.clientY-r.top:e.clientX-r.left;
+    const cur=vert?sc.scrollTop:sc.scrollLeft,tpos=(tr-th)*cur/Math.max(1,max);
+    if(e.target!==thumb){set(clamp((pos-th/2)/Math.max(1,tr-th),0,1)*max);}   /* a tap on the track jumps there */
+    const start=vert?e.clientY:e.clientX,from=vert?sc.scrollTop:sc.scrollLeft;
+    bar.classList.add("drag");try{bar.setPointerCapture(e.pointerId);}catch(_){}
+    const mv=ev=>{const d=(vert?ev.clientY:ev.clientX)-start;set(from+d*max/Math.max(1,tr-th));};
+    const up=()=>{bar.classList.remove("drag");bar.removeEventListener("pointermove",mv);bar.removeEventListener("pointerup",up);bar.removeEventListener("pointercancel",up);};
+    bar.addEventListener("pointermove",mv);bar.addEventListener("pointerup",up);bar.addEventListener("pointercancel",up);
+  });
+  /* the wheel over a scroll bar scrolls (on the page it zooms) */
+  bar.addEventListener("wheel",e=>{e.preventDefault();const d=(e.deltaMode===1?16:1)*(vert?e.deltaY||e.deltaX:e.deltaX||e.deltaY);set((vert?sc.scrollTop:sc.scrollLeft)+d);},{passive:false});
 }
 function engFit(width){
   const L=EG.L;if(!L)return;
@@ -6402,6 +6453,10 @@ function engInit(){
     toast("Page layout reverted to the original engraving",{icon:IC.check,dur:2000});sfx("toggle");
   });
   engEl.pages.addEventListener("pointerdown",engPointerDown);
+  engBarInit($("engVbar"),true);engBarInit($("engHbar"),false);
+  engEl.scroll.addEventListener("scroll",()=>requestAnimationFrame(engBars),{passive:true});
+  /* nothing in the page editor is selectable text (Safari on iPad included), apart from its text boxes */
+  [engEl.wrap,engEl.fontPop].forEach(el=>el.addEventListener("selectstart",e=>{if(!e.target.closest||!e.target.closest("input"))e.preventDefault();}));
   /* a finger on a mark moves the mark, not the page */
   engEl.pages.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;const t=e.touches[0];
     if(e.target.closest(".eng-gh,.eng-sh")||engPick(t.clientX,t.clientY,e.target))e.preventDefault();},{passive:false});
@@ -6445,7 +6500,7 @@ function engInit(){
   const mq=window.matchMedia("(max-width:899.98px)");
   const nar=()=>{engEl.wrap.classList.toggle("narrow",mq.matches);engEl.wrap.classList.toggle("panel",!mq.matches);};
   (mq.addEventListener?mq.addEventListener("change",nar):mq.addListener(nar));nar();
-  window.addEventListener("resize",()=>{if(EG.open)requestAnimationFrame(()=>{engHandles();engSelPaint();});});
+  window.addEventListener("resize",()=>{if(EG.open)requestAnimationFrame(()=>{engHandles();engSelPaint();engBars();});});
 }
 function engSyncSettings(){SELECTS.forEach(([id,k])=>{const el=$(id);if(el)el.value=prefs[k];});SWITCHES.forEach(([id,k])=>{const el=$(id);if(el)el.checked=!!prefs[k];});}
 
@@ -6547,7 +6602,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.5 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.6 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -7590,7 +7645,7 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <li><b>Spacing</b> — the bars in the left margin move <i>staves</i> apart inside a system; the pills move whole <i>systems</i>. Tap a pill to add a page break before that system. <i>Staff size</i>, <i>Staves in a system</i> and <i>Between systems</i> in the panel set the overall spacing.</li>
 <li><b>Bar numbers</b> — at each system, every bar or every 2, 4, 5, 8 or 10 bars, plain or boxed, in their own font.</li>
 <li><b>Page</b> — paper size, portrait or landscape, margins, paper colour, footer text and page numbers.</li>
-<li><b>Zoom</b> — scroll or pinch (the scroll wheel can be set to scroll instead), ${K("⌘+")} ${K("⌘−")}, or <i>Width</i> and <i>Page</i> to fit. Drag the empty desk to move around.</li>
+<li><b>Zoom</b> — scroll or pinch (the scroll wheel can be set to scroll instead), ${K("⌘+")} ${K("⌘−")}, or <i>Width</i> and <i>Page</i> to fit. Move around with the scroll bars at the right and bottom, or drag the empty desk.</li>
 <li><b>Revert</b> (tap twice) puts the whole layout back to the original engraving.</li>
 </ul>
 <h3>Importing MusicXML</h3>
