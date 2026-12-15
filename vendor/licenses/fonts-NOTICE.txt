@@ -1,0 +1,57 @@
+Fonts used by codeABC's page layout editor (vendor/fonts)
+===========================================================
+
+These typefaces are redistributed unmodified apart from subsetting to Latin
+characters (fontTools pyftsubset), which the licences allow. They were taken
+from Google Fonts (https://fonts.google.com), where each family's page names
+its designers and its licence: the SIL Open Font License 1.1
+(https://openfontlicense.org) or the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Copyright remains with the
+respective authors. Under the OFL the fonts may be used, embedded in documents
+(such as the PDFs codeABC makes), and redistributed, but not sold by themselves.
+
+accidentals.ttf: the flat, natural and sharp signs (U+266D-266F) from
+Noto Music, SIL Open Font License 1.1, Copyright 2022 The Noto Project Authors.
+
+Families:
+  EB Garamond  (eb-garamond-*.ttf)
+  Cormorant Garamond  (cormorant-garamond-*.ttf)
+  Libre Baskerville  (libre-baskerville-*.ttf)
+  Libre Caslon Text  (libre-caslon-text-*.ttf)
+  Crimson Pro  (crimson-pro-*.ttf)
+  Playfair Display  (playfair-display-*.ttf)
+  Lora  (lora-*.ttf)
+  Merriweather  (merriweather-*.ttf)
+  Source Serif 4  (source-serif-4-*.ttf)
+  PT Serif  (pt-serif-*.ttf)
+  Noto Serif  (noto-serif-*.ttf)
+  Spectral  (spectral-*.ttf)
+  Cardo  (cardo-*.ttf)
+  Old Standard TT  (old-standard-tt-*.ttf)
+  Gentium Book Plus  (gentium-book-plus-*.ttf)
+  Alegreya  (alegreya-*.ttf)
+  Vollkorn  (vollkorn-*.ttf)
+  Bodoni Moda  (bodoni-moda-*.ttf)
+  Tinos  (tinos-*.ttf)
+  Gelasio  (gelasio-*.ttf)
+  Literata  (literata-*.ttf)
+  Cinzel  (cinzel-*.ttf)
+  IM Fell English  (im-fell-english-*.ttf)
+  Inter  (inter-*.ttf)
+  Source Sans 3  (source-sans-3-*.ttf)
+  Lato  (lato-*.ttf)
+  Open Sans  (open-sans-*.ttf)
+  Roboto  (roboto-*.ttf)
+  Montserrat  (montserrat-*.ttf)
+  Raleway  (raleway-*.ttf)
+  Work Sans  (work-sans-*.ttf)
+  Fira Sans  (fira-sans-*.ttf)
+  IBM Plex Sans  (ibm-plex-sans-*.ttf)
+  Josefin Sans  (josefin-sans-*.ttf)
+  Arimo  (arimo-*.ttf)
+  Jost  (jost-*.ttf)
+  Courier Prime  (courier-prime-*.ttf)
+  IBM Plex Mono  (ibm-plex-mono-*.ttf)
+  Caveat  (caveat-*.ttf)
+  Kalam  (kalam-*.ttf)
+  Patrick Hand  (patrick-hand-*.ttf)

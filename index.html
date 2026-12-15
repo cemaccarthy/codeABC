@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.4
+  codeABC — an ABC music notation console for iPad  ·  v3.5
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1026,6 +1026,94 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 #fxGrain{z-index:98;opacity:.035;background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/><feColorMatrix type="saturate" values="0"/></filter><rect width="120" height="120" filter="url(%23n)" opacity="0.6"/></svg>');}
 #app.no-note #btnPdf{display:none;}
 
+/* ---------- page layout editor ---------- */
+/* off-screen engraving: abcjs measures text in these, so the 18px icon size must not apply */
+.eng-hold svg{width:auto;height:auto;}
+#engWrap{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;background:var(--bg);color:var(--text);padding-top:env(safe-area-inset-top);}
+#engWrap[hidden]{display:none;}
+#engBar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);background:var(--panel);min-width:0;}
+.eng-tblock{min-width:0;flex:0 1 auto;}
+.eng-t{font-size:13px;font-weight:700;white-space:nowrap;}
+.eng-t #engCount{font-weight:400;font-size:10.5px;color:var(--muted);margin-left:6px;}
+#engSub{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;}
+.eng-flex{flex:1;}
+.eng-zoom{display:flex;align-items:center;border:1px solid var(--border);border-radius:9px;overflow:hidden;flex:none;}
+.eng-zoom button{height:30px;min-width:30px;padding:0 8px;font-size:12px;color:var(--text);border-right:1px solid var(--border);}
+.eng-zoom button:last-child{border-right:0;}
+.eng-zoom button:hover{background:var(--sel);}
+#engZoomVal{min-width:52px;font-variant-numeric:tabular-nums;color:var(--accent);}
+.eng-btn{height:32px;padding:0 12px;border:1px solid var(--border);border-radius:9px;font-size:12px;color:var(--text);display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;}
+.eng-btn:hover{background:var(--sel);}
+.eng-btn:disabled{opacity:.4;pointer-events:none;}
+.eng-btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700;}
+.eng-btn.arm{border-color:var(--red);color:var(--red);}
+.eng-aa{font-family:Georgia,serif;font-size:14px;font-weight:700;}
+#engBody{flex:1;min-height:0;display:flex;position:relative;}
+#engScroll{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--bg) 86%,#808080);-webkit-overflow-scrolling:touch;}
+#engScroll.panning{cursor:grabbing;}
+#engPages{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px;min-width:min-content;width:max-content;min-width:100%;}
+.eng-page{position:relative;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.18),0 14px 40px rgba(0,0,0,.22);overflow:hidden;color:#000;}
+.eng-page svg.eng-sys{position:absolute;display:block;overflow:visible;}
+.eng-page svg [data-ek]{cursor:grab;}
+.eng-page svg text[data-ek],.eng-page svg [data-ek] text{cursor:pointer;}
+.eng-foot{position:absolute;display:flex;justify-content:space-between;align-items:flex-end;color:#787c84;border-top:0 solid #c8cbd2;white-space:nowrap;overflow:hidden;line-height:1;}
+.eng-foot span{cursor:pointer;}
+.eng-wait{padding:60px 20px;color:var(--muted);font-size:13px;}
+#engOver{position:absolute;inset:0;pointer-events:none;}
+.eng-selbox{position:absolute;border:1.5px dashed var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 10%,transparent);}
+.eng-cathl{position:absolute;border:1.5px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 14%,transparent);}
+.eng-shl{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;}
+.eng-shl path{stroke:var(--accent);stroke-width:1;stroke-dasharray:3 3;fill:none;}
+.eng-sh{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:auto;cursor:grab;touch-action:none;}
+.eng-sh.ctl{background:#fff;border-color:var(--accent);}
+.eng-sh::before{content:"";position:absolute;inset:-10px;}
+.eng-gh{position:absolute;pointer-events:auto;touch-action:none;cursor:ns-resize;transform:translate(-50%,-50%);opacity:.5;transition:opacity .12s;}
+.eng-gh::before{content:"";position:absolute;inset:-9px -6px;}
+.eng-gh:hover,.eng-gh.on,.eng-gh.set{opacity:1;}
+.eng-gh.sys{width:16px;height:9px;border-radius:3px;background:var(--accent2,var(--accent));box-shadow:0 0 0 1.5px #fff;}
+.eng-gh.sys::after{content:"";position:absolute;left:3px;right:3px;top:3px;height:1px;background:#fff;box-shadow:0 2px 0 #fff;opacity:.9;}
+.eng-gh.staff{width:4px;height:16px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 1.5px #fff;}
+.eng-gh.on{outline:2px solid var(--accent);outline-offset:2px;}
+.eng-guide{position:absolute;height:0;border-top:1.5px dashed var(--accent);pointer-events:none;}
+.eng-guide::after{content:attr(data-v);position:absolute;left:8px;top:-20px;font-size:10.5px;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:5px;padding:1px 6px;}
+#engPanel{flex:none;width:310px;border-left:1px solid var(--border);background:var(--raised);overflow-y:auto;overscroll-behavior:contain;padding:6px 6px calc(16px + env(safe-area-inset-bottom));display:none;}
+#engWrap.panel #engPanel{display:block;}
+#engWrap.narrow #engPanel{position:absolute;right:0;top:0;bottom:0;z-index:2;box-shadow:-14px 0 40px rgba(0,0,0,.35);max-width:88vw;}
+#engPanel .set-row input[type="range"]{width:104px;}
+.eng-hint{font-size:11px;color:var(--muted);line-height:1.55;padding:2px 10px 8px;}
+.eng-acts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 8px;}
+.eng-act{height:28px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:11px;color:var(--text);}
+.eng-act:hover{background:var(--sel);}
+.eng-link{font-size:inherit;color:var(--accent);text-decoration:underline;padding:0;}
+.eng-input{width:100%;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;padding:0 9px;}
+.set-row.eng-wide{padding-top:0;}
+.eng-fontbtn{max-width:170px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font-size:14px;display:inline-flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.eng-fontbtn span{font-family:system-ui,sans-serif;font-size:10px;color:var(--muted);}
+.eng-step{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.eng-step button{width:28px;height:28px;font-size:14px;color:var(--text);}
+.eng-step input{width:52px;height:28px;border:0;border-left:1px solid var(--border);border-right:1px solid var(--border);background:var(--panel);color:var(--text);text-align:center;font:inherit;font-size:12px;-moz-appearance:textfield;}
+.eng-step input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.eng-togs,.eng-nudge{display:inline-flex;gap:5px;}
+.eng-togs button,.eng-nudge button{width:32px;height:30px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);}
+.eng-togs button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
+.eng-cat{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:7px 10px;border-radius:8px;text-align:left;}
+.eng-cat:hover{background:var(--sel);}
+.eng-cat.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent);}
+.eng-cat .ec-lab{font-size:12px;color:var(--text);flex:none;}
+.eng-cat .ec-font{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.eng-cat.set .ec-font{color:var(--accent);}
+#popEngFont{width:300px;}
+#popEngFont .ef-list{max-height:min(460px,58vh);overflow-y:auto;}
+.ef-row{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:8px;text-align:left;color:var(--text);}
+.ef-row:hover{background:var(--sel);}
+.ef-row .ef-name{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ef-row .tcheck{color:var(--accent);opacity:0;}
+.ef-row.here .tcheck{opacity:1;}
+.ef-row .tcheck svg{width:14px;height:14px;}
+#app.no-note #btnEngrave{display:none;}
+@media (max-width:759.98px){ .eng-bl,#engSub{display:none;} #engFitW{display:none;} }
+@media (max-width:559.98px){ #engFit{display:none;} .eng-btn{padding:0 9px;} .eng-tblock{display:none;} }
+
 /* ---------- responsive ---------- */
 @media (max-width:899.98px){
   #sidebar{position:fixed;left:0;top:0;bottom:0;z-index:60;width:min(320px,86vw);margin-left:0 !important;transform:translateX(0);transition:transform .24s ease;padding-top:env(safe-area-inset-top);box-shadow:14px 0 44px rgba(0,0,0,.4);}
@@ -1070,7 +1158,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.4">v3.4</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.5">v3.5</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1133,6 +1221,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
       <button id="btnTab" class="ib tabtg" type="button" aria-label="Tablature" aria-pressed="false" hidden><span id="tabIco"></span><span>TAB</span></button>
       <button id="btnMix" class="ib mixbtn" type="button" aria-label="Voices: volume, mute and solo" title="Voices — volume, mute and solo for each voice"><span id="mixIco"></span><span>VOICES</span></button>
       <button id="btnInfo" class="ib" aria-label="How to use codeABC" title="How to use codeABC (⌘I)"></button>
+      <button id="btnEngrave" class="ib" aria-label="Page layout editor for the PDF" title="Page layout — fonts, spacing and engraving for the PDF (⌘⇧E)"></button>
       <button id="btnPdf" class="ib" aria-label="Export sheet music as PDF" title="Export sheet music as PDF (⌘⇧P)"></button>
       <button id="btnSettings" class="ib" aria-label="Settings" title="Settings"></button>
       <button id="btnSound" class="ib" data-sfx aria-label="Toggle interface sounds" title="Interface sounds on/off"></button>
@@ -1229,6 +1318,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
           <div><kbd>⌘E</kbd> write ⇄ score</div>
           <div><kbd>⌘↵</kbd> play / pause</div>
           <div><kbd>⌘⇧P</kbd> export sheet music as PDF</div>
+          <div><kbd>⌘⇧E</kbd> page layout for the PDF</div>
           <div><kbd>⌘I</kbd> how to use codeABC</div>
           <div>drop .abc files anywhere</div>
         </div>
@@ -1299,6 +1389,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
   <div id="setPdf" hidden>
     <div class="pop-title">PAGE</div>
     <div class="set-row"><span class="slab">Page size</span><span class="selwrap"><select id="pdfSize" class="libsel"><option value="letter">US Letter</option><option value="a4">A4</option><option value="a5">A5</option><option value="legal">US Legal</option></select></span></div>
+    <div class="set-row"><span class="slab">Orientation</span><span class="selwrap"><select id="pdfOrient" class="libsel"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></span></div>
     <div class="set-row"><span class="slab">Margins</span><span class="selwrap"><select id="pdfMargin" class="libsel"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option></select></span></div>
     <div class="set-row"><span class="slab">Paper colour</span><span class="selwrap"><select id="pdfPaper" class="libsel"><option value="white">White</option><option value="cream">Warm cream</option><option value="gray">Light gray</option><option value="blue">Pale blue</option></select></span></div>
     <div class="pop-title">MUSIC</div>
@@ -1308,7 +1399,8 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <div class="pop-title">FOOTER</div>
     <div class="set-row"><span class="slab">Footer text</span><label class="switch"><input type="checkbox" id="pdfFooter"><i></i></label></div>
     <div class="set-row"><span class="slab">Page numbers</span><label class="switch"><input type="checkbox" id="pdfNums"><i></i></label></div>
-    <div class="pop-foot">PDFs are vector sheet music made on this device: they stay sharp at any zoom and print cleanly.</div>
+    <button class="menu-row" id="setEngrave" type="button"><span id="setEngraveIco"></span><span class="mlab">Page layout editor — fonts, spacing, slurs…</span></button>
+    <div class="pop-foot">PDFs are vector sheet music made on this device: they stay sharp at any zoom and print cleanly. Fonts, spacing, bar numbers and more are set per tune in the page layout editor.</div>
   </div>
   <div id="setGithub" hidden>
     <div class="pop-title">REPOSITORIES · <span id="ghCount">0 / 3</span></div>
@@ -1354,7 +1446,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.4 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.5 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1369,6 +1461,56 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
   <div id="gateList"></div>
   <div id="gateMsg" aria-live="polite"></div>
 </div>
+<!-- ============ ENGRAVING: the PDF page editor ============ -->
+<div id="engWrap" hidden>
+  <header id="engBar">
+    <button id="engClose" class="ib" type="button" aria-label="Close the page editor" title="Back to codeABC (Esc)"></button>
+    <div class="eng-tblock"><div class="eng-t">Page layout <span id="engCount"></span></div><div id="engSub"></div></div>
+    <div class="eng-zoom" role="group" aria-label="Zoom">
+      <button id="engZoomOut" type="button" aria-label="Zoom out" title="Zoom out (⌘−)">−</button>
+      <button id="engZoomVal" type="button" title="Actual size">100%</button>
+      <button id="engZoomIn" type="button" aria-label="Zoom in" title="Zoom in (⌘+)">+</button>
+      <button id="engFitW" type="button" title="Fit the page width (⌘0)">Width</button>
+      <button id="engFit" type="button" title="Show a whole page">Page</button>
+    </div>
+    <span class="eng-flex"></span>
+    <button id="engFonts" class="eng-btn" type="button" title="Set every text on the page in one font"><span class="eng-aa">Aa</span><span class="eng-bl">All fonts</span></button>
+    <button id="engRevert" class="eng-btn" type="button" title="Undo every change made in the page editor for this tune">Revert</button>
+    <button id="engExport" class="eng-btn primary" type="button" title="Export this layout as a PDF (⌘⇧P)">Export PDF</button>
+    <button id="engPanelBtn" class="ib" type="button" aria-label="Show or hide the layout settings" title="Layout settings"></button>
+  </header>
+  <div id="engBody">
+    <div id="engScroll"><div id="engPages"></div></div>
+    <aside id="engPanel">
+      <div id="engSel"></div>
+      <div class="pop-div"></div>
+      <div class="pop-title">PAGE</div>
+      <div class="set-row"><span class="slab">Paper size</span><span class="selwrap"><select id="egSize" class="libsel"><option value="letter">US Letter</option><option value="a4">A4</option><option value="a5">A5</option><option value="legal">US Legal</option></select></span></div>
+      <div class="set-row"><span class="slab">Orientation</span><span class="selwrap"><select id="egOrient" class="libsel"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></span></div>
+      <div class="set-row"><span class="slab">Margins</span><span class="selwrap"><select id="egMargin" class="libsel"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option></select></span></div>
+      <div class="set-row"><span class="slab">Paper colour</span><span class="selwrap"><select id="egPaper" class="libsel"><option value="white">White</option><option value="cream">Warm cream</option><option value="gray">Light gray</option><option value="blue">Pale blue</option></select></span></div>
+      <div class="set-row"><span class="slab">Each tune on a new page</span><label class="switch"><input type="checkbox" id="egNewPage"><i></i></label></div>
+      <div class="set-row"><span class="slab">Footer text</span><label class="switch"><input type="checkbox" id="egFooter"><i></i></label></div>
+      <div class="set-row eng-wide"><input id="egFootText" class="eng-input" type="text" maxlength="120" placeholder="Footer text" aria-label="Footer text for this tune"></div>
+      <div class="set-row"><span class="slab">Page numbers</span><label class="switch"><input type="checkbox" id="egNums"><i></i></label></div>
+      <div class="pop-title">MUSIC</div>
+      <div class="set-row"><span class="slab">Staff size</span><input type="range" id="egStaff" min="60" max="140" step="1" value="100"><span class="sval" id="egStaffVal">100%</span></div>
+      <div class="set-row"><span class="slab">Staves in a system<small>space between them · <button type="button" id="egInnerAuto" class="eng-link">auto</button></small></span><input type="range" id="egInner" min="0" max="140" step="1" value="34"><span class="sval" id="egInnerVal">auto</span></div>
+      <div class="set-row"><span class="slab">Between systems</span><input type="range" id="egGap" min="0" max="60" step="1" value="8"><span class="sval" id="egGapVal">8pt</span></div>
+      <div class="pop-title">BAR NUMBERS</div>
+      <div class="set-row"><span class="slab">Show</span><span class="selwrap"><select id="egBars" class="libsel"><option value="off">Off</option><option value="system">At each system</option><option value="1">Every bar</option><option value="2">Every 2 bars</option><option value="4">Every 4 bars</option><option value="5">Every 5 bars</option><option value="8">Every 8 bars</option><option value="10">Every 10 bars</option></select></span></div>
+      <div class="set-row"><span class="slab">In a box</span><label class="switch"><input type="checkbox" id="egBarBox"><i></i></label></div>
+      <div class="eng-acts"><button type="button" id="egBarFont" class="eng-act">Bar number font…</button></div>
+      <div class="pop-title">TEXT</div>
+      <div class="set-row"><span class="slab">All text size</span><input type="range" id="egText" min="60" max="160" step="5" value="100"><span class="sval" id="egTextVal">100%</span></div>
+      <div id="egCats"></div>
+      <div class="pop-title">VIEW</div>
+      <div class="set-row"><span class="slab">Scroll wheel zooms<small>off: it scrolls, and ⌘ or pinch zooms</small></span><label class="switch"><input type="checkbox" id="egWheel" checked><i></i></label></div>
+      <div class="pop-foot">Everything here changes only the PDF, and is kept for this tune on this device. The Score view and your ABC stay exactly as they are.</div>
+    </aside>
+  </div>
+</div>
+<div id="popEngFont" class="pop" hidden><div class="pop-title">FONT</div><div class="ef-list"></div><div class="pop-foot">Open-licence fonts, embedded in the PDF. They’re kept on this device once used.</div></div>
 <div id="dlgWrap" hidden>
   <div class="dlg" role="dialog" aria-modal="true">
     <h3><span id="dlgIco"></span><span id="dlgTitle">New folder</span></h3>
@@ -1448,6 +1590,7 @@ const IC={
   info:I('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   warn:I('<path d="M12 4 2.8 19.5h18.4L12 4z"/><path d="M12 10v4M12 17h.01"/>'),
   undo:I('<path d="M4 10h11a5 5 0 0 1 0 10h-3"/><path d="M8 6 4 10l4 4"/>'),
+  page:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M8.5 11h7M8.5 13.5h7M8.5 16h7"/><ellipse cx="10.6" cy="16" rx="1.5" ry="1.15" fill="currentColor" stroke="none"/>'),
   pdf:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 15.5h6"/>'),
   play:I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4"/>'),
   pause:I('<rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/>'),
@@ -1564,7 +1707,7 @@ const KEY="codeabc.v1";
 const DEF_PREFS={theme:"midnight",mode:"write",fontSize:15,lineNumbers:true,autoPair:true,followLine:true,crt:true,sound:true,type:false,mixAudio:true,sort:"edited",filter:"folder",font:"sf",lastFolder:null,
   scoreScale:100,readMargin:6,scoreColors:"theme",autoScroll:true,
   instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,
-  pdfSize:"letter",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true};
+  pdfSize:"letter",pdfOrient:"portrait",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true};
 let notes=[],folders=[],activeId=null,prefs={...DEF_PREFS},storageOK=true;
 const ui={query:"",folderId:null,selectMode:false,selection:new Set(),sbOpen:window.innerWidth>=900,mode:"write",setTab:"appearance",infoTab:"start"};
 let dragging=null,saveT=null,prevCur=-1,dlgSubmit=null;
@@ -1798,7 +1941,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.4";
+const APP_VERSION="v3.5";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -5356,6 +5499,358 @@ function loadScript(src){
   scriptCache[src]=new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>{delete scriptCache[src];rej(new Error("load "+src));};document.head.appendChild(s);});
   return scriptCache[src];
 }
+/* ============================== ENGRAVING: the PDF page editor ==============================
+   The page editor shows the PDF exactly as it will be made, page by page, and everything changed
+   there (fonts, text sizes, staff size, spacing, slur shapes, moved marks, bar numbers) is kept for
+   that tune on this device. It changes only the PDF: the Score view and the ABC code are untouched.
+   Pages are laid out once, here, for both the editor and the export, so what you see is what prints.
+   Fonts are bundled (vendor/fonts, SIL Open Font Licence / Apache 2.0), loaded when first used, and
+   embedded in the PDF. */
+const SVGNS="http://www.w3.org/2000/svg";
+/* [family, file id, group, styles: n normal · b bold · i italic · x bold italic] */
+const ENG_FONTS=[["EB Garamond","eb-garamond","Serif","bxin"],["Cormorant Garamond","cormorant-garamond","Serif","bxin"],["Libre Baskerville","libre-baskerville","Serif","bxin"],["Libre Caslon Text","libre-caslon-text","Serif","bin"],["Crimson Pro","crimson-pro","Serif","bxin"],["Playfair Display","playfair-display","Serif","bxin"],["Lora","lora","Serif","bxin"],["Merriweather","merriweather","Serif","bxin"],["Source Serif 4","source-serif-4","Serif","bxin"],["PT Serif","pt-serif","Serif","bxin"],["Noto Serif","noto-serif","Serif","bxin"],["Spectral","spectral","Serif","bxin"],["Cardo","cardo","Serif","bin"],["Old Standard TT","old-standard-tt","Serif","bin"],["Gentium Book Plus","gentium-book-plus","Serif","bxin"],["Alegreya","alegreya","Serif","bxin"],["Vollkorn","vollkorn","Serif","bxin"],["Bodoni Moda","bodoni-moda","Serif","bxin"],["Tinos","tinos","Serif","bxin"],["Gelasio","gelasio","Serif","bxin"],["Literata","literata","Serif","bxin"],["Cinzel","cinzel","Serif","bn"],["IM Fell English","im-fell-english","Serif","in"],["Inter","inter","Sans","bxin"],["Source Sans 3","source-sans-3","Sans","bxin"],["Lato","lato","Sans","bxin"],["Open Sans","open-sans","Sans","bxin"],["Roboto","roboto","Sans","bxin"],["Montserrat","montserrat","Sans","bxin"],["Raleway","raleway","Sans","bxin"],["Work Sans","work-sans","Sans","bxin"],["Fira Sans","fira-sans","Sans","bxin"],["IBM Plex Sans","ibm-plex-sans","Sans","bxin"],["Josefin Sans","josefin-sans","Sans","bxin"],["Arimo","arimo","Sans","bxin"],["Jost","jost","Sans","bxin"],["Courier Prime","courier-prime","Mono","bxin"],["IBM Plex Mono","ibm-plex-mono","Mono","bxin"],["Caveat","caveat","Hand","bn"],["Kalam","kalam","Hand","bn"],["Patrick Hand","patrick-hand","Hand","n"]];
+const ENG_FAMS=new Map(ENG_FONTS.map(f=>[f[0],{name:f[0],id:f[1],group:f[2],st:f[3]}]));
+const ENG_GROUPS={Serif:"SERIF",Sans:"SANS SERIF",Mono:"MONOSPACED",Hand:"HANDWRITTEN"};
+const ACC_FONT="codeABC Accidentals";   /* ♭ ♮ ♯ from Noto Music: most text fonts don't have them */
+const STCODE={normal:"n",bold:"b",italic:"i",bolditalic:"x"};
+/* [id, label, abcjs font directives, what it is on the page] */
+const ENG_TEXTS=[
+  ["title","Title",["titlefont"],".abcjs-title"],
+  ["subtitle","Subtitle",["subtitlefont"],".abcjs-subtitle"],
+  ["composer","Composer & author",["composerfont"],".abcjs-composer, .abcjs-author"],
+  ["info","Rhythm",["infofont"],".abcjs-rhythm"],
+  ["tempo","Tempo",["tempofont"],".abcjs-tempo"],
+  ["parts","Part labels",["partsfont"],".abcjs-part, .abcjs-part-order"],
+  ["voice","Instrument names",["voicefont"],".abcjs-voice-name"],
+  ["annotation","Text in the music",["annotationfont"],".abcjs-annotation"],
+  ["chord","Chord symbols",["gchordfont"],".abcjs-chord"],
+  ["lyric","Lyrics",["vocalfont"],".abcjs-lyric"],
+  ["words","Words & notes",["wordsfont","textfont","historyfont"],".abcjs-extra-text"],
+  ["bar","Bar numbers",["measurefont"],".abcjs-bar-number"],
+  ["ending","Repeat endings",["repeatfont"],".abcjs-ending"],
+  ["triplet","Tuplet numbers",["tripletfont"],".abcjs-triplet"],
+  ["footer","Footer & page numbers",[],null]];
+const ENG_CAT=new Map(ENG_TEXTS.map(c=>[c[0],c]));
+const ENG_KINDS={slur:"Slur or tie",art:"Articulation",dyn:"Dynamic or hairpin"};
+const ENG_BARS=[["off","Off"],["system","Start of each system"],["1","Every bar"],["2","Every 2 bars"],["4","Every 4 bars"],["5","Every 5 bars"],["8","Every 8 bars"],["10","Every 10 bars"]];
+const FOOT_BASE={face:"Helvetica",size:8,weight:"normal",style:"normal"};
+
+/* ---------- saved settings, one record per tune ---------- */
+const ENG_KEY="codeabc.engrave.v1";
+let ENG={};
+try{ENG=JSON.parse(localStorage.getItem(ENG_KEY)||"{}")||{};}catch(_){ENG={};}
+function engSave(){try{localStorage.setItem(ENG_KEY,JSON.stringify(ENG));}catch(_){toast("Couldn’t save the page layout on this device",{kind:"danger",icon:IC.warn});}}
+function engPathOf(n){try{return notePath(n);}catch(_){return n.file||"";}}
+/* found by the tune's id, or by its file if this device fetched the tunes afresh */
+function engRec(n,make){
+  let r=ENG[n.id];
+  if(!r){const p=engPathOf(n),k=p&&Object.keys(ENG).find(k=>ENG[k]&&ENG[k].path===p&&!byId(k));if(k){r=ENG[n.id]=ENG[k];delete ENG[k];}}
+  if(!r&&make)r=ENG[n.id]={};
+  if(r)r.path=engPathOf(n);
+  return r||null;
+}
+function engOpts(n){
+  const r=engRec(n,false)||{};
+  return{fonts:r.fonts||{},text:r.text||100,staff:r.staff??null,inner:r.inner??null,gap:r.gap??null,gaps:r.gaps||{},breaks:r.breaks||{},
+    sgaps:r.sgaps||{},slurs:r.slurs||{},moves:r.moves||{},bars:r.bars||"off",barBox:!!r.barBox,footer:r.footer??null};
+}
+function engTouch(n){const r=engRec(n,true);["fonts","gaps","breaks","sgaps","slurs","moves"].forEach(k=>{if(!r[k]||typeof r[k]!=="object")r[k]={};});return r;}
+function engHasEdits(n){const r=engRec(n,false);return!!r&&Object.keys(r).some(k=>k!=="path"&&(typeof r[k]!=="object"||Object.keys(r[k]||{}).length));}
+
+/* ---------- fonts ---------- */
+const engFontBufs=new Map(),engFaces=new Map();
+function engFontUrl(fam,st){
+  if(fam===ACC_FONT)return"vendor/fonts/accidentals.ttf";
+  const f=ENG_FAMS.get(fam);if(!f)return null;
+  const order={normal:["normal"],bold:["bold","normal"],italic:["italic","normal"],bolditalic:["bolditalic","bold","italic","normal"]}[st]||["normal"];
+  const got=order.find(s=>f.st.includes(STCODE[s]))||"normal";
+  return`vendor/fonts/${f.id}-${got}.ttf`;
+}
+function engFetch(url){
+  if(!engFontBufs.has(url))engFontBufs.set(url,fetch(url).then(r=>{if(!r.ok)throw new Error(url+" "+r.status);return r.arrayBuffer();}).catch(e=>{engFontBufs.delete(url);throw e;}));
+  return engFontBufs.get(url);
+}
+/* into the page's fonts, so abcjs measures the text with the real letters */
+function engLoadFace(fam,st){
+  const k=fam+"|"+st;
+  if(!engFaces.has(k))engFaces.set(k,(async()=>{
+    const url=engFontUrl(fam,st);if(!url)return;
+    const buf=await engFetch(url);
+    const ff=new FontFace(fam,buf,{weight:/bold/.test(st)?"700":"400",style:/italic/.test(st)?"italic":"normal"});
+    await ff.load();document.fonts.add(ff);
+  })().catch(e=>{engFaces.delete(k);throw e;}));
+  return engFaces.get(k);
+}
+const engSt=(b,i)=>b&&i?"bolditalic":b?"bold":i?"italic":"normal";
+const engCss=fam=>fam?`'${fam}', ${(ENG_FAMS.get(fam)||{}).group==="Sans"?"sans-serif":(ENG_FAMS.get(fam)||{}).group==="Mono"?"monospace":"serif"}`:"inherit";
+function engB64(buf){const u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+
+/* ---------- the ABC that is engraved: the tune's own, plus the chosen fonts and bar numbers ---------- */
+const isBold=f=>f&&(f.weight==="bold"||+f.weight>=600);
+const isItal=f=>f&&f.style==="italic";
+const plainFace=face=>String(face||"").replace(/["']/g,"").split(",")[0].trim();
+function engFontOf(E,cat,base){
+  const f=E.fonts[cat]||{},b=base||{};
+  return{fam:f.f||null,face:f.f||plainFace(b.face)||"Times New Roman",size:+(f.s||b.size||12),bold:f.b!=null?!!f.b:isBold(b),ital:f.i!=null?!!f.i:isItal(b)};
+}
+function engAbc(text,E){
+  let tunes=[];try{tunes=ABCJS.parseOnly(text)||[];}catch(_){}
+  const faces=new Set(),base={};
+  const head=tunes.map(tu=>{
+    const fm=(tu&&tu.formatting)||{},lines=[];
+    for(const[cat,,dirs]of ENG_TEXTS){
+      if(!dirs.length)continue;
+      if(!base[cat])base[cat]=fm[dirs[0]]||null;
+      const f=E.fonts[cat];
+      if(!f&&E.text===100)continue;
+      for(const d of dirs){
+        const F=engFontOf(E,cat,fm[d]);
+        if(!fm[d]&&!F.fam)continue;
+        if(F.fam)faces.add(F.fam+"|"+engSt(F.bold,F.ital));
+        lines.push(`%%${d} "${F.face}" ${+(F.size*E.text/100).toFixed(2)}${F.bold?" bold":""}${F.ital?" italic":""}`);
+      }
+    }
+    if(E.bars!=="off")lines.push("%%barnumbers "+(E.bars==="system"?0:+E.bars||1));
+    if(E.inner!=null)lines.push("%%sysstaffsep "+E.inner);
+    return lines;
+  });
+  /* each tune's own lines go at the end of its header, just before K:, so they win over the header */
+  const src=text.split("\n"),out=[];let t=-1,inHead=false;
+  for(const ln of src){
+    if(/^X:/.test(ln)){t++;inHead=true;out.push(ln);continue;}
+    if(inHead&&/^K:/.test(ln)){if(head[t])out.push(...head[t]);inHead=false;}
+    out.push(ln);
+  }
+  return{text:out.join("\n"),faces,base,tunes};
+}
+
+/* ---------- marks on the page, each with a name that stays the same from one layout to the next ---------- */
+function engOuter(list){const a=[...list];return a.filter(el=>!a.some(o=>o!==el&&o.contains(el)));}
+function engArts(svg){
+  const out=[];
+  svg.querySelectorAll("g.abcjs-note").forEach(g=>{
+    const heads=[...g.querySelectorAll(":scope > .abcjs-notehead")].map(pathBox).filter(Boolean);
+    if(!heads.length)return;
+    const H={x0:Math.min(...heads.map(b=>b.x0)),x1:Math.max(...heads.map(b=>b.x1)),y0:Math.min(...heads.map(b=>b.y0)),y1:Math.max(...heads.map(b=>b.y1))};
+    const hcx=(H.x0+H.x1)/2,hw=Math.max(H.x1-H.x0,6);
+    const st=g.querySelector(":scope > .abcjs-stem");let sx=null,sy=null;
+    if(st){const sn=nums(st.getAttribute("d"));if(sn.length>=4){sx=sn[0];sy=[Math.min(sn[1],sn[3]),Math.max(sn[1],sn[3])];}}
+    g.querySelectorAll(":scope > path:not([class])").forEach(el=>{
+      const b=pathBox(el);if(!b)return;
+      if(Math.abs((b.x0+b.x1)/2-hcx)>hw*.9)return;                 /* accidentals and dots sit beside the head */
+      if(b.y1>H.y0-.5&&b.y0<H.y1+.5)return;
+      if(sx!=null&&b.y1-b.y0>6&&b.x0<=sx+.6&&b.x1>=sx-.6&&b.y0>=sy[0]-2&&b.y1<=sy[1]+2)return;   /* a flag */
+      out.push(el);
+    });
+  });
+  return out;
+}
+function engTag(root){
+  [...root.children].forEach((div,t)=>[...div.querySelectorAll("svg")].forEach((svg,s)=>{
+    svg.dataset.et=t;svg.dataset.es=s;
+    svg.querySelectorAll("path.abcjs-slur").forEach((p,k)=>{p.dataset.ek="slur:"+k;});
+    engArts(svg).forEach((p,k)=>{p.dataset.ek="art:"+k;});
+    engOuter(svg.querySelectorAll(".abcjs-decoration")).forEach((p,k)=>{if(!p.dataset.ek)p.dataset.ek="dyn:"+k;});
+    ENG_TEXTS.forEach(([id,,,sel])=>{if(sel)engOuter(svg.querySelectorAll(sel)).forEach((el,k)=>{if(!el.dataset.ek)el.dataset.ek=id+":"+k;});});
+    svg.querySelectorAll("[data-ek]").forEach(el=>{el.dataset.t0=el.getAttribute("transform")||"";});
+  }));
+}
+/* ♭ ♮ ♯ in any text are set in the accidentals font, so they print whatever font is chosen */
+function engAccidentals(root){
+  root.querySelectorAll("text").forEach(t=>{
+    if(!/[♭♮♯]/.test(t.textContent))return;
+    const walk=node=>[...node.childNodes].forEach(c=>{
+      if(c.nodeType===1){walk(c);return;}
+      if(c.nodeType!==3||!/[♭♮♯]/.test(c.data))return;
+      const frag=document.createDocumentFragment();
+      c.data.split(/([♭♮♯]+)/).forEach(p=>{
+        if(!p)return;
+        if(/^[♭♮♯]+$/.test(p)){const ts=document.createElementNS(SVGNS,"tspan");ts.setAttribute("font-family",ACC_FONT);ts.textContent=p;frag.appendChild(ts);}
+        else frag.appendChild(document.createTextNode(p));
+      });
+      c.replaceWith(frag);
+    });
+    walk(t);
+  });
+}
+
+/* ---------- slurs: their two ends and two control points ---------- */
+function engSlurPts(d){
+  if(/[a-y]/.test(String(d).replace(/e-?\d/g,"")))return null;
+  const n=nums(d);if(n.length<14)return null;
+  const o1=[n[2],n[3]],o2=[n[4],n[5]],i2=[n[8],n[9]],i1=[n[10],n[11]];
+  return{P0:[n[0],n[1]],C1:[(o1[0]+i1[0])/2,(o1[1]+i1[1])/2],C2:[(o2[0]+i2[0])/2,(o2[1]+i2[1])/2],P3:[n[6],n[7]],k1:(o1[1]-i1[1])/2,k2:(o2[1]-i2[1])/2};
+}
+function engSlurD(d,o){
+  const p=engSlurPts(d);if(!p)return null;
+  const add=(q,v)=>[q[0]+(v?+v[0]||0:0),q[1]+(v?+v[1]||0:0)];
+  const A=add(p.P0,o.a),B=add(p.C1,o.b),C=add(p.C2,o.c),D=add(p.P3,o.d);
+  const f=q=>q[0].toFixed(2)+" "+q[1].toFixed(2);
+  return`M ${f(A)} C ${f([B[0],B[1]+p.k1])} ${f([C[0],C[1]+p.k2])} ${f(D)} C ${f([C[0],C[1]-p.k2])} ${f([B[0],B[1]-p.k1])} ${f(A)} z`;
+}
+
+/* ---------- staves inside a system ---------- */
+function engStaves(svg){
+  const st=[];svg.querySelectorAll("g.abcjs-staff").forEach(g=>{const u=staffLinesOf(g);if(u.length===5)st.push({g,top:u[0],bot:u[4]});});
+  return st.sort((a,b)=>a.top-b.top);
+}
+/* which staff each voice is written on (by where its noteheads sit) */
+function engVoiceStaff(svg,st){
+  const votes={};
+  svg.querySelectorAll("g.abcjs-note").forEach(g=>{
+    const v=cls1(g.getAttribute("class"),/abcjs-v(\d+)/),h=g.querySelector(".abcjs-notehead"),b=h&&pathBox(h);
+    if(v==null||!b)return;
+    const cy=(b.y0+b.y1)/2;let bi=0,bd=Infinity;
+    st.forEach((s,i)=>{const d=cy<s.top?s.top-cy:cy>s.bot?cy-s.bot:0;if(d<bd){bd=d;bi=i;}});
+    const c=votes[v]||(votes[v]={});c[bi]=(c[bi]||0)+1;
+  });
+  const map={};for(const v in votes)map[v]=+Object.keys(votes[v]).sort((a,b)=>votes[v][b]-votes[v][a])[0];
+  return map;
+}
+/* everything on the staves below staff k moves down by dy: marks go with their own voice's staff,
+   the rest by where it lies; lines that span the gap (brackets, braces) are stretched */
+function engShiftBelow(svg,mid,dy,k,vmap){
+  const wrap=svg.querySelector("g.abcjs-staff-wrapper");
+  const kids=[...svg.children].filter(c=>c!==wrap).concat(wrap?[...wrap.children]:[]);
+  for(const c of kids){
+    if(!c.getBBox||c.tagName==="defs")continue;
+    const v=vmap&&cls1(c.getAttribute("class"),/abcjs-v(\d+)/);
+    if(v!=null&&vmap[v]!=null){if(vmap[v]>k)c.setAttribute("transform",((c.getAttribute("transform")||"")+` translate(0 ${dy})`).trim());continue;}
+    let b;try{b=c.getBBox();}catch(_){continue;}
+    if(!b||(!b.width&&!b.height))continue;
+    if(b.y>=mid-.5)c.setAttribute("transform",((c.getAttribute("transform")||"")+` translate(0 ${dy})`).trim());
+    else if(b.y+b.height>mid+.5)moveBelow(c,mid,dy);
+  }
+}
+/* the box is measured from the text's own length and size (a text's bounding box can come back far too big) */
+function engBox(t){
+  let w=0;try{w=t.getComputedTextLength();}catch(_){}
+  const fs=parseFloat(t.getAttribute("font-size"))||12,x=parseFloat(t.getAttribute("x")),y=parseFloat(t.getAttribute("y"));
+  if(!w||!Number.isFinite(x)||!Number.isFinite(y))return;
+  const an=t.getAttribute("text-anchor")||"start",x0=an==="middle"?x-w/2:an==="end"?x-w:x;
+  const b={x:x0,y:y-fs*.74,width:w,height:fs*.86};
+  const r=document.createElementNS(SVGNS,"rect");
+  r.setAttribute("x",(b.x-2.2).toFixed(2));r.setAttribute("y",(b.y-1.2).toFixed(2));
+  r.setAttribute("width",(b.width+4.4).toFixed(2));r.setAttribute("height",(b.height+2.4).toFixed(2));
+  r.setAttribute("fill","none");r.setAttribute("stroke","#000");r.setAttribute("stroke-width","0.9");
+  const tr=t.getAttribute("transform");if(tr)r.setAttribute("transform",tr);
+  t.parentNode.insertBefore(r,t);
+}
+/* this tune's own changes, on a fresh copy of its engraving */
+function engApply(root,E){
+  [...root.children].forEach((div,t)=>[...div.querySelectorAll("svg")].forEach((svg,s)=>{
+    const pre=t+":"+s+":";
+    svg.querySelectorAll("path.abcjs-slur[data-ek]").forEach(p=>{const o=E.slurs[pre+p.dataset.ek.slice(5)];if(o){const d=engSlurD(p.getAttribute("d"),o);if(d)p.setAttribute("d",d);}});
+    svg.querySelectorAll("[data-ek]").forEach(el=>{const m=E.moves[pre+el.dataset.ek];if(m&&(m[0]||m[1]))el.setAttribute("transform",(`translate(${+m[0]} ${+m[1]}) `+(el.dataset.t0||"")).trim());});
+    const st=engStaves(svg);
+    if(st.length>1&&Object.keys(E.sgaps).some(x=>x.startsWith(pre))){
+      const vmap=engVoiceStaff(svg,st);
+      for(let k=st.length-2;k>=0;k--){const dy=+E.sgaps[pre+k]||0;if(dy)engShiftBelow(svg,(st[k].bot+st[k+1].top)/2,dy,k,vmap);}
+    }
+    if(E.barBox)svg.querySelectorAll("[data-ek^='bar:']").forEach(engBox);
+  }));
+}
+
+/* ---------- engraving a tune (kept, so moving a mark doesn't engrave it all again) ---------- */
+const engBaseCache=new Map();
+const engPx2pt=E=>.66*clamp(+(E.staff??prefs.pdfScale)||100,60,140)/100;   /* abcjs px → pt: about a 7 mm staff at 100% */
+async function engBase(n,E,cw,paper){
+  const px2pt=engPx2pt(E),src=n.content,tab=tabOn();
+  const key=JSON.stringify([src,E.fonts,E.text,E.inner,E.bars,px2pt,cw,tab,tab?prefs.instrument:0,neuroTheme(),paper]);
+  if(engBaseCache.has(key)){const v=engBaseCache.get(key);engBaseCache.delete(key);engBaseCache.set(key,v);return v;}
+  const prep=prepAbc(src),A=engAbc(prep.text,E);
+  await Promise.all([...A.faces].map(k=>{const[f,s]=k.split("|");return engLoadFace(f,s).catch(()=>{});}).concat(engLoadFace(ACC_FONT,"normal").catch(()=>{})));
+  const box=document.createElement("div");box.className="eng-hold";
+  box.style.cssText=`position:fixed;left:-20000px;top:0;width:${Math.ceil(cw/px2pt)+40}px;visibility:hidden;color:#000;background:#fff;`;
+  document.body.appendChild(box);
+  try{
+    const count=tuneCountOf(src);
+    box.innerHTML=Array.from({length:count},()=>"<div></div>").join("");
+    const popt={oneSvgPerLine:true,staffwidth:Math.round(cw/px2pt)-2,paddingleft:1,paddingright:1,paddingtop:2,paddingbottom:2,foregroundColor:"#000000",add_classes:true,jazzchords:true};
+    let vis;
+    if(tab){const it=curInst(),gs=guitarSetup(src,it);vis=[...box.children].map((div,i)=>ABCJS.renderAbc(div,A.text,{...popt,startingTune:i,tablature:tabParams(gs,i,it)})[0]);fixTabs(box,paper);}
+    else vis=ABCJS.renderAbc([...box.children],A.text,popt);
+    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixTexts(box);
+    if(neuroTheme())colourNoteheads(vis,NC_LIGHT);   /* the PDF is black ink on paper: the light colours */
+    engTag(box);engAccidentals(box);
+    const res={frag:[...box.children].map(d=>d.cloneNode(true)),px2pt,base:A.base,tunes:A.tunes};
+    engBaseCache.set(key,res);
+    while(engBaseCache.size>8)engBaseCache.delete(engBaseCache.keys().next().value);
+    return res;
+  }finally{box.remove();}
+}
+function engPage(){
+  const P=prefs,pg=PDF_PAGES[P.pdfSize]||PDF_PAGES.letter;
+  let W=pg[0],H=pg[1];if(P.pdfOrient==="landscape")[W,H]=[H,W];
+  const M=PDF_MARGINS[P.pdfMargin]||54,footH=(P.pdfFooter||P.pdfNums)?22:0;
+  return{W,H,M,footH,bottom:H-M-footH,cw:W-M*2,paper:PDF_PAPERS[P.pdfPaper]||"#ffffff"};
+}
+/* every system of every tune, placed on pages (in pt) */
+async function engLayout(list,holder){
+  const P=prefs,G=engPage(),{M,bottom,cw}=G;
+  holder.innerHTML="";
+  const pages=[];let page,y=M,first=true;
+  const newPage=()=>{page={items:[]};pages.push(page);y=M;};
+  newPage();
+  const bases=[];
+  for(const n of list){
+    const E=engOpts(n),B=await engBase(n,E,cw,G.paper);bases.push(B);
+    const gap=clamp(+(E.gap??P.pdfGap),0,60),px2pt=B.px2pt;
+    const box=document.createElement("div");box.className="eng-box";
+    box.style.width=Math.ceil(cw/px2pt)+40+"px";
+    B.frag.forEach(d=>box.appendChild(d.cloneNode(true)));
+    holder.appendChild(box);
+    engApply(box,E);
+    layoutSystems(box,false);
+    [...box.children].forEach((div,t)=>{
+      const svgs=[...div.querySelectorAll("svg")];
+      if(!svgs.length)return;
+      if(!first&&(P.pdfNewPage||y>M+1&&y+gap*2>bottom))newPage();
+      else if(!first&&y>M)y+=gap*2.5;
+      first=false;
+      const dims=svgs.map(svg=>[parseFloat(svg.getAttribute("width"))||svg.getBoundingClientRect().width,parseFloat(svg.getAttribute("height"))||svg.getBoundingClientRect().height]);
+      const headOnly=svgs.map(svg=>!svg.querySelector("g.abcjs-staff"));
+      svgs.forEach((svg,s)=>{
+        const[sw,sh]=dims[s];
+        if(!sw||!sh)return;
+        const k=t+":"+s,w=sw*px2pt,h=sh*px2pt,extra=+E.gaps[k]||0;
+        const nk=t+":"+(s+1),withNext=headOnly[s]&&s+1<svgs.length;
+        if((E.breaks[k]||withNext&&E.breaks[nk])&&y>M+1&&!(s&&headOnly[s-1]))newPage();
+        y=Math.max(M,y+extra);
+        /* a title block is never left alone at the foot of a page */
+        const need=h+(withNext?gap+dims[s+1][1]*px2pt+(+E.gaps[nk]||0):0);
+        if(y+need>bottom&&y>M+1){newPage();y=Math.max(M,y+Math.max(0,extra));}
+        const vb=(svg.getAttribute("viewBox")||"0 0 0 0").split(/\s+/).map(Number);
+        page.items.push({svg,x:M+(cw-w)/2,y,w,h,n,t,s,key:k,px2pt,vy:vb[1]||0,E});
+        y+=h+gap;
+      });
+    });
+  }
+  return{...G,pages,list,bases};
+}
+function engFooterText(L,i){
+  const E=engOpts(L.list[0]),one=L.list.length===1;
+  if(one&&E.footer!=null)return E.footer;
+  return one?"codeABC · "+titleOf(L.list[0]):`codeABC · ${L.list.length} tunes`;
+}
+/* every font a PDF needs, embedded */
+async function engPdfFonts(doc,root,extra){
+  const need=new Map();
+  const up=(el,a)=>{for(let e=el;e&&e.getAttribute;e=e.parentNode){const v=e.getAttribute(a);if(v)return v;}return"";};
+  const add=(fam,st)=>{if(!ENG_FAMS.has(fam)&&fam!==ACC_FONT)return;if(!need.has(fam))need.set(fam,new Set());need.get(fam).add(st);};
+  root.querySelectorAll("text, tspan").forEach(t=>{
+    if(!t.textContent.trim())return;
+    const fam=plainFace(up(t,"font-family")),w=up(t,"font-weight"),s=up(t,"font-style");
+    add(fam,engSt(w==="bold"||+w>=600,s==="italic"));
+  });
+  (extra||[]).forEach(([f,s])=>add(f,s));
+  for(const[fam,sts]of need)for(const st of sts){
+    const url=engFontUrl(fam,st),buf=await engFetch(url),name=fam.replace(/\W+/g,"")+"-"+st+".ttf";
+    doc.addFileToVFS(name,engB64(buf));doc.addFont(name,fam,st);
+  }
+}
+
+/* ============================== PDF export ============================== */
 let pdfBusy=false;
 async function exportPDF(ids){
   if(pdfBusy)return;
@@ -5364,60 +5859,33 @@ async function exportPDF(ids){
   if(!hasABC()){toast("The score engine didn’t load",{kind:"danger",icon:IC.warn});return;}
   pdfBusy=true;
   toast("Engraving PDF…",{icon:IC.pdf,dur:2500});
-  const holder=document.createElement("div");
+  const holder=document.createElement("div");holder.className="eng-hold";
+  holder.style.cssText="position:fixed;left:-20000px;top:0;visibility:hidden;color:#000;background:#fff;";
+  document.body.appendChild(holder);
   try{
     await loadScript("vendor/jspdf.umd.min.js");
     await loadScript("vendor/svg2pdf.umd.min.js");
-    const P=prefs,pg=PDF_PAGES[P.pdfSize]||PDF_PAGES.letter,W=pg[0],H=pg[1],M=PDF_MARGINS[P.pdfMargin]||54;
-    const paper=PDF_PAPERS[P.pdfPaper]||"#ffffff";
-    const doc=new window.jspdf.jsPDF({unit:"pt",format:[W,H],orientation:H>=W?"portrait":"landscape",compress:true});
+    const L=await engLayout(list,holder),{W,H,M,footH,paper}=L,P=prefs;
+    const orient=H>=W?"portrait":"landscape";
+    const doc=new window.jspdf.jsPDF({unit:"pt",format:[W,H],orientation:orient,compress:true});
     doc.setProperties({title:list.length===1?titleOf(list[0]):`${list.length} tunes`,creator:"codeABC"});
+    const FE=engOpts(list[0]),FF=engFontOf(FE,"footer",FOOT_BASE),fst=engSt(FF.bold,FF.ital);
+    await engPdfFonts(doc,holder,FF.fam?[[FF.fam,fst]]:[]);
     const paint=()=>{if(paper!=="#ffffff"){doc.setFillColor(paper);doc.rect(0,0,W,H,"F");}};
-    paint();
-    const footH=(P.pdfFooter||P.pdfNums)?22:0;
-    const bottom=H-M-footH,cw=W-M*2;
-    const px2pt=.66*clamp(+P.pdfScale||100,60,140)/100;    /* abcjs px → pt: about a 7 mm staff at 100% */
-    const gap=clamp(+P.pdfGap,0,40);
-    holder.style.cssText=`position:fixed;left:-20000px;top:0;width:${Math.ceil(cw/px2pt)+40}px;visibility:hidden;color:#000;background:#fff;`;
-    document.body.appendChild(holder);
-    let y=M,first=true;
-    const newPage=()=>{doc.addPage([W,H],H>=W?"portrait":"landscape");paint();y=M;};
-    for(const n of list){
-      const src=n.content,count=tuneCountOf(src);
-      holder.innerHTML=Array.from({length:count},()=>"<div></div>").join("");
-      const popt={oneSvgPerLine:true,staffwidth:Math.round(cw/px2pt)-2,paddingleft:1,paddingright:1,paddingtop:2,paddingbottom:2,foregroundColor:"#000000",add_classes:true,jazzchords:true};
-      let vis;
-      if(tabOn()){const it=curInst(),gs=guitarSetup(src,it);vis=[...holder.children].map((div,i)=>ABCJS.renderAbc(div,prepAbc(src).text,{...popt,startingTune:i,tablature:tabParams(gs,i,it)})[0]);fixTabs(holder,paper);}
-      else vis=ABCJS.renderAbc([...holder.children],prepAbc(src).text,popt);
-      fixArticulations(holder);fixMarcatos(holder);fixSlurs(holder);fixTexts(holder);
-      if(neuroTheme())colourNoteheads(vis,NC_LIGHT);   /* the PDF is black ink on white: the light colours */
-      layoutSystems(holder,false);
-      for(const tdiv of holder.children){
-        const svgs=[...tdiv.querySelectorAll("svg")];
-        if(!svgs.length)continue;
-        if(!first&&(P.pdfNewPage||y>M+1&&y+gap*2>bottom))newPage();
-        else if(!first&&y>M)y+=gap*2.5;
-        first=false;
-        for(const svg of svgs){
-          const sw=parseFloat(svg.getAttribute("width"))||svg.getBoundingClientRect().width;
-          const sh=parseFloat(svg.getAttribute("height"))||svg.getBoundingClientRect().height;
-          if(!sw||!sh)continue;
-          const w=sw*px2pt,h=sh*px2pt;
-          if(y+h>bottom&&y>M+1)newPage();
-          await doc.svg(svg,{x:M+(cw-w)/2,y,width:w,height:h});
-          y+=h+gap;
-        }
-      }
+    for(let i=0;i<L.pages.length;i++){
+      if(i)doc.addPage([W,H],orient);
+      paint();
+      for(const it of L.pages[i].items)await doc.svg(it.svg,{x:it.x,y:it.y,width:it.w,height:it.h});
     }
-    const pages=doc.getNumberOfPages();
-    const left=list.length===1?"codeABC · "+titleOf(list[0]):`codeABC · ${list.length} tunes`;
+    const pages=doc.getNumberOfPages(),cw=W-M*2;
     for(let i=1;i<=pages;i++){
       doc.setPage(i);
       if(!footH)continue;
       const fy=H-M*.55;
       doc.setDrawColor(200,203,210);doc.setLineWidth(.5);doc.line(M,fy-11,W-M,fy-11);
-      doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(120,124,132);
-      if(P.pdfFooter){let t=left;while(doc.getTextWidth(t)>cw-60&&t.length>4)t=t.slice(0,-2);doc.text(t,M,fy);}
+      if(FF.fam)doc.setFont(FF.fam,fst);else doc.setFont("helvetica",fst);
+      doc.setFontSize(FF.size*FE.text/100);doc.setTextColor(120,124,132);
+      if(P.pdfFooter){let t=engFooterText(L,i);while(t&&doc.getTextWidth(t)>cw-60&&t.length>4)t=t.slice(0,-2);if(t)doc.text(t,M,fy);}
       if(P.pdfNums)doc.text(`${i} / ${pages}`,W-M,fy,{align:"right"});
     }
     const d=new Date().toISOString().slice(0,10);
@@ -5429,6 +5897,557 @@ async function exportPDF(ids){
     toast(navigator.onLine===false&&!window.jspdf?"The PDF engine isn’t cached yet — connect once and try again":"PDF export failed",{kind:"danger",icon:IC.warn});sfx("error");
   }finally{holder.remove();pdfBusy=false;}
 }
+
+/* ============================== the page editor ============================== */
+const EG={open:false,n:null,L:null,z:1,sel:null,holder:null,busy:false,again:false,drag:null,wheelZoom:true};
+const ZMIN=.3,ZMAX=6,Z100=96/72;   /* 100% = the page at its printed size on a 96 dpi screen */
+let engEl={};
+function engOpen(){
+  const n=activeNote();
+  if(!n){toast("Open a tune first",{icon:IC.warn});return;}
+  if(!hasABC()){toast("The score engine didn’t load",{kind:"danger",icon:IC.warn});return;}
+  if(!n.content.trim()){toast("Nothing to lay out yet — write some ABC first",{icon:IC.warn});return;}
+  closePop();if(PB.playing)pause();
+  EG.n=n;EG.open=true;EG.sel=null;EG.fitted=false;
+  EG.holder=document.createElement("div");EG.holder.className="eng-hold";
+  EG.holder.style.cssText="position:fixed;left:-20000px;top:0;visibility:hidden;color:#000;background:#fff;";
+  document.body.appendChild(EG.holder);
+  engEl.wrap.hidden=false;
+  engEl.sub.textContent=titleOf(n);
+  app.classList.add("engraving");
+  engPanelSync();engSelPanel();
+  engEl.pages.innerHTML=`<div class="eng-wait">Laying out the pages…</div>`;
+  requestAnimationFrame(()=>engRelayout());
+  sfx("open");
+}
+function engClose(){
+  if(!EG.open)return;
+  EG.open=false;EG.sel=null;EG.drag=null;
+  engEl.wrap.hidden=true;app.classList.remove("engraving");
+  engEl.pages.innerHTML="";
+  if(EG.holder){EG.holder.remove();EG.holder=null;}
+  closePop();sfx("tap");
+}
+async function engRelayout(){
+  if(!EG.open)return;
+  if(EG.busy){EG.again=true;return;}
+  EG.busy=true;
+  try{
+    do{
+      EG.again=false;
+      const L=await engLayout([EG.n],EG.holder);
+      if(!EG.open)break;
+      EG.L=L;engPaint();
+    }while(EG.again&&EG.open);
+  }catch(e){console.error(e);engEl.pages.innerHTML=`<div class="eng-wait">This tune couldn’t be laid out: ${esc(e.message||e)}</div>`;}
+  EG.busy=false;
+}
+let engCommitT=0;
+function engCommit(now){
+  engSave();
+  clearTimeout(engCommitT);
+  if(now)engRelayout();else engCommitT=setTimeout(engRelayout,90);
+  engPanelSync();
+}
+function engPaint(){
+  const L=EG.L,sc=engEl.scroll,st=sc.scrollTop,sl=sc.scrollLeft;
+  const keep=EG.pagesEls||[];
+  engEl.pages.innerHTML="";
+  EG.pagesEls=L.pages.map((pg,i)=>{
+    const d=document.createElement("div");d.className="eng-page";d.style.background=L.paper;d.dataset.p=i;
+    pg.items.forEach(it=>{it.svg.classList.add("eng-sys");d.appendChild(it.svg);});
+    if(L.footH){
+      const f=document.createElement("div");f.className="eng-foot";
+      const FE=engOpts(EG.n),FF=engFontOf(FE,"footer",FOOT_BASE);
+      f.innerHTML=`<span class="ef-l" data-cat="footer">${prefs.pdfFooter?esc(engFooterText(L,i+1)):""}</span><span class="ef-r" data-cat="footer">${prefs.pdfNums?`${i+1} / ${L.pages.length}`:""}</span>`;
+      f.style.fontFamily=FF.fam?engCss(FF.fam):"Helvetica, Arial, sans-serif";f.style.fontWeight=FF.bold?"700":"400";f.style.fontStyle=FF.ital?"italic":"normal";
+      f.dataset.size=FF.size*FE.text/100;
+      d.appendChild(f);
+    }
+    engEl.pages.appendChild(d);
+    return d;
+  });
+  const ov=document.createElement("div");ov.id="engOver";engEl.pages.appendChild(ov);engEl.over=ov;
+  if(!EG.fitted){EG.fitted=true;engFit(true);}else engZoomApply();
+  if(keep.length){sc.scrollTop=st;sc.scrollLeft=sl;}
+  engEl.count.textContent=`${L.pages.length} page${L.pages.length===1?"":"s"}`;
+  engPanelSync();
+  if(EG.sel&&EG.sel.type!=="el")engSelPanel();
+}
+function engZoomApply(){
+  const L=EG.L;if(!L)return;
+  const z=EG.z;
+  EG.pagesEls.forEach((d,i)=>{
+    d.style.width=L.W*z+"px";d.style.height=L.H*z+"px";
+    L.pages[i].items.forEach(it=>{const s=it.svg.style;s.left=it.x*z+"px";s.top=it.y*z+"px";s.width=it.w*z+"px";s.height=it.h*z+"px";s.transform="";});
+    const f=d.querySelector(".eng-foot");
+    if(f){const fy=L.H-L.M*.55,fs=+f.dataset.size||8;f.style.left=L.M*z+"px";f.style.right=L.M*z+"px";f.style.top=(fy-11)*z+"px";f.style.height=11*z+"px";f.style.fontSize=fs*z+"px";f.style.borderTopWidth=Math.max(.5,.5*z)+"px";}
+  });
+  engEl.zv.textContent=Math.round(z/Z100*100)+"%";
+  engHandles();engSelPaint();
+}
+function engFit(width){
+  const L=EG.L;if(!L)return;
+  const sc=engEl.scroll,pw=sc.clientWidth-48,ph=sc.clientHeight-48;
+  EG.z=clamp(width?Math.min(pw/L.W,Z100*1.6):Math.min(pw/L.W,ph/L.H),ZMIN,ZMAX);
+  engZoomApply();
+}
+function engZoomAt(z,cx,cy){
+  z=clamp(z,ZMIN,ZMAX);if(!EG.L||Math.abs(z-EG.z)<1e-4)return;
+  const sc=engEl.scroll,r=sc.getBoundingClientRect();
+  if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2;}
+  const px=cx-r.left+sc.scrollLeft,py=cy-r.top+sc.scrollTop,k=z/EG.z;
+  EG.z=z;engZoomApply();
+  sc.scrollLeft=px*k-(cx-r.left);sc.scrollTop=py*k-(cy-r.top);
+}
+
+/* ---------- finding things on the page ---------- */
+const engItemOf=svg=>{if(!EG.L)return null;for(const pg of EG.L.pages)for(const it of pg.items)if(it.svg===svg)return it;return null;};
+function engFind(sel){
+  if(!sel||sel.type!=="el"||!EG.pagesEls)return null;
+  const svg=engEl.pages.querySelector(`svg[data-et="${sel.t}"][data-es="${sel.s}"]`);
+  return svg&&svg.querySelector(`[data-ek="${sel.ek}"]`);
+}
+function engSlurDist(el,x,y){
+  let best=Infinity;
+  try{const L=el.getTotalLength(),m=el.getScreenCTM(),pt=el.ownerSVGElement.createSVGPoint();
+    for(let i=0;i<=30;i++){const q=el.getPointAtLength(L*i/30);pt.x=q.x;pt.y=q.y;const s=pt.matrixTransform(m);best=Math.min(best,Math.hypot(s.x-x,s.y-y));}}catch(_){}
+  return best;
+}
+function engPick(x,y,target){
+  const direct=target&&target.closest&&target.closest("[data-ek]");
+  if(direct&&engEl.pages.contains(direct))return direct;
+  let best=null,bd=11;
+  engEl.pages.querySelectorAll("[data-ek]").forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(x<r.left-bd||x>r.right+bd||y<r.top-bd||y>r.bottom+bd)return;
+    const d=el.dataset.ek.startsWith("slur:")?engSlurDist(el,x,y):Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
+    if(d<bd){bd=d;best=el;}
+  });
+  return best;
+}
+function engSelOf(el){
+  const svg=el.ownerSVGElement||el.closest("svg"),[kind,k]=el.dataset.ek.split(":");
+  return{type:"el",t:+svg.dataset.et,s:+svg.dataset.es,ek:el.dataset.ek,kind,k:+k,key:svg.dataset.et+":"+svg.dataset.es+":"+el.dataset.ek};
+}
+function engSelect(sel){
+  EG.sel=sel;engSelPanel();engSelPaint();
+  if(sel&&engEl.wrap.classList.contains("narrow")&&!engEl.wrap.classList.contains("panel"))engPanelShow(true);
+}
+
+/* ---------- selection box, slur handles, spacing handles ---------- */
+function engRel(r){const p=engEl.pages.getBoundingClientRect();return{x:r.left-p.left,y:r.top-p.top,w:r.width,h:r.height};}
+function engSelPaint(){
+  const ov=engEl.over;if(!ov)return;
+  ov.querySelectorAll(".eng-selbox,.eng-sh,.eng-shl,.eng-cathl").forEach(e=>e.remove());
+  const sel=EG.sel;if(!sel)return;
+  if(sel.type==="cat"){
+    const c=ENG_CAT.get(sel.cat);
+    const els=sel.cat==="footer"?[...engEl.pages.querySelectorAll(".eng-foot span")].filter(e=>e.textContent):c&&c[3]?[...engEl.pages.querySelectorAll(`[data-ek^="${sel.cat}:"]`)]:[];
+    els.forEach(el=>{const r=engRel(el.getBoundingClientRect());const b=document.createElement("div");b.className="eng-cathl";Object.assign(b.style,{left:r.x-3+"px",top:r.y-3+"px",width:r.w+6+"px",height:r.h+6+"px"});ov.appendChild(b);});
+    return;
+  }
+  if(sel.type!=="el")return;
+  const el=engFind(sel);if(!el)return;
+  const r=engRel(el.getBoundingClientRect());
+  const b=document.createElement("div");b.className="eng-selbox";Object.assign(b.style,{left:r.x-4+"px",top:r.y-4+"px",width:r.w+8+"px",height:r.h+8+"px"});ov.appendChild(b);
+  if(sel.kind==="slur")engSlurHandles(el);
+}
+function engSvgToRel(el,x,y){
+  const m=el.getScreenCTM(),pt=el.ownerSVGElement.createSVGPoint();pt.x=x;pt.y=y;const s=pt.matrixTransform(m);
+  const p=engEl.pages.getBoundingClientRect();return[s.x-p.left,s.y-p.top];
+}
+function engSlurHandles(el){
+  const p=engSlurPts(el.getAttribute("d"));if(!p)return;
+  const ov=engEl.over,pts={a:p.P0,b:p.C1,c:p.C2,d:p.P3},rel={};
+  for(const k in pts)rel[k]=engSvgToRel(el,pts[k][0],pts[k][1]);
+  const line=document.createElementNS(SVGNS,"svg");line.setAttribute("class","eng-shl");
+  line.innerHTML=`<path d="M${rel.a} L${rel.b} M${rel.c} L${rel.d}"/>`;
+  ov.appendChild(line);
+  for(const k in rel){
+    const h=document.createElement("div");h.className="eng-sh"+(k==="b"||k==="c"?" ctl":"");h.dataset.h=k;
+    h.title=k==="a"?"Start — drag to move":k==="d"?"End — drag to move":"Curve — drag to bend";
+    h.style.left=rel[k][0]+"px";h.style.top=rel[k][1]+"px";
+    h.addEventListener("pointerdown",e=>engSlurDrag(e,el,k));
+    ov.appendChild(h);
+  }
+}
+function engSlurDrag(e,el,k){
+  e.preventDefault();e.stopPropagation();
+  const sel=EG.sel,E0=engTouch(EG.n),cur=E0.slurs[sel.t+":"+sel.s+":"+sel.k]||{};
+  const d0=el.getAttribute("d"),sc=1/(el.getScreenCTM().a||1),x0=e.clientX,y0=e.clientY,start=cur[k]?[+cur[k][0],+cur[k][1]]:[0,0];
+  const h=window;
+  let dx=0,dy=0;
+  const mv=ev=>{dx=(ev.clientX-x0)*sc;dy=(ev.clientY-y0)*sc;const d=engSlurD(d0,{[k]:[dx,dy]});if(d)el.setAttribute("d",d);engSelPaintSoft(el);};
+  const upF=()=>{h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",upF);h.removeEventListener("pointercancel",upF);
+    if(Math.abs(dx)+Math.abs(dy)<.05)return;
+    const E=engTouch(EG.n),key=sel.t+":"+sel.s+":"+sel.k,o=E.slurs[key]||(E.slurs[key]={});
+    o[k]=[+(start[0]+dx).toFixed(2),+(start[1]+dy).toFixed(2)];
+    engCommit(true);};
+  h.addEventListener("pointermove",mv);h.addEventListener("pointerup",upF);h.addEventListener("pointercancel",upF);
+}
+let engSoftT=0;
+function engSelPaintSoft(){cancelAnimationFrame(engSoftT);engSoftT=requestAnimationFrame(()=>{const keep=EG.drag;engSelPaint();EG.drag=keep;});}
+/* spacing handles: between systems (space above each), and between staves inside a system */
+function engHandles(){
+  const ov=engEl.over,L=EG.L;if(!ov||!L)return;
+  ov.querySelectorAll(".eng-gh,.eng-guide").forEach(e=>e.remove());
+  const z=EG.z;
+  L.pages.forEach((pg,pi)=>{
+    const pd=EG.pagesEls[pi],ox=pd.offsetLeft,oy=pd.offsetTop;
+    pg.items.forEach((it,ii)=>{
+      const prev=ii?pg.items[ii-1]:null,y=prev?(prev.y+prev.h+it.y)/2:it.y-4;
+      const h=document.createElement("div");h.className="eng-gh sys";
+      h.title="Space above this system — drag up or down · tap for more";
+      h.style.left=ox+Math.max(4,(it.x-26))*z+"px";h.style.top=oy+y*z+"px";
+      const on=EG.sel&&EG.sel.type==="sys"&&EG.sel.key===it.key;if(on)h.classList.add("on");
+      if(it.E.gaps[it.key]||it.E.breaks[it.key])h.classList.add("set");
+      h.addEventListener("pointerdown",e=>engGapDrag(e,it,"sys"));
+      ov.appendChild(h);
+      const st=engStaves(it.svg);
+      for(let k=0;k+1<st.length;k++){
+        const a=st[k].g.getBoundingClientRect(),b=st[k+1].g.getBoundingClientRect(),p=engEl.pages.getBoundingClientRect();
+        const yy=(a.bottom+b.top)/2-p.top;
+        const g=document.createElement("div");g.className="eng-gh staff";g.dataset.k=k;
+        g.title="Space between these staves — drag up or down";
+        g.style.left=ox+Math.max(4,(it.x-12))*z+"px";g.style.top=yy+"px";
+        const kk=it.key+":"+k;
+        if(EG.sel&&EG.sel.type==="staff"&&EG.sel.key===kk)g.classList.add("on");
+        if(it.E.sgaps[kk])g.classList.add("set");
+        g.addEventListener("pointerdown",e=>engGapDrag(e,it,"staff",k));
+        ov.appendChild(g);
+      }
+    });
+  });
+}
+function engGapDrag(e,it,type,k){
+  e.preventDefault();e.stopPropagation();
+  const h=e.currentTarget;try{h.setPointerCapture(e.pointerId);}catch(_){}
+  const y0=e.clientY,top0=parseFloat(h.style.top),z=EG.z;
+  const pg=EG.L.pages.find(p=>p.items.includes(it)),after=pg.items.slice(pg.items.indexOf(it));
+  const guide=document.createElement("div");guide.className="eng-guide";
+  const pd=EG.pagesEls[EG.L.pages.indexOf(pg)];
+  Object.assign(guide.style,{left:pd.offsetLeft+"px",width:pd.offsetWidth+"px",top:top0+"px"});
+  let moved=false,dy=0;
+  const unit=type==="sys"?1/z:1/(z*it.px2pt);
+  const mv=ev=>{
+    dy=ev.clientY-y0;if(Math.abs(dy)>3&&!moved){moved=true;engEl.over.appendChild(guide);}
+    if(!moved)return;
+    h.style.top=top0+dy+"px";guide.style.top=top0+dy+"px";
+    const v=dy*unit;guide.dataset.v=(v>=0?"+":"")+(type==="sys"?v.toFixed(0):(v*it.px2pt).toFixed(0))+" pt";
+    if(type==="sys")after.forEach(x=>{x.svg.style.transform=`translateY(${dy}px)`;});
+  };
+  const upF=()=>{h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",upF);h.removeEventListener("pointercancel",upF);guide.remove();
+    if(!moved){engSelect(type==="sys"?{type:"sys",t:it.t,s:it.s,key:it.key}:{type:"staff",t:it.t,s:it.s,k,key:it.key+":"+k});engHandles();return;}
+    const E=engTouch(EG.n),v=dy*unit;
+    if(type==="sys"){E.gaps[it.key]=+((+E.gaps[it.key]||0)+v).toFixed(1);if(!E.gaps[it.key])delete E.gaps[it.key];EG.sel={type:"sys",t:it.t,s:it.s,key:it.key};}
+    else{const kk=it.key+":"+k;E.sgaps[kk]=+((+E.sgaps[kk]||0)+v).toFixed(1);if(!E.sgaps[kk])delete E.sgaps[kk];EG.sel={type:"staff",t:it.t,s:it.s,k,key:kk};}
+    engSelPanel();engCommit(true);};
+  h.addEventListener("pointermove",mv);h.addEventListener("pointerup",upF);h.addEventListener("pointercancel",upF);
+}
+
+/* ---------- dragging marks, panning, zooming ---------- */
+function engPointerDown(e){
+  if(e.button>0)return;
+  if(e.target.closest(".eng-gh,.eng-sh"))return;
+  const foot=e.target.closest(".eng-foot span");
+  if(foot&&foot.textContent){engSelect({type:"cat",cat:"footer"});return;}
+  const el=engPick(e.clientX,e.clientY,e.target);
+  const sc=engEl.scroll,x0=e.clientX,y0=e.clientY;
+  if(!el){
+    /* empty paper or the desk: a mouse drags the view around; a tap clears the selection */
+    const sl=sc.scrollLeft,st=sc.scrollTop;let moved=false;
+    const mv=ev=>{if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>4)moved=true;if(moved&&e.pointerType==="mouse"){sc.scrollLeft=sl-(ev.clientX-x0);sc.scrollTop=st-(ev.clientY-y0);}};
+    const upF=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",upF);window.removeEventListener("pointercancel",upF);engEl.scroll.classList.remove("panning");if(!moved&&EG.sel){engSelect(null);engHandles();}};
+    if(e.pointerType==="mouse"){engEl.scroll.classList.add("panning");e.preventDefault();}
+    window.addEventListener("pointermove",mv);window.addEventListener("pointerup",upF);window.addEventListener("pointercancel",upF);
+    return;
+  }
+  e.preventDefault();
+  const sel=engSelOf(el),E=engOpts(EG.n),m=E.moves[sel.key]||[0,0];
+  const par=el.parentNode,sc2=1/((par.getScreenCTM&&par.getScreenCTM()||el.ownerSVGElement.getScreenCTM()).a||1);
+  let moved=false,nx=+m[0],ny=+m[1];
+  EG.drag={sel};
+  try{engEl.pages.setPointerCapture(e.pointerId);}catch(_){}
+  const mv=ev=>{
+    if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<4)return;
+    if(!moved){moved=true;EG.sel=sel;engSelPanel();}
+    nx=+m[0]+(ev.clientX-x0)*sc2;ny=+m[1]+(ev.clientY-y0)*sc2;
+    el.setAttribute("transform",(`translate(${nx.toFixed(2)} ${ny.toFixed(2)}) `+(el.dataset.t0||"")).trim());
+    engSelPaintSoft();
+  };
+  const upF=()=>{engEl.pages.removeEventListener("pointermove",mv);engEl.pages.removeEventListener("pointerup",upF);engEl.pages.removeEventListener("pointercancel",upF);EG.drag=null;
+    if(!moved){engSelect(sel);return;}
+    engSetMove(sel,nx,ny);};
+  engEl.pages.addEventListener("pointermove",mv);engEl.pages.addEventListener("pointerup",upF);engEl.pages.addEventListener("pointercancel",upF);
+}
+function engSetMove(sel,x,y){
+  const E=engTouch(EG.n);x=+(+x).toFixed(2);y=+(+y).toFixed(2);
+  if(Math.abs(x)<.01&&Math.abs(y)<.01)delete E.moves[sel.key];else E.moves[sel.key]=[x,y];
+  EG.sel=sel;engCommit(true);engSelPanel();
+}
+function engNudge(dx,dy){
+  const sel=EG.sel;if(!sel||sel.type!=="el")return false;
+  const m=engOpts(EG.n).moves[sel.key]||[0,0];
+  engSetMove(sel,+m[0]+dx,+m[1]+dy);return true;
+}
+function engReset(){
+  const sel=EG.sel;if(!sel)return false;
+  const E=engTouch(EG.n);
+  if(sel.type==="el"){delete E.moves[sel.key];if(sel.kind==="slur")delete E.slurs[sel.t+":"+sel.s+":"+sel.k];}
+  else if(sel.type==="sys"){delete E.gaps[sel.key];delete E.breaks[sel.key];}
+  else if(sel.type==="staff")delete E.sgaps[sel.key];
+  else if(sel.type==="cat")delete E.fonts[sel.cat];
+  engCommit(true);engSelPanel();return true;
+}
+
+/* ---------- the side panel ---------- */
+function engPanelShow(on){engEl.wrap.classList.toggle("panel",on);}
+function engCatFont(cat){
+  const E=engOpts(EG.n);
+  if(cat==="footer")return engFontOf(E,"footer",FOOT_BASE);
+  const B=EG.L&&EG.L.bases[0],base=B&&B.base[cat];
+  return engFontOf(E,cat,base);
+}
+function engPanelSync(){
+  if(!EG.n)return;
+  const E=engOpts(EG.n),P=prefs,q=id=>engEl.wrap.querySelector("#"+id);
+  q("egSize").value=P.pdfSize;q("egOrient").value=P.pdfOrient||"portrait";q("egMargin").value=P.pdfMargin;q("egPaper").value=P.pdfPaper;
+  q("egNewPage").checked=!!P.pdfNewPage;q("egFooter").checked=!!P.pdfFooter;q("egNums").checked=!!P.pdfNums;
+  q("egFootText").value=E.footer??"";q("egFootText").placeholder="codeABC · "+titleOf(EG.n);
+  const stf=E.staff??P.pdfScale;q("egStaff").value=stf;q("egStaffVal").textContent=stf+"%";
+  const gp=E.gap??P.pdfGap;q("egGap").value=gp;q("egGapVal").textContent=gp+"pt";
+  const inn=E.inner;q("egInner").value=inn??engInnerDefault();q("egInnerVal").textContent=inn==null?"auto":inn;
+  q("egText").value=E.text;q("egTextVal").textContent=E.text+"%";
+  q("egBars").value=E.bars;q("egBarBox").checked=E.barBox;
+  q("egCats").innerHTML=ENG_TEXTS.map(([id,label])=>{const F=engCatFont(id),set=!!E.fonts[id];
+    return`<button class="eng-cat${set?" set":""}${EG.sel&&EG.sel.type==="cat"&&EG.sel.cat===id?" on":""}" type="button" data-cat="${id}"><span class="ec-lab">${label}</span><span class="ec-font" style="font-family:${engCss(F.fam)};font-weight:${F.bold?700:400};font-style:${F.ital?"italic":"normal"}">${esc(F.fam||plainFace(F.face)||"Default")} · ${+(F.size*E.text/100).toFixed(1)}</span></button>`;}).join("");
+  engEl.revert.disabled=!engHasEdits(EG.n);
+}
+function engInnerDefault(){const B=EG.L&&EG.L.bases[0],tu=B&&B.tunes&&B.tunes[0];return Math.round((tu&&tu.formatting&&+tu.formatting.sysstaffsep)||34);}
+function engSelPanel(){
+  const box=engEl.selBox,sel=EG.sel,E=engOpts(EG.n);
+  engEl.wrap.querySelectorAll(".eng-cat").forEach(b=>b.classList.toggle("on",!!sel&&sel.type==="cat"&&sel.cat===b.dataset.cat));
+  if(!sel){box.innerHTML=`<div class="pop-title">SELECTION</div><div class="eng-hint">Tap any text to change its font and size. Drag a slur, accent, dynamic or text to move it. Tap a slur to reshape it. Drag the handles in the left margin to space the staves and systems.</div>`;return;}
+  const btn=(id,lab,cls="")=>`<button class="eng-act ${cls}" type="button" id="${id}">${lab}</button>`;
+  let h="";
+  const cat=sel.type==="cat"?sel.cat:sel.type==="el"&&ENG_CAT.has(sel.kind)?sel.kind:null;
+  if(cat){
+    const F=engCatFont(cat),c=ENG_CAT.get(cat);
+    h+=`<div class="pop-title">TEXT · ${c[1].toUpperCase()}</div>
+      <div class="set-row"><span class="slab">Font</span><button class="eng-fontbtn" type="button" id="esFont" style="font-family:${engCss(F.fam)}">${esc(F.fam||plainFace(F.face)||"Default")}<span>▾</span></button></div>
+      <div class="set-row"><span class="slab">Size</span><span class="eng-step"><button type="button" data-d="-0.5">−</button><input id="esSize" type="number" min="4" max="72" step="0.5" value="${+F.size.toFixed(1)}"><button type="button" data-d="0.5">+</button></span><span class="sval">pt</span></div>
+      <div class="set-row"><span class="slab">Style</span><span class="eng-togs"><button type="button" id="esBold" class="${F.bold?"on":""}" aria-pressed="${F.bold}"><b>B</b></button><button type="button" id="esItal" class="${F.ital?"on":""}" aria-pressed="${F.ital}"><i>I</i></button></span></div>
+      <div class="eng-acts">${btn("esAll","Use this font for all text")}${E.fonts[cat]?btn("esReset","Reset this text style"):""}</div>`;
+  }
+  if(sel.type==="el"){
+    const moved=!!E.moves[sel.key];
+    if(sel.kind==="slur"){
+      const o=E.slurs[sel.t+":"+sel.s+":"+sel.k]||{},arch=-((+((o.b||[])[1])||0)+(+((o.c||[])[1])||0))/2*engSlurSign(),peak=((+((o.b||[])[0])||0)+(+((o.c||[])[0])||0))/2;
+      h+=`<div class="pop-title">SLUR OR TIE</div>
+        <div class="set-row"><span class="slab">Arch<small>how far it bends</small></span><input type="range" id="esArch" min="-30" max="40" step="0.5" value="${arch.toFixed(1)}"><span class="sval">${arch.toFixed(1)}</span></div>
+        <div class="set-row"><span class="slab">Peak<small>where the bend is highest</small></span><input type="range" id="esPeak" min="-40" max="40" step="0.5" value="${peak.toFixed(1)}"><span class="sval">${peak.toFixed(1)}</span></div>
+        <div class="eng-hint">Drag the round handles on the page: the ends set where it starts and stops, the hollow ones bend the curve.</div>
+        <div class="eng-acts">${btn("esFlip","Flip over")}${(Object.keys(o).length||moved)?btn("esResetEl","Reset this slur"):""}</div>`;
+    }else if(!cat){
+      h+=`<div class="pop-title">${(ENG_KINDS[sel.kind]||"Mark").toUpperCase()}</div><div class="eng-hint">Drag it on the page, or nudge it with the arrows (or the arrow keys; ⇧ for bigger steps).</div>`;
+    }
+    if(sel.kind!=="slur"||true){
+      h+=`<div class="set-row"><span class="slab">Position</span><span class="eng-nudge"><button type="button" data-n="-1,0">←</button><button type="button" data-n="0,-1">↑</button><button type="button" data-n="0,1">↓</button><button type="button" data-n="1,0">→</button></span></div>`;
+      if(moved&&sel.kind!=="slur")h+=`<div class="eng-acts">${btn("esResetPos","Put it back where it was")}</div>`;
+    }
+  }
+  if(sel.type==="sys"){
+    const v=+E.gaps[sel.key]||0;
+    h+=`<div class="pop-title">SYSTEM ${engSysNo(sel.t,sel.s)}${EG.L&&EG.L.bases[0]&&tuneCountOf(EG.n.content)>1?" · TUNE "+(sel.t+1):""}</div>
+      <div class="set-row"><span class="slab">Extra space above</span><input type="range" id="esGapR" min="-40" max="160" step="1" value="${v}"><span class="sval">${v}pt</span></div>
+      <div class="set-row"><span class="slab">Start a new page here</span><label class="switch"><input type="checkbox" id="esBreak" ${E.breaks[sel.key]?"checked":""}><i></i></label></div>
+      <div class="eng-acts">${(v||E.breaks[sel.key])?btn("esResetEl","Reset this system"):""}</div>`;
+  }
+  if(sel.type==="staff"){
+    const v=+E.sgaps[sel.key]||0;
+    h+=`<div class="pop-title">STAVES ${sel.k+1}–${sel.k+2} · SYSTEM ${engSysNo(sel.t,sel.s)}</div>
+      <div class="set-row"><span class="slab">Extra space between</span><input type="range" id="esSgapR" min="-30" max="120" step="1" value="${v}"><span class="sval">${v}</span></div>
+      <div class="eng-acts">${btn("esSgapAll","Use for every system")}${v?btn("esResetEl","Reset"):""}</div>`;
+  }
+  box.innerHTML=h;
+  engBindSel();
+}
+function engSysNo(t,s){
+  const svg=engEl.pages.querySelector(`svg[data-et="${t}"][data-es="0"]`);
+  const titleOnly=svg&&!svg.querySelector("g.abcjs-staff");
+  return titleOnly?(s||"title"):s+1;
+}
+function engSlurSign(){
+  const el=engFind(EG.sel);if(!el)return 1;
+  const p=engSlurPts(el.getAttribute("d"));if(!p)return 1;
+  return(p.C1[1]+p.C2[1])/2<(p.P0[1]+p.P3[1])/2?1:-1;   /* 1: arches upwards */
+}
+function engBindSel(){
+  const box=engEl.selBox,sel=EG.sel,q=id=>box.querySelector("#"+id);
+  const cat=sel&&(sel.type==="cat"?sel.cat:sel.type==="el"&&ENG_CAT.has(sel.kind)?sel.kind:null);
+  const setF=(fn)=>{const E=engTouch(EG.n),f=E.fonts[cat]||(E.fonts[cat]={});fn(f);Object.keys(f).forEach(k=>f[k]==null&&delete f[k]);if(!Object.keys(f).length)delete E.fonts[cat];engCommit(true);engSelPanel();};
+  if(cat){
+    q("esFont").addEventListener("click",()=>engFontPop(q("esFont"),cat));
+    const sz=q("esSize");
+    sz.addEventListener("change",()=>{const v=clamp(+sz.value||12,4,72);setF(f=>{f.s=v;});});
+    box.querySelectorAll(".eng-step button").forEach(b=>b.addEventListener("click",()=>{const v=clamp((+sz.value||12)+ +b.dataset.d,4,72);setF(f=>{f.s=v;});}));
+    q("esBold").addEventListener("click",()=>{const F=engCatFont(cat);setF(f=>{f.b=!F.bold;});});
+    q("esItal").addEventListener("click",()=>{const F=engCatFont(cat);setF(f=>{f.i=!F.ital;});});
+    q("esAll").addEventListener("click",()=>{const F=engCatFont(cat);engAllFonts(F.fam);});
+    if(q("esReset"))q("esReset").addEventListener("click",()=>{const E=engTouch(EG.n);delete E.fonts[cat];engCommit(true);engSelPanel();});
+  }
+  box.querySelectorAll(".eng-nudge button").forEach(b=>b.addEventListener("click",()=>{const[dx,dy]=b.dataset.n.split(",").map(Number);engNudge(dx,dy);}));
+  if(q("esResetPos"))q("esResetPos").addEventListener("click",()=>{const E=engTouch(EG.n);delete E.moves[sel.key];engCommit(true);engSelPanel();});
+  if(q("esResetEl"))q("esResetEl").addEventListener("click",()=>engReset());
+  if(sel&&sel.kind==="slur"&&sel.type==="el"){
+    const key=sel.t+":"+sel.s+":"+sel.k;
+    const set=(fn)=>{const E=engTouch(EG.n),o=E.slurs[key]||(E.slurs[key]={});fn(o);engCommit();};
+    const sgn=engSlurSign();
+    const ar=q("esArch"),pk=q("esPeak");
+    ar.addEventListener("input",()=>{ar.nextElementSibling.textContent=(+ar.value).toFixed(1);set(o=>{const v=-(+ar.value)*sgn;o.b=[+((o.b||[0])[0]||0),v];o.c=[+((o.c||[0])[0]||0),v];});});
+    pk.addEventListener("input",()=>{pk.nextElementSibling.textContent=(+pk.value).toFixed(1);set(o=>{const v=+pk.value;o.b=[v,+((o.b||[0,0])[1]||0)];o.c=[v,+((o.c||[0,0])[1]||0)];});});
+    q("esFlip").addEventListener("click",()=>{
+      const el=engFind(sel),p=el&&engSlurPts(el.getAttribute("d"));if(!p)return;
+      /* mirror both control points across the line between the ends */
+      set(o=>{const b=o.b||[0,0],c=o.c||[0,0];
+        const base=(x)=>p.P0[1]+(p.P3[1]-p.P0[1])*(x-p.P0[0])/((p.P3[0]-p.P0[0])||1);
+        const C1=p.C1[1],C2=p.C2[1];
+        o.b=[+b[0]||0,+(((+b[1]||0)+2*(base(p.C1[0])-C1))).toFixed(2)];
+        o.c=[+c[0]||0,+(((+c[1]||0)+2*(base(p.C2[0])-C2))).toFixed(2)];});
+      setTimeout(engSelPanel,140);
+    });
+  }
+  if(sel&&sel.type==="sys"){
+    const r=q("esGapR");
+    r.addEventListener("input",()=>{r.nextElementSibling.textContent=r.value+"pt";const E=engTouch(EG.n);if(+r.value)E.gaps[sel.key]=+r.value;else delete E.gaps[sel.key];engCommit();});
+    q("esBreak").addEventListener("change",e=>{const E=engTouch(EG.n);if(e.target.checked)E.breaks[sel.key]=true;else delete E.breaks[sel.key];engCommit(true);engSelPanel();});
+  }
+  if(sel&&sel.type==="staff"){
+    const r=q("esSgapR");
+    r.addEventListener("input",()=>{r.nextElementSibling.textContent=r.value;const E=engTouch(EG.n);if(+r.value)E.sgaps[sel.key]=+r.value;else delete E.sgaps[sel.key];engCommit();});
+    q("esSgapAll").addEventListener("click",()=>{
+      const E=engTouch(EG.n),v=+E.sgaps[sel.key]||0;
+      EG.L.pages.forEach(pg=>pg.items.forEach(it=>{if(it.t!==sel.t)return;const kk=it.key+":"+sel.k;if(v)E.sgaps[kk]=v;else delete E.sgaps[kk];}));
+      engCommit(true);toast("The same space for every system",{icon:IC.check,dur:1400});
+    });
+  }
+}
+function engAllFonts(fam){
+  const E=engTouch(EG.n);
+  ENG_TEXTS.forEach(([id])=>{const f=E.fonts[id]||(E.fonts[id]={});if(fam)f.f=fam;else delete f.f;if(!Object.keys(f).length)delete E.fonts[id];});
+  engCommit(true);engSelPanel();
+  toast(fam?`All text set in ${fam}`:"All text back to the default fonts",{icon:IC.check,dur:1600});
+}
+/* the font list: every family shown in itself */
+function engFontPop(anchor,cat){
+  const pop=engEl.fontPop,cur=cat==="*"?null:engCatFont(cat).fam;
+  pop.querySelector(".pop-title").textContent=cat==="*"?"ONE FONT FOR ALL TEXT":"FONT · "+ENG_CAT.get(cat)[1].toUpperCase();
+  const list=pop.querySelector(".ef-list");
+  const row=(fam,label,grp)=>`<button class="ef-row${fam===cur?" here":""}" type="button" data-fam="${esc(fam||"")}"><span class="ef-name" style="font-family:${engCss(fam)}">${esc(label)}</span><span class="ef-grp">${grp||""}</span><span class="tcheck">${IC.check}</span></button>`;
+  let h=row(null,cat==="footer"?"Default (Helvetica)":"Default (the tune’s own)","");
+  for(const g of Object.keys(ENG_GROUPS)){
+    h+=`<div class="pop-title">${ENG_GROUPS[g]}</div>`;
+    ENG_FONTS.filter(f=>f[2]===g).forEach(f=>{h+=row(f[0],f[0],"");});
+  }
+  list.innerHTML=h;
+  list.querySelectorAll(".ef-row").forEach(b=>b.addEventListener("click",()=>{
+    const fam=b.dataset.fam||null;closePop();
+    if(cat==="*"){engAllFonts(fam);return;}
+    const E=engTouch(EG.n),f=E.fonts[cat]||(E.fonts[cat]={});
+    if(fam)f.f=fam;else delete f.f;
+    if(!Object.keys(f).length)delete E.fonts[cat];
+    engCommit(true);engSelPanel();sfx("toggle");
+  }));
+  openPop(pop,anchor,"right");
+  ENG_FONTS.forEach(f=>engLoadFace(f[0],"normal").catch(()=>{}));
+  const here=list.querySelector(".here");if(here)here.scrollIntoView({block:"center"});
+}
+function engKey(e){
+  if(!EG.open)return false;
+  const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+  const mod=e.metaKey||e.ctrlKey;
+  if(e.key==="Escape"){if(curPop){closePop();return true;}if(EG.sel){engSelect(null);engHandles();return true;}engClose();return true;}
+  if(typing||!dlgWrap.hidden)return false;
+  if(mod&&(e.key==="="||e.key==="+")){e.preventDefault();engZoomAt(EG.z*1.2);return true;}
+  if(mod&&e.key==="-"){e.preventDefault();engZoomAt(EG.z/1.2);return true;}
+  if(mod&&e.key==="0"){e.preventDefault();engFit(true);return true;}
+  if(!mod&&e.key.startsWith("Arrow")&&EG.sel&&EG.sel.type==="el"){
+    e.preventDefault();const s=e.shiftKey?5:.5;
+    engNudge(e.key==="ArrowLeft"?-s:e.key==="ArrowRight"?s:0,e.key==="ArrowUp"?-s:e.key==="ArrowDown"?s:0);return true;
+  }
+  if(!mod&&(e.key==="Backspace"||e.key==="Delete")&&EG.sel){e.preventDefault();engReset();return true;}
+  if(e.code==="Space"||e.key===" "){e.preventDefault();return true;}
+  return false;
+}
+let engRevertT=0;
+function engInit(){
+  engEl={wrap:$("engWrap"),pages:$("engPages"),scroll:$("engScroll"),sub:$("engSub"),zv:$("engZoomVal"),count:$("engCount"),selBox:$("engSel"),revert:$("engRevert"),fontPop:$("popEngFont")};
+  $("btnEngrave").innerHTML=IC.page;$("engClose").innerHTML=IC.x;$("engPanelBtn").innerHTML=IC.sliders||IC.gear;
+  $("btnEngrave").addEventListener("click",engOpen);
+  $("engClose").addEventListener("click",engClose);
+  $("engZoomIn").addEventListener("click",()=>engZoomAt(EG.z*1.2));
+  $("engZoomOut").addEventListener("click",()=>engZoomAt(EG.z/1.2));
+  engEl.zv.addEventListener("click",()=>engZoomAt(Z100));
+  $("engFit").addEventListener("click",()=>engFit(false));
+  $("engFitW").addEventListener("click",()=>engFit(true));
+  $("engFonts").addEventListener("click",e=>engFontPop(e.currentTarget,"*"));
+  $("engExport").addEventListener("click",()=>{if(EG.n)exportPDF([EG.n.id]);});
+  $("engPanelBtn").addEventListener("click",()=>engPanelShow(!engEl.wrap.classList.contains("panel")));
+  engEl.revert.addEventListener("click",()=>{
+    const b=engEl.revert;
+    if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent="Tap again to revert";clearTimeout(engRevertT);engRevertT=setTimeout(()=>{b.classList.remove("arm");b.textContent="Revert";},3200);return;}
+    clearTimeout(engRevertT);b.classList.remove("arm");b.textContent="Revert";
+    delete ENG[EG.n.id];engSave();EG.sel=null;engSelPanel();engCommit(true);
+    toast("Page layout reverted to the original engraving",{icon:IC.check,dur:2000});sfx("toggle");
+  });
+  engEl.pages.addEventListener("pointerdown",engPointerDown);
+  /* a finger on a mark moves the mark, not the page */
+  engEl.pages.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;const t=e.touches[0];
+    if(e.target.closest(".eng-gh,.eng-sh")||engPick(t.clientX,t.clientY,e.target))e.preventDefault();},{passive:false});
+  engEl.scroll.addEventListener("wheel",e=>{
+    if(!EG.wheelZoom&&!e.ctrlKey)return;
+    if(e.shiftKey&&!e.ctrlKey)return;
+    if(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    e.preventDefault();
+    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+    engZoomAt(EG.z*Math.exp(-dy*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY);
+  },{passive:false});
+  let gz=1;
+  engEl.scroll.addEventListener("gesturestart",e=>{e.preventDefault();gz=EG.z;});
+  engEl.scroll.addEventListener("gesturechange",e=>{e.preventDefault();engZoomAt(gz*e.scale,e.clientX,e.clientY);});
+  engEl.scroll.addEventListener("gestureend",e=>e.preventDefault());
+  /* two fingers anywhere else (Android, touch screens): pinch */
+  const tp=new Map();let pinch=null;
+  engEl.scroll.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:EG.z};}});
+  engEl.scroll.addEventListener("pointermove",e=>{if(!tp.has(e.pointerId))return;tp.set(e.pointerId,[e.clientX,e.clientY]);if(pinch&&tp.size===2&&!("ongesturechange" in window)){const[a,b]=[...tp.values()];engZoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/(pinch.d||1),(a[0]+b[0])/2,(a[1]+b[1])/2);}});
+  const tEnd=e=>{tp.delete(e.pointerId);if(tp.size<2)pinch=null;};
+  engEl.scroll.addEventListener("pointerup",tEnd);engEl.scroll.addEventListener("pointercancel",tEnd);
+  $("egWheel").addEventListener("change",e=>{EG.wheelZoom=e.target.checked;try{localStorage.setItem("codeabc.engrave.wheel",e.target.checked?"1":"0");}catch(_){}});
+  try{EG.wheelZoom=localStorage.getItem("codeabc.engrave.wheel")!=="0";}catch(_){}
+  $("egWheel").checked=EG.wheelZoom;
+  /* page settings are shared with Settings → PDF */
+  const pref=(id,k,ev="change",fn=x=>x)=>$(id).addEventListener(ev,e=>{prefs[k]=fn(e.target.type==="checkbox"?e.target.checked:e.target.value);persist();engSyncSettings();engCommit(true);});
+  pref("egSize","pdfSize");pref("egOrient","pdfOrient");pref("egMargin","pdfMargin");pref("egPaper","pdfPaper");
+  pref("egNewPage","pdfNewPage");pref("egFooter","pdfFooter");pref("egNums","pdfNums");
+  const rec=(fn)=>{const E=engTouch(EG.n);fn(E);};
+  $("egFootText").addEventListener("change",e=>{rec(E=>{const v=e.target.value;if(v.trim())E.footer=v;else delete E.footer;});engCommit(true);});
+  const range=(id,val,fmt,apply)=>{const r=$(id);r.addEventListener("input",()=>{$(val).textContent=fmt(+r.value);});r.addEventListener("change",()=>{rec(E=>apply(E,+r.value));engCommit(true);});};
+  range("egStaff","egStaffVal",v=>v+"%",(E,v)=>{E.staff=v;});
+  range("egGap","egGapVal",v=>v+"pt",(E,v)=>{E.gap=v;});
+  range("egInner","egInnerVal",v=>v,(E,v)=>{E.inner=v;});
+  range("egText","egTextVal",v=>v+"%",(E,v)=>{if(v===100)delete E.text;else E.text=v;});
+  $("egInnerAuto").addEventListener("click",()=>{rec(E=>{delete E.inner;});engCommit(true);});
+  $("egBars").addEventListener("change",e=>{rec(E=>{if(e.target.value==="off")delete E.bars;else E.bars=e.target.value;});engCommit(true);});
+  $("egBarBox").addEventListener("change",e=>{rec(E=>{if(e.target.checked)E.barBox=true;else delete E.barBox;});engCommit(true);});
+  $("egBarFont").addEventListener("click",()=>engSelect({type:"cat",cat:"bar"}));
+  $("egCats").addEventListener("click",e=>{const b=e.target.closest(".eng-cat");if(b)engSelect({type:"cat",cat:b.dataset.cat});});
+  const mq=window.matchMedia("(max-width:899.98px)");
+  const nar=()=>{engEl.wrap.classList.toggle("narrow",mq.matches);engEl.wrap.classList.toggle("panel",!mq.matches);};
+  (mq.addEventListener?mq.addEventListener("change",nar):mq.addListener(nar));nar();
+  window.addEventListener("resize",()=>{if(EG.open)requestAnimationFrame(()=>{engHandles();engSelPaint();});});
+}
+function engSyncSettings(){SELECTS.forEach(([id,k])=>{const el=$(id);if(el)el.value=prefs[k];});SWITCHES.forEach(([id,k])=>{const el=$(id);if(el)el.checked=!!prefs[k];});}
 
 /* ============================== TRANSPOSE ============================== */
 function transposeSemis(steps){
@@ -5528,7 +6547,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.4 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.5 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -6052,7 +7071,7 @@ function syncSoundUI(){
 }
 function sanitizePrefs(){
   const D=DEF_PREFS,ok=(k,list)=>{if(!list.includes(prefs[k]))prefs[k]=D[k];};
-  ok("pdfSize",Object.keys(PDF_PAGES));ok("pdfMargin",Object.keys(PDF_MARGINS));ok("pdfPaper",Object.keys(PDF_PAPERS));
+  ok("pdfSize",Object.keys(PDF_PAGES));ok("pdfOrient",["portrait","landscape"]);ok("pdfMargin",Object.keys(PDF_MARGINS));ok("pdfPaper",Object.keys(PDF_PAPERS));
   ok("scoreColors",["theme","paper"]);
   if(typeof INSTR!=="undefined")ok("instrument",INSTR.filter(i=>!i.hidden).map(i=>i.id));
   if(!["folder","all","pinned"].includes(prefs.filter))prefs.filter="folder";
@@ -6065,7 +7084,7 @@ function sanitizePrefs(){
 }
 const RANGES=[["setSize","fontSize","px"],["setScale","scoreScale","%"],["setMargin","readMargin","%"],["setVol","volume","%"],["setRev","reverb","%"],["pdfScale","pdfScale","%"],["pdfGap","pdfGap","pt"]];
 const SWITCHES=[["setLn","lineNumbers"],["setPair","autoPair"],["setFollow","followLine"],["setCrt","crt"],["setType","type"],["setAutoScroll","autoScroll"],["setMixAudio","mixAudio"],["setChords","chords"],["setCount","countIn"],["pdfNewPage","pdfNewPage"],["pdfFooter","pdfFooter"],["pdfNums","pdfNums"]];
-const SELECTS=[["setColors","scoreColors"],["pdfSize","pdfSize"],["pdfMargin","pdfMargin"],["pdfPaper","pdfPaper"]];
+const SELECTS=[["setColors","scoreColors"],["pdfSize","pdfSize"],["pdfOrient","pdfOrient"],["pdfMargin","pdfMargin"],["pdfPaper","pdfPaper"]];
 function syncChips(){
   $("chipFolder").classList.toggle("active",prefs.filter==="folder");
   $("chipAll").classList.toggle("active",prefs.filter==="all");
@@ -6557,11 +7576,23 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <table>
 <tr><th>Format</th><th>What you get</th><th>Shortcut</th></tr>
 <tr><td><b>.abc</b></td><td>The ABC text itself — opens in any ABC program</td><td>${K("⌘⇧A")}</td></tr>
-<tr><td><b>PDF</b></td><td>Vector sheet music, sharp at any zoom; page size, margins, paper and staff size in Settings → PDF</td><td>${K("⌘⇧P")}</td></tr>
+<tr><td><b>PDF</b></td><td>Vector sheet music, sharp at any zoom, laid out exactly as in the page layout editor (below)</td><td>${K("⌘⇧P")}</td></tr>
 <tr><td><b>.midi</b></td><td>A standard MIDI file for notation programs and DAWs, at the current tempo, set to the chosen instrument, with the sustain pedal</td><td>${K("⌘⇧M")}</td></tr>
 <tr><td><b>.wav</b></td><td>A 16-bit stereo 44.1 kHz recording of the chosen instrument at the current tempo</td><td>${K("⌘⇧U")}</td></tr>
 <tr><td><b>MusicXML</b></td><td>The score for MuseScore, Sibelius, Finale, Dorico and other notation programs: every part and voice (a braced pair of staves becomes one piano-style part), notes, chords, ties, slurs, tuplets, grace notes, articulations, dynamics and hairpins, text, tempo, chord symbols, lyrics, repeats and endings, key / time / clef changes, line breaks, and each part's instrument. With several tunes in a file, the one picked beside the timeline is exported</td><td>${K("⌘⇧X")}</td></tr>
 </table>
+<h3>Page layout: engraving the PDF</h3>
+<p>The page button in the top bar (${K("⌘⇧E")}) opens the <b>page layout editor</b>: the PDF, page by page, exactly as it will print. Everything changed there is for the PDF only — the Score view and your ABC code stay as they are — and it is kept for that tune on this device.</p>
+<ul>
+<li><b>Fonts</b> — tap any text (the title, composer, tempo, instrument names, lyrics, chord symbols, bar numbers, the footer…) to choose its font, size, bold and italic. That kind of text changes everywhere in the tune. There are 41 typefaces: classic engraving serifs (Garamond, Baskerville, Caslon, Bodoni…), clean sans serifs, typewriter faces and handwritten ones. <b>Aa All fonts</b> sets every text in one font; <i>All text size</i> scales every text at once.</li>
+<li><b>Slurs and ties</b> — tap one to show its four handles: the solid ones move its ends, the hollow ones bend the curve. <i>Arch</i> sets how far it bends and <i>Peak</i> where it is highest; <i>Flip over</i> turns it to the other side.</li>
+<li><b>Accents, dynamics, hairpins and text</b> — drag them anywhere, or nudge the selected one with the arrow keys (${K("⇧")} for bigger steps). ${K("⌫")} puts it back.</li>
+<li><b>Spacing</b> — the bars in the left margin move <i>staves</i> apart inside a system; the pills move whole <i>systems</i>. Tap a pill to add a page break before that system. <i>Staff size</i>, <i>Staves in a system</i> and <i>Between systems</i> in the panel set the overall spacing.</li>
+<li><b>Bar numbers</b> — at each system, every bar or every 2, 4, 5, 8 or 10 bars, plain or boxed, in their own font.</li>
+<li><b>Page</b> — paper size, portrait or landscape, margins, paper colour, footer text and page numbers.</li>
+<li><b>Zoom</b> — scroll or pinch (the scroll wheel can be set to scroll instead), ${K("⌘+")} ${K("⌘−")}, or <i>Width</i> and <i>Page</i> to fit. Drag the empty desk to move around.</li>
+<li><b>Revert</b> (tap twice) puts the whole layout back to the original engraving.</li>
+</ul>
 <h3>Importing MusicXML</h3>
 <p>Upload a <b>.musicxml</b>, <b>.xml</b> or compressed <b>.mxl</b> file with the upload button in the sidebar (or drop it on the window) and it becomes a new ABC tune — parts, staves, voices, lyrics, chord symbols, dynamics and repeats included. Each part keeps its General MIDI instrument, so it plays back on the nearest codeABC sound. Conversion uses Willem Vree's <i>xml2abc</i>; very complex scores may need a little tidying afterwards.</p>
 <p>Find them under ⤓ on the Score page, in a tune's ⋯ menu, or with the shortcuts. Select several tunes in the sidebar to export them as one .abc tunebook or one PDF.</p>
@@ -6574,6 +7605,7 @@ ${row(K("⌘K"),"Search tunes")}
 ${row(K("⌘E"),"Switch Write ⇄ Score")}
 ${row(K("⌘S"),"Save to GitHub now")}
 ${row(K("⌘⇧P"),"Export sheet music as PDF")}
+${row(K("⌘⇧E"),"Page layout editor — fonts, spacing and engraving for the PDF")}
 ${row(K("Esc"),"Close a menu or dialog · stop playback")}
 ${row(K("⌘↵"),"Play / pause",1)}
 ${row(K("Space"),"Play / pause while the score is showing",1)}
@@ -6605,7 +7637,7 @@ ${row(K("[")+K("{")+K('"'),"Close themselves; type the closer to step over it",1
 <li><b>Look</b> — 46 themes (light, dark and CRT) and 32 monospaced typefaces; the ABC highlighting follows the theme. <b>Neuro-Chroma Light</b> and <b>Neuro-Chroma Dark</b> colour every notehead by its pitch — C red, C♯ red-orange, D orange, D♯ yellow-orange, E yellow, F light green, F♯ forest green, G cyan-blue, G♯ blue, A indigo, A♯ violet, B magenta-violet — reading the key signature, accidentals and ties, on a black (light) or white (dark) staff. The PDF keeps the colours.</li>
 <li><b>Editor</b> — font size, line numbers, auto-closing brackets, the playing-line marker, CRT effects and interface sounds.</li>
 <li><b>Score</b> — score size, margins, theme or paper-sheet colours, follow playback, instrument, volume, reverb, chord symbols, count-in and offline sounds.</li>
-<li><b>PDF</b> — page size, margins, paper colour, staff size, spacing, footer and page numbers.</li>
+<li><b>PDF</b> — page size, orientation, margins, paper colour, staff size, spacing, footer and page numbers; fonts, slurs, marks, bar numbers and more in the page layout editor.</li>
 <li><b>Library</b> — import, backup, tunebook export and resetting preferences.</li>
 </ul>
 <h3>Credits</h3>
@@ -6620,6 +7652,7 @@ ${row(K("[")+K("{")+K('"'),"Close themselves; type the closer to step over it",1
 <li>Guitars: recordings from <b>tonejs-instruments</b> (MIT); the double bass pizzicato, the steel guitar's top notes and the harpsichord, electric piano, pizzicato strings, vibraphone, marimba, xylophone, the upright bass and all the percussion and world instruments: <b>GeneralUser GS</b> by S. Christian Collins, rendered to samples with spessasynth.</li>
 <li>Clavichord: a physical model written for codeABC. Synthesizers and organ: generated live with Web Audio by codeABC's own synth engine.</li>
 <li>PDF: <b>jsPDF</b> and <b>svg2pdf.js</b> — MIT licence.</li>
+<li>Page layout fonts: 41 families from Google Fonts, each under the SIL Open Font Licence 1.1 or the Apache Licence 2.0, and the accidentals from Noto Music (SIL OFL) — see vendor/licenses/fonts-NOTICE.txt.</li>
 <li>ABC notation standard by Chris Walshaw and the ABC community — abcnotation.com.</li>
 </ul>`}
 ];
@@ -6731,6 +7764,8 @@ function wire(){
   $("setInst").innerHTML=INSTR.filter(i=>!i.hidden).map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join("");
   $("setInst").addEventListener("change",e=>{setInstrument(e.target.value);});
   $("btnPdf").addEventListener("click",()=>{if(activeId)exportPDF([activeId]);});
+  engInit();
+  $("setEngraveIco").innerHTML=IC.page;$("setEngrave").addEventListener("click",()=>{closePop();engOpen();});
   $("btnSettings").addEventListener("click",()=>{ensureAudio();popSettings.classList.remove("over-gate");openPop(popSettings,$("btnSettings"));});
   /* link screen: reconnect with the saved repository, or set one up in Settings → GitHub */
   $("ghLink").addEventListener("click",ghLinkFromSettings);
@@ -6874,6 +7909,8 @@ function wire(){
   /* keyboard shortcuts — shared with mdnotes where they mean the same thing, plus music ones */
   document.addEventListener("keydown",e=>{
     const k=(e.key||"").toLowerCase(),code=e.code||"",mod=e.metaKey||e.ctrlKey;
+    if(engKey(e))return;
+    if(EG.open&&!(mod&&e.shiftKey&&(k==="p"||k==="e")))return;   /* the page editor is on top: only its own keys */
     if(e.key==="Escape"){
       if(!infoWrap.hidden){closeInfo();return;}
       if(!dlgWrap.hidden){closeDlg();return;}
@@ -6903,6 +7940,7 @@ function wire(){
     if(!mod)return;
     const inTa=document.activeElement===ta;
     if(k==="k"&&!e.shiftKey){e.preventDefault();closeInfo();setSidebar(true);searchEl.focus();searchEl.select();return;}
+    if(k==="e"&&e.shiftKey){e.preventDefault();if(EG.open)engClose();else engOpen();return;}
     if(k==="e"&&!e.shiftKey){e.preventDefault();if(activeNote())setMode(ui.mode==="score"?"write":"score");return;}
     if(k==="s"&&!e.shiftKey){e.preventDefault();flushSave();if(GH.linked){ghSync("manual");toast("Saving to GitHub…",{icon:IC.check,dur:1400});}sfx("tick");return;}
     if(k==="i"&&!e.shiftKey&&!e.altKey){e.preventDefault();if(infoWrap.hidden)openInfo();else closeInfo();return;}
@@ -7037,7 +8075,7 @@ function init(){
   renderList(true);
   updateStats();updateSoundStat();syncInstUI();
   /* automated tests only (index.html#cabc-test): a handle on the app's internals */
-  if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},get scoreVis(){return scoreVis;},ui,GH,PB,
+  if(location.hash==="#cabc-test")window.__cabc={get notes(){return notes;},get EG(){return EG;},engLayout,engOpts,get folders(){return folders;},get ghCfg(){return ghCfg;},get prefs(){return prefs;},get VIEWS(){return VIEWS;},get scoreVis(){return scoreVis;},ui,GH,PB,
     notePath,folderDir,openNote,newNote,ghSync,persist,setMode,syncSetTab,openPop,renderList,popSettings,$,sfx,typeSfx,ensureAudio,get AC(){return AC;},get sfxStamp(){return sfxStamp;},buildHL:()=>buildHighlightEvents(),get SEL(){return SEL;},hearElem,stepSel,buildPerfNow:()=>{PB.perf=null;PB.perfKey=null;return buildPerf();},toOrig:i=>prepAbc(activeNote().content).toOrig(i),
     /* render the tune offline and report its loudness (RMS dB) in windows of the given seconds */
     renderLevels:async(win)=>{PB.perf=null;PB.perfKey=null;const perf=buildPerf();unlockAudio();await ensureLayers(perf);

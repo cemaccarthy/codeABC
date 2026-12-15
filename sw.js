@@ -83,6 +83,8 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin) {
     if (req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")) {
       e.respondWith(networkFirst(req, e));
+    } else if (url.pathname.includes("/vendor/fonts/")) {
+      e.respondWith(cacheFirst(req, FONTS));   /* the page editor's fonts: kept once used */
     } else if (url.pathname.includes("/piano/") || url.pathname.includes("/sounds/")) {
       e.respondWith(cacheFirst(req, PIANO));
     } else {
