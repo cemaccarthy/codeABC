@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.6
+  codeABC — an ABC music notation console for iPad  ·  v3.7
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1029,6 +1029,16 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 /* ---------- page layout editor ---------- */
 /* off-screen engraving: abcjs measures text in these, so the 18px icon size must not apply */
 .eng-hold svg{width:auto;height:auto;}
+.eng-hidden{opacity:.16;}
+#engWrap.multi .eng-tune,#engWrap.multi #engFonts,#engWrap.multi #engRevert{display:none;}
+.eng-hist{display:flex;gap:2px;margin-left:6px;}
+.eng-hist button{width:34px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--fg);background:transparent;border:0;cursor:pointer;}
+.eng-hist button:hover:not(:disabled){background:var(--hover,rgba(127,127,127,.14));}
+.eng-hist button:disabled{opacity:.32;cursor:default;}
+.eng-hist svg{width:18px;height:18px;}
+.eng-head,.eng-copy{position:absolute;text-align:center;white-space:nowrap;overflow:hidden;color:#787c84;pointer-events:auto;}
+.eng-copy{color:#5a5e66;}
+.eng-foot.norule{border-top-color:transparent!important;}
 #engWrap,#popEngFont{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 #engWrap input[type="text"],#engWrap input[type="number"]{-webkit-user-select:text;user-select:text;}
 #engWrap{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;background:var(--bg);color:var(--text);padding-top:env(safe-area-inset-top);}
@@ -1123,7 +1133,6 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 .ef-row .tcheck{color:var(--accent);opacity:0;}
 .ef-row.here .tcheck{opacity:1;}
 .ef-row .tcheck svg{width:14px;height:14px;}
-#app.no-note #btnEngrave{display:none;}
 @media (max-width:759.98px){ .eng-bl,#engSub{display:none;} #engFitW{display:none;} }
 @media (max-width:559.98px){ #engFit{display:none;} .eng-btn{padding:0 9px;} .eng-tblock{display:none;} }
 
@@ -1171,7 +1180,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.6">v3.6</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.7">v3.7</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1234,8 +1243,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
       <button id="btnTab" class="ib tabtg" type="button" aria-label="Tablature" aria-pressed="false" hidden><span id="tabIco"></span><span>TAB</span></button>
       <button id="btnMix" class="ib mixbtn" type="button" aria-label="Voices: volume, mute and solo" title="Voices — volume, mute and solo for each voice"><span id="mixIco"></span><span>VOICES</span></button>
       <button id="btnInfo" class="ib" aria-label="How to use codeABC" title="How to use codeABC (⌘I)"></button>
-      <button id="btnEngrave" class="ib" aria-label="Page layout editor for the PDF" title="Page layout — fonts, spacing and engraving for the PDF (⌘⇧E)"></button>
-      <button id="btnPdf" class="ib" aria-label="Export sheet music as PDF" title="Export sheet music as PDF (⌘⇧P)"></button>
+      <button id="btnPdf" class="ib" aria-label="Lay out and export the sheet music as a PDF" title="PDF — lay out the pages, then export (⌘⇧P)"></button>
       <button id="btnSettings" class="ib" aria-label="Settings" title="Settings"></button>
       <button id="btnSound" class="ib" data-sfx aria-label="Toggle interface sounds" title="Interface sounds on/off"></button>
       <button id="btnMore" class="ib" aria-label="Tune actions" title="Tune actions"></button>
@@ -1330,8 +1338,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
           <div><kbd>⌘K</kbd> search tunes</div>
           <div><kbd>⌘E</kbd> write ⇄ score</div>
           <div><kbd>⌘↵</kbd> play / pause</div>
-          <div><kbd>⌘⇧P</kbd> export sheet music as PDF</div>
-          <div><kbd>⌘⇧E</kbd> page layout for the PDF</div>
+          <div><kbd>⌘⇧P</kbd> lay out &amp; export the PDF</div>
           <div><kbd>⌘I</kbd> how to use codeABC</div>
           <div>drop .abc files anywhere</div>
         </div>
@@ -1459,7 +1466,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.6 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.7 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1486,9 +1493,13 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
       <button id="engFitW" type="button" title="Fit the page width (⌘0)">Width</button>
       <button id="engFit" type="button" title="Show a whole page">Page</button>
     </div>
+    <div class="eng-hist" role="group" aria-label="Undo and redo">
+      <button id="engUndo" type="button" aria-label="Undo" title="Undo (⌘Z)" disabled></button>
+      <button id="engRedo" type="button" aria-label="Redo" title="Redo (⌘⇧Z)" disabled></button>
+    </div>
     <span class="eng-flex"></span>
     <button id="engFonts" class="eng-btn" type="button" title="Set every text on the page in one font"><span class="eng-aa">Aa</span><span class="eng-bl">All fonts</span></button>
-    <button id="engRevert" class="eng-btn" type="button" title="Undo every change made in the page editor for this tune">Revert</button>
+    <button id="engRevert" class="eng-btn" type="button" title="Go back to the original engraving: every change made here for this tune">Revert</button>
     <button id="engExport" class="eng-btn primary" type="button" title="Export this layout as a PDF (⌘⇧P)">Export PDF</button>
     <button id="engPanelBtn" class="ib" type="button" aria-label="Show or hide the layout settings" title="Layout settings"></button>
   </header>
@@ -1504,21 +1515,36 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
       <div class="set-row"><span class="slab">Paper colour</span><span class="selwrap"><select id="egPaper" class="libsel"><option value="white">White</option><option value="cream">Warm cream</option><option value="gray">Light gray</option><option value="blue">Pale blue</option></select></span></div>
       <div class="set-row"><span class="slab">Each tune on a new page</span><label class="switch"><input type="checkbox" id="egNewPage"><i></i></label></div>
       <div class="set-row"><span class="slab">Footer text</span><label class="switch"><input type="checkbox" id="egFooter"><i></i></label></div>
-      <div class="set-row eng-wide"><input id="egFootText" class="eng-input" type="text" maxlength="120" placeholder="Footer text" aria-label="Footer text for this tune"></div>
+      <div class="set-row eng-wide eng-tune"><input id="egFootText" class="eng-input" type="text" maxlength="120" placeholder="Footer text" aria-label="Footer text for this tune"></div>
+      <div class="set-row"><span class="slab">Line above the footer</span><label class="switch"><input type="checkbox" id="egRule"><i></i></label></div>
       <div class="set-row"><span class="slab">Page numbers</span><label class="switch"><input type="checkbox" id="egNums"><i></i></label></div>
+      <div class="set-row"><span class="slab">Number position</span><span class="selwrap"><select id="egNumPos" class="libsel"><option value="right">Right</option><option value="center">Centre</option><option value="outside">Outside edge</option></select></span></div>
+      <div class="set-row"><span class="slab">Number style</span><span class="selwrap"><select id="egNumStyle" class="libsel"><option value="of">1 / 4</option><option value="plain">1</option></select></span></div>
+      <div class="set-row"><span class="slab">Number the first page</span><label class="switch"><input type="checkbox" id="egNumFirst"><i></i></label></div>
+      <div class="set-row"><span class="slab">Running header<small>the title at the top of later pages</small></span><label class="switch"><input type="checkbox" id="egHeader"><i></i></label></div>
+      <div class="set-row"><span class="slab">Fill each page<small>spread the systems to the bottom margin</small></span><label class="switch"><input type="checkbox" id="egJustify"><i></i></label></div>
+      <div class="set-row eng-tune"><span class="slab">Copyright line<small>at the foot of the first page · <button type="button" id="egCopySym" class="eng-link">add ©</button></small></span></div>
+      <div class="set-row eng-wide eng-tune"><input id="egCopy" class="eng-input" type="text" maxlength="160" placeholder="© 2026 Your name · All rights reserved" aria-label="Copyright line for this tune"></div>
+      <div class="eng-tune">
       <div class="pop-title">MUSIC</div>
       <div class="set-row"><span class="slab">Staff size</span><input type="range" id="egStaff" min="60" max="140" step="1" value="100"><span class="sval" id="egStaffVal">100%</span></div>
       <div class="set-row"><span class="slab">Staves in a system<small>space between them · <button type="button" id="egInnerAuto" class="eng-link">auto</button></small></span><input type="range" id="egInner" min="0" max="140" step="1" value="34"><span class="sval" id="egInnerVal">auto</span></div>
       <div class="set-row"><span class="slab">Between systems</span><input type="range" id="egGap" min="0" max="60" step="1" value="8"><span class="sval" id="egGapVal">8pt</span></div>
+      <div class="set-row"><span class="slab">Slur thickness</span><input type="range" id="egSlurW" min="0.5" max="2" step="0.05" value="1"><span class="sval" id="egSlurWVal">100%</span></div>
       <div class="pop-title">BAR NUMBERS</div>
       <div class="set-row"><span class="slab">Show</span><span class="selwrap"><select id="egBars" class="libsel"><option value="off">Off</option><option value="system">At each system</option><option value="1">Every bar</option><option value="2">Every 2 bars</option><option value="4">Every 4 bars</option><option value="5">Every 5 bars</option><option value="8">Every 8 bars</option><option value="10">Every 10 bars</option></select></span></div>
       <div class="set-row"><span class="slab">In a box</span><label class="switch"><input type="checkbox" id="egBarBox"><i></i></label></div>
       <div class="eng-acts"><button type="button" id="egBarFont" class="eng-act">Bar number font…</button></div>
       <div class="pop-title">TEXT</div>
       <div class="set-row"><span class="slab">All text size</span><input type="range" id="egText" min="60" max="160" step="5" value="100"><span class="sval" id="egTextVal">100%</span></div>
+      <div class="set-row"><span class="slab">Part labels in a box<small>rehearsal letters (P:)</small></span><label class="switch"><input type="checkbox" id="egPartBox"><i></i></label></div>
       <div id="egCats"></div>
+      <div class="pop-title">HOUSE STYLE</div>
+      <div class="eng-hint" id="egHouseNote"></div>
+      <div class="eng-acts"><button type="button" id="egHouseSave" class="eng-act">Save this look as the house style</button><button type="button" id="egHouseClear" class="eng-act">Clear</button></div>
+      </div>
       <div class="pop-title">VIEW</div>
-      <div class="set-row"><span class="slab">Scroll wheel zooms<small>off: it scrolls, and ⌘ or pinch zooms</small></span><label class="switch"><input type="checkbox" id="egWheel" checked><i></i></label></div>
+      <div class="eng-hint">Scroll to move through the pages. Hold ⇧ while scrolling — or pinch — to zoom. ⌘Z undoes, ⌘⇧Z redoes.</div>
       <div class="pop-foot">Everything here changes only the PDF, and is kept for this tune on this device. The Score view and your ABC stay exactly as they are.</div>
     </aside>
   </div>
@@ -1603,6 +1629,7 @@ const IC={
   info:I('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   warn:I('<path d="M12 4 2.8 19.5h18.4L12 4z"/><path d="M12 10v4M12 17h.01"/>'),
   undo:I('<path d="M4 10h11a5 5 0 0 1 0 10h-3"/><path d="M8 6 4 10l4 4"/>'),
+  redo:I('<path d="M20 10H9a5 5 0 0 0 0 10h3"/><path d="m16 6 4 4-4 4"/>'),
   page:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M8.5 11h7M8.5 13.5h7M8.5 16h7"/><ellipse cx="10.6" cy="16" rx="1.5" ry="1.15" fill="currentColor" stroke="none"/>'),
   pdf:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 15.5h6"/>'),
   play:I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4"/>'),
@@ -1720,7 +1747,8 @@ const KEY="codeabc.v1";
 const DEF_PREFS={theme:"midnight",mode:"write",fontSize:15,lineNumbers:true,autoPair:true,followLine:true,crt:true,sound:true,type:false,mixAudio:true,sort:"edited",filter:"folder",font:"sf",lastFolder:null,
   scoreScale:100,readMargin:6,scoreColors:"theme",autoScroll:true,
   instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,
-  pdfSize:"letter",pdfOrient:"portrait",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true};
+  pdfSize:"letter",pdfOrient:"portrait",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true,
+  pdfNumPos:"right",pdfNumStyle:"of",pdfNumFirst:true,pdfHeader:false,pdfJustify:false,pdfRule:true};
 let notes=[],folders=[],activeId=null,prefs={...DEF_PREFS},storageOK=true;
 const ui={query:"",folderId:null,selectMode:false,selection:new Set(),sbOpen:window.innerWidth>=900,mode:"write",setTab:"appearance",infoTab:"start"};
 let dragging=null,saveT=null,prevCur=-1,dlgSubmit=null;
@@ -1954,7 +1982,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.6";
+const APP_VERSION="v3.7";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -5562,12 +5590,19 @@ function engRec(n,make){
   if(r)r.path=engPathOf(n);
   return r||null;
 }
+/* the house style: fonts, sizes, spacing and bar numbers every tune starts from (a tune's own settings win) */
+const ENG_HOUSE_KEY="codeabc.engrave.house";
+const ENG_STYLE=["fonts","text","staff","inner","gap","bars","barBox","partBox","slurW"];
+let ENGH=null;
+try{ENGH=JSON.parse(localStorage.getItem(ENG_HOUSE_KEY)||"null");}catch(_){ENGH=null;}
+function engSaveHouse(){try{if(ENGH)localStorage.setItem(ENG_HOUSE_KEY,JSON.stringify(ENGH));else localStorage.removeItem(ENG_HOUSE_KEY);}catch(_){}}
 function engOpts(n){
-  const r=engRec(n,false)||{};
+  const r0=engRec(n,false)||{},h=ENGH||{},r={...h,...r0,fonts:{...(h.fonts||{}),...(r0.fonts||{})}};
   return{fonts:r.fonts||{},text:r.text||100,staff:r.staff??null,inner:r.inner??null,gap:r.gap??null,gaps:r.gaps||{},breaks:r.breaks||{},
-    sgaps:r.sgaps||{},slurs:r.slurs||{},moves:r.moves||{},bars:r.bars||"off",barBox:!!r.barBox,footer:r.footer??null};
+    sgaps:r.sgaps||{},slurs:r.slurs||{},moves:r.moves||{},bars:r.bars||"off",barBox:!!r.barBox,footer:r.footer??null,
+    hidden:r.hidden||{},scales:r.scales||{},slurW:r.slurW||1,partBox:!!r.partBox,copyright:r.copyright??""};
 }
-function engTouch(n){const r=engRec(n,true);["fonts","gaps","breaks","sgaps","slurs","moves"].forEach(k=>{if(!r[k]||typeof r[k]!=="object")r[k]={};});return r;}
+function engTouch(n){const r=engRec(n,true);["fonts","gaps","breaks","sgaps","slurs","moves","hidden","scales"].forEach(k=>{if(!r[k]||typeof r[k]!=="object")r[k]={};});return r;}
 function engHasEdits(n){const r=engRec(n,false);return!!r&&Object.keys(r).some(k=>k!=="path"&&(typeof r[k]!=="object"||Object.keys(r[k]||{}).length));}
 
 /* ---------- fonts ---------- */
@@ -5694,8 +5729,9 @@ function engSlurPts(d){
   const o1=[n[2],n[3]],o2=[n[4],n[5]],i2=[n[8],n[9]],i1=[n[10],n[11]];
   return{P0:[n[0],n[1]],C1:[(o1[0]+i1[0])/2,(o1[1]+i1[1])/2],C2:[(o2[0]+i2[0])/2,(o2[1]+i2[1])/2],P3:[n[6],n[7]],k1:(o1[1]-i1[1])/2,k2:(o2[1]-i2[1])/2};
 }
-function engSlurD(d,o){
+function engSlurD(d,o,w){
   const p=engSlurPts(d);if(!p)return null;
+  const tw=(w||1)*(+o.w||1);p.k1*=tw;p.k2*=tw;   /* how thick it is in the middle */
   const add=(q,v)=>[q[0]+(v?+v[0]||0:0),q[1]+(v?+v[1]||0:0)];
   const A=add(p.P0,o.a),B=add(p.C1,o.b),C=add(p.C2,o.c),D=add(p.P3,o.d);
   const f=q=>q[0].toFixed(2)+" "+q[1].toFixed(2);
@@ -5746,6 +5782,7 @@ function engShiftBelow(svg,mid,dy,k,vmap){
 }
 /* the box is measured from the text's own length and size (a text's bounding box can come back far too big) */
 function engBox(t){
+  if(t.tagName!=="text"){const x=t.querySelector("text");if(!x)return;t=x;}
   let w=0;try{w=t.getComputedTextLength();}catch(_){}
   const fs=parseFloat(t.getAttribute("font-size"))||12,x=parseFloat(t.getAttribute("x")),y=parseFloat(t.getAttribute("y"));
   if(!w||!Number.isFinite(x)||!Number.isFinite(y))return;
@@ -5759,17 +5796,26 @@ function engBox(t){
   t.parentNode.insertBefore(r,t);
 }
 /* this tune's own changes, on a fresh copy of its engraving */
-function engApply(root,E){
+/* a mark's transform: where it was moved to, then its own placement, then its size */
+const engTf=(el,x,y)=>(((x||y)?`translate(${+(+x).toFixed(2)} ${+(+y).toFixed(2)}) `:"")+(el.dataset.t0||"")+" "+(el.dataset.ts||"")).trim();
+function engApply(root,E,edit){
   [...root.children].forEach((div,t)=>[...div.querySelectorAll("svg")].forEach((svg,s)=>{
     const pre=t+":"+s+":";
-    svg.querySelectorAll("path.abcjs-slur[data-ek]").forEach(p=>{const o=E.slurs[pre+p.dataset.ek.slice(5)];if(o){const d=engSlurD(p.getAttribute("d"),o);if(d)p.setAttribute("d",d);}});
-    svg.querySelectorAll("[data-ek]").forEach(el=>{const m=E.moves[pre+el.dataset.ek];if(m&&(m[0]||m[1]))el.setAttribute("transform",(`translate(${+m[0]} ${+m[1]}) `+(el.dataset.t0||"")).trim());});
+    svg.querySelectorAll("path.abcjs-slur[data-ek]").forEach(p=>{const o=E.slurs[pre+p.dataset.ek.slice(5)];if(o||E.slurW!==1){const d=engSlurD(p.getAttribute("d"),o||{},E.slurW);if(d)p.setAttribute("d",d);}});
+    svg.querySelectorAll("[data-ek]").forEach(el=>{
+      const key=pre+el.dataset.ek,m=E.moves[key],k=+E.scales[key]||1;
+      if(E.hidden[key]){if(edit)el.classList.add("eng-hidden");else{el.remove();return;}}
+      if(k!==1){let b=null;try{b=el.getBBox();}catch(_){}
+        if(b&&b.width+b.height>0){const cx=b.x+b.width/2,cy=b.y+b.height/2;el.dataset.ts=`translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${k}) translate(${(-cx).toFixed(2)} ${(-cy).toFixed(2)})`;}}
+      if(m&&(m[0]||m[1])||el.dataset.ts)el.setAttribute("transform",engTf(el,m?+m[0]:0,m?+m[1]:0));
+    });
     const st=engStaves(svg);
     if(st.length>1&&Object.keys(E.sgaps).some(x=>x.startsWith(pre))){
       const vmap=engVoiceStaff(svg,st);
       for(let k=st.length-2;k>=0;k--){const dy=+E.sgaps[pre+k]||0;if(dy)engShiftBelow(svg,(st[k].bot+st[k+1].top)/2,dy,k,vmap);}
     }
     if(E.barBox)svg.querySelectorAll("[data-ek^='bar:']").forEach(engBox);
+    if(E.partBox)svg.querySelectorAll("[data-ek^='parts:']").forEach(engBox);
   }));
 }
 
@@ -5804,15 +5850,17 @@ async function engBase(n,E,cw,paper){
 function engPage(){
   const P=prefs,pg=PDF_PAGES[P.pdfSize]||PDF_PAGES.letter;
   let W=pg[0],H=pg[1];if(P.pdfOrient==="landscape")[W,H]=[H,W];
-  const M=PDF_MARGINS[P.pdfMargin]||54,footH=(P.pdfFooter||P.pdfNums)?22:0;
-  return{W,H,M,footH,bottom:H-M-footH,cw:W-M*2,paper:PDF_PAPERS[P.pdfPaper]||"#ffffff"};
+  const M=PDF_MARGINS[P.pdfMargin]||54,footH=(P.pdfFooter||P.pdfNums)?22:0,headH=P.pdfHeader?16:0;
+  return{W,H,M,footH,headH,bottom:H-M-footH,cw:W-M*2,paper:PDF_PAPERS[P.pdfPaper]||"#ffffff"};
 }
 /* every system of every tune, placed on pages (in pt) */
-async function engLayout(list,holder){
-  const P=prefs,G=engPage(),{M,bottom,cw}=G;
+async function engLayout(list,holder,edit){
+  const P=prefs,G=engPage(),{M,cw}=G;
   holder.innerHTML="";
-  const pages=[];let page,y=M,first=true;
-  const newPage=()=>{page={items:[]};pages.push(page);y=M;};
+  /* a copyright line takes a little room at the foot of the first page */
+  const copy=String(engOpts(list[0]).copyright||"").trim(),copyH=copy?16:0;
+  const pages=[];let page,y=M,first=true,top=M,bottom=G.bottom-copyH;
+  const newPage=()=>{const n=pages.length;page={items:[]};pages.push(page);top=M+(n&&G.headH?G.headH:0);y=top;bottom=G.bottom-(n?0:copyH);page.bottom=bottom;};
   newPage();
   const bases=[];
   for(const n of list){
@@ -5822,13 +5870,13 @@ async function engLayout(list,holder){
     box.style.width=Math.ceil(cw/px2pt)+40+"px";
     B.frag.forEach(d=>box.appendChild(d.cloneNode(true)));
     holder.appendChild(box);
-    engApply(box,E);
+    engApply(box,E,edit);
     layoutSystems(box,false);
     [...box.children].forEach((div,t)=>{
       const svgs=[...div.querySelectorAll("svg")];
       if(!svgs.length)return;
-      if(!first&&(P.pdfNewPage||y>M+1&&y+gap*2>bottom))newPage();
-      else if(!first&&y>M)y+=gap*2.5;
+      if(!first&&(P.pdfNewPage||y>top+1&&y+gap*2>bottom)){newPage();page.tuneStart=true;}
+      else if(!first&&y>top)y+=gap*2.5;
       first=false;
       const dims=svgs.map(svg=>[parseFloat(svg.getAttribute("width"))||svg.getBoundingClientRect().width,parseFloat(svg.getAttribute("height"))||svg.getBoundingClientRect().height]);
       const headOnly=svgs.map(svg=>!svg.querySelector("g.abcjs-staff"));
@@ -5837,23 +5885,42 @@ async function engLayout(list,holder){
         if(!sw||!sh)return;
         const k=t+":"+s,w=sw*px2pt,h=sh*px2pt,extra=+E.gaps[k]||0;
         const nk=t+":"+(s+1),withNext=headOnly[s]&&s+1<svgs.length;
-        if((E.breaks[k]||withNext&&E.breaks[nk])&&y>M+1&&!(s&&headOnly[s-1]))newPage();
-        y=Math.max(M,y+extra);
+        if((E.breaks[k]||withNext&&E.breaks[nk])&&y>top+1&&!(s&&headOnly[s-1])){newPage();page.forced=true;}
+        y=Math.max(top,y+extra);
         /* a title block is never left alone at the foot of a page */
         const need=h+(withNext?gap+dims[s+1][1]*px2pt+(+E.gaps[nk]||0):0);
-        if(y+need>bottom&&y>M+1){newPage();y=Math.max(M,y+Math.max(0,extra));}
+        if(y+need>bottom&&y>top+1){newPage();y=Math.max(top,y+Math.max(0,extra));}
         const vb=(svg.getAttribute("viewBox")||"0 0 0 0").split(/\s+/).map(Number);
-        page.items.push({svg,x:M+(cw-w)/2,y,w,h,n,t,s,key:k,px2pt,vy:vb[1]||0,E});
+        page.items.push({svg,x:M+(cw-w)/2,y,w,h,n,t,s,key:k,px2pt,vy:vb[1]||0,E,head:headOnly[s]});
         y+=h+gap;
       });
     });
   }
-  return{...G,pages,list,bases};
+  /* fill each page: the systems are spread down to the bottom margin (not the last page of a tune) */
+  if(P.pdfJustify)pages.forEach((pg,i)=>{
+    const nx=pages[i+1],its=pg.items;
+    if(!nx||nx.tuneStart||its.length<2)return;
+    const last=its[its.length-1],slack=pg.bottom-(last.y+last.h);
+    const slots=its.slice(1).filter((it,j)=>!its[j].head).length;
+    if(slack<=.5||!slots||slack>(pg.bottom-M)*.45)return;
+    let add=0;its.forEach((it,j)=>{if(j&&!its[j-1].head)add+=slack/slots;it.y+=add;});
+  });
+  return{...G,pages,list,bases,copy,copyY:G.bottom-4};
 }
 function engFooterText(L,i){
   const E=engOpts(L.list[0]),one=L.list.length===1;
   if(one&&E.footer!=null)return E.footer;
   return one?"codeABC · "+titleOf(L.list[0]):`codeABC · ${L.list.length} tunes`;
+}
+/* what goes in the margins of page i (1-based): footer text, page number, running header */
+function engMarks(L,i){
+  const P=prefs,n=L.pages.length,out={l:"",c:"",r:"",head:""};
+  const num=P.pdfNums&&(i>1||P.pdfNumFirst!==false)?(P.pdfNumStyle==="plain"?String(i):`${i} / ${n}`):"";
+  const pos=P.pdfNumPos==="center"?"c":P.pdfNumPos==="outside"?(i%2?"r":"l"):"r";
+  if(num)out[pos]=num;
+  if(P.pdfFooter){const t=engFooterText(L,i);if(pos==="l")out.r=t;else out.l=t;}
+  if(P.pdfHeader&&i>1){const pg=L.pages[i-1],it=pg&&pg.items[0];out.head=it?titleOf(it.n):"";}
+  return out;
 }
 /* every font a PDF needs, embedded */
 async function engPdfFonts(doc,root,extra){
@@ -5887,12 +5954,12 @@ async function exportPDF(ids){
   try{
     await loadScript("vendor/jspdf.umd.min.js");
     await loadScript("vendor/svg2pdf.umd.min.js");
-    const L=await engLayout(list,holder),{W,H,M,footH,paper}=L,P=prefs;
+    const L=await engLayout(list,holder,false),{W,H,M,footH,paper}=L,P=prefs;
     const orient=H>=W?"portrait":"landscape";
     const doc=new window.jspdf.jsPDF({unit:"pt",format:[W,H],orientation:orient,compress:true});
     doc.setProperties({title:list.length===1?titleOf(list[0]):`${list.length} tunes`,creator:"codeABC"});
     const FE=engOpts(list[0]),FF=engFontOf(FE,"footer",FOOT_BASE),fst=engSt(FF.bold,FF.ital);
-    await engPdfFonts(doc,holder,FF.fam?[[FF.fam,fst]]:[]);
+    await engPdfFonts(doc,holder,FF.fam?[[FF.fam,fst]].concat(P.pdfHeader?[[FF.fam,FF.bold?"bolditalic":"italic"]]:[]):[]);
     const paint=()=>{if(paper!=="#ffffff"){doc.setFillColor(paper);doc.rect(0,0,W,H,"F");}};
     for(let i=0;i<L.pages.length;i++){
       if(i)doc.addPage([W,H],orient);
@@ -5900,15 +5967,21 @@ async function exportPDF(ids){
       for(const it of L.pages[i].items)await doc.svg(it.svg,{x:it.x,y:it.y,width:it.w,height:it.h});
     }
     const pages=doc.getNumberOfPages(),cw=W-M*2;
+    const setF=(sz,ital)=>{const st=ital?(FF.bold?"bolditalic":"italic"):fst;if(FF.fam)doc.setFont(FF.fam,st);else doc.setFont("helvetica",st);doc.setFontSize(sz);};
+    const fit=(t,max)=>{while(t&&doc.getTextWidth(t)>max&&t.length>4)t=t.slice(0,-2);return t;};
     for(let i=1;i<=pages;i++){
       doc.setPage(i);
-      if(!footH)continue;
-      const fy=H-M*.55;
-      doc.setDrawColor(200,203,210);doc.setLineWidth(.5);doc.line(M,fy-11,W-M,fy-11);
-      if(FF.fam)doc.setFont(FF.fam,fst);else doc.setFont("helvetica",fst);
-      doc.setFontSize(FF.size*FE.text/100);doc.setTextColor(120,124,132);
-      if(P.pdfFooter){let t=engFooterText(L,i);while(t&&doc.getTextWidth(t)>cw-60&&t.length>4)t=t.slice(0,-2);if(t)doc.text(t,M,fy);}
-      if(P.pdfNums)doc.text(`${i} / ${pages}`,W-M,fy,{align:"right"});
+      const mk=engMarks(L,i),fsz=FF.size*FE.text/100;
+      if(footH){
+        const fy=H-M*.55;
+        if(P.pdfRule!==false){doc.setDrawColor(200,203,210);doc.setLineWidth(.5);doc.line(M,fy-11,W-M,fy-11);}
+        setF(fsz);doc.setTextColor(120,124,132);
+        if(mk.l)doc.text(fit(mk.l,cw-60),M,fy);
+        if(mk.c)doc.text(mk.c,W/2,fy,{align:"center"});
+        if(mk.r)doc.text(fit(mk.r,cw-60),W-M,fy,{align:"right"});
+      }
+      if(mk.head){setF(fsz,true);doc.setTextColor(120,124,132);doc.text(fit(mk.head,cw),W/2,M*.55+fsz*.35,{align:"center"});}
+      if(i===1&&L.copy){setF(fsz*.95);doc.setTextColor(90,94,102);doc.text(fit(L.copy,cw),W/2,L.copyY,{align:"center"});}
     }
     const d=new Date().toISOString().slice(0,10);
     const name=list.length===1?slug(titleOf(list[0]))+".pdf":`codeabc-${list.length}-tunes-${d}.pdf`;
@@ -5921,34 +5994,41 @@ async function exportPDF(ids){
 }
 
 /* ============================== the page editor ============================== */
-const EG={open:false,n:null,L:null,z:1,sel:null,holder:null,busy:false,again:false,drag:null,wheelZoom:true};
+const EG={open:false,n:null,list:[],multi:false,L:null,z:1,sel:null,holder:null,busy:false,again:false,drag:null};
 const ZMIN=.3,ZMAX=6,Z100=96/72;   /* 100% = the page at its printed size on a 96 dpi screen */
 let engEl={};
-function engOpen(){
-  const n=activeNote();
-  if(!n){toast("Open a tune first",{icon:IC.warn});return;}
+/* every PDF is made here: the editor opens on the tunes, shows the pages, and exports them.
+   One tune can be fine-tuned mark by mark; several tunes are a preview with the page settings. */
+function engOpen(ids){
+  if(!Array.isArray(ids))ids=null;
+  if(EG.open)engClose(true);
+  const list=(ids&&ids.length?ids:[activeId]).map(byId).filter(n=>n&&n.content.trim());
+  if(!list.length){toast(ids&&ids.length>1||activeNote()?"Nothing to lay out yet — write some ABC first":"Open a tune first",{icon:IC.warn});return;}
   if(!hasABC()){toast("The score engine didn’t load",{kind:"danger",icon:IC.warn});return;}
-  if(!n.content.trim()){toast("Nothing to lay out yet — write some ABC first",{icon:IC.warn});return;}
   closePop();if(PB.playing)pause();
-  EG.n=n;EG.open=true;EG.sel=null;EG.fitted=false;
+  const n=list[0];
+  EG.n=n;EG.list=list;EG.multi=list.length>1;EG.open=true;EG.sel=null;EG.fitted=false;
+  engEl.wrap.classList.toggle("multi",EG.multi);
+  engHistReset();
   EG.holder=document.createElement("div");EG.holder.className="eng-hold";
   EG.holder.style.cssText="position:fixed;left:-20000px;top:0;visibility:hidden;color:#000;background:#fff;";
   document.body.appendChild(EG.holder);
   engEl.wrap.hidden=false;
-  engEl.sub.textContent=titleOf(n);
+  engEl.sub.textContent=EG.multi?`${list.length} tunes · ${list.map(titleOf).join(", ")}`:titleOf(n);
   app.classList.add("engraving");
   engPanelSync();engSelPanel();
   engEl.pages.innerHTML=`<div class="eng-wait">Laying out the pages…</div>`;
   requestAnimationFrame(()=>engRelayout());
   sfx("open");
 }
-function engClose(){
+function engClose(quiet){
   if(!EG.open)return;
+  engHistFlush();
   EG.open=false;EG.sel=null;EG.drag=null;
   engEl.wrap.hidden=true;app.classList.remove("engraving");
   engEl.pages.innerHTML="";
   if(EG.holder){EG.holder.remove();EG.holder=null;}
-  closePop();sfx("tap");
+  closePop();if(!quiet)sfx("tap");
 }
 async function engRelayout(){
   if(!EG.open)return;
@@ -5957,7 +6037,7 @@ async function engRelayout(){
   try{
     do{
       EG.again=false;
-      const L=await engLayout([EG.n],EG.holder);
+      const L=await engLayout(EG.list,EG.holder,true);
       if(!EG.open)break;
       EG.L=L;engPaint();
     }while(EG.again&&EG.open);
@@ -5969,7 +6049,45 @@ function engCommit(now){
   engSave();
   clearTimeout(engCommitT);
   if(now)engRelayout();else engCommitT=setTimeout(engRelayout,90);
-  engPanelSync();
+  engPanelSync();engHistPush();
+}
+
+/* ---------- undo and redo: snapshots of this tune's layout and the page settings ---------- */
+const ENG_PREFS=["pdfSize","pdfOrient","pdfMargin","pdfPaper","pdfNewPage","pdfFooter","pdfNums","pdfNumPos","pdfNumFirst","pdfNumStyle","pdfHeader","pdfJustify","pdfRule"];
+const EH={stack:[],i:0,t:0};
+function engSnap(){
+  const e={};EG.list.forEach(n=>{const r=ENG[n.id];e[n.id]=r?JSON.parse(JSON.stringify(r)):null;});
+  const p={};ENG_PREFS.forEach(k=>{p[k]=prefs[k];});
+  return JSON.stringify({e,p,h:ENGH});
+}
+function engHistReset(){clearTimeout(EH.t);EH.t=0;EH.stack=[engSnap()];EH.i=0;engHistUI();}
+function engHistNow(){
+  EH.t=0;if(!EG.open)return;
+  const s=engSnap();if(s===EH.stack[EH.i])return;
+  EH.stack.splice(EH.i+1);EH.stack.push(s);
+  if(EH.stack.length>150)EH.stack.shift();
+  EH.i=EH.stack.length-1;engHistUI();
+}
+/* quick runs of changes (a slider being dragged) are one step */
+function engHistPush(){clearTimeout(EH.t);EH.t=setTimeout(engHistNow,320);engHistUI(true);}
+function engHistFlush(){if(EH.t){clearTimeout(EH.t);engHistNow();}}
+function engHistUI(pending){
+  if(!engEl.undo)return;
+  engEl.undo.disabled=!(EH.i>0||pending||EH.t);engEl.redo.disabled=!!(pending||EH.t)||EH.i>=EH.stack.length-1;
+}
+function engHistGo(d){
+  if(!EG.open)return false;
+  engHistFlush();
+  const j=EH.i+d;if(j<0||j>=EH.stack.length){sfx("error");return false;}
+  EH.i=j;
+  const S=JSON.parse(EH.stack[j]);
+  for(const id in S.e){if(S.e[id])ENG[id]=S.e[id];else delete ENG[id];}
+  ENG_PREFS.forEach(k=>{if(S.p[k]===undefined)delete prefs[k];else prefs[k]=S.p[k];});
+  ENGH=S.h||null;engSaveHouse();
+  persist();engSyncSettings();engSave();
+  EG.sel=null;engSelPanel();engPanelSync();engRelayout();engHistUI();
+  sfx("tap");
+  return true;
 }
 function engPaint(){
   const L=EG.L,sc=engEl.scroll,st=sc.scrollTop,sl=sc.scrollLeft;
@@ -5978,14 +6096,15 @@ function engPaint(){
   EG.pagesEls=L.pages.map((pg,i)=>{
     const d=document.createElement("div");d.className="eng-page";d.style.background=L.paper;d.dataset.p=i;
     pg.items.forEach(it=>{it.svg.classList.add("eng-sys");d.appendChild(it.svg);});
+    const FE=engOpts(EG.n),FF=engFontOf(FE,"footer",FOOT_BASE),mk=engMarks(L,i+1);
+    const face=f=>{f.style.fontFamily=FF.fam?engCss(FF.fam):"Helvetica, Arial, sans-serif";f.style.fontWeight=FF.bold?"700":"400";f.style.fontStyle=FF.ital?"italic":"normal";f.dataset.size=FF.size*FE.text/100;};
     if(L.footH){
-      const f=document.createElement("div");f.className="eng-foot";
-      const FE=engOpts(EG.n),FF=engFontOf(FE,"footer",FOOT_BASE);
-      f.innerHTML=`<span class="ef-l" data-cat="footer">${prefs.pdfFooter?esc(engFooterText(L,i+1)):""}</span><span class="ef-r" data-cat="footer">${prefs.pdfNums?`${i+1} / ${L.pages.length}`:""}</span>`;
-      f.style.fontFamily=FF.fam?engCss(FF.fam):"Helvetica, Arial, sans-serif";f.style.fontWeight=FF.bold?"700":"400";f.style.fontStyle=FF.ital?"italic":"normal";
-      f.dataset.size=FF.size*FE.text/100;
-      d.appendChild(f);
+      const f=document.createElement("div");f.className="eng-foot"+(prefs.pdfRule===false?" norule":"");
+      f.innerHTML=`<span class="ef-l" data-cat="footer">${esc(mk.l)}</span><span class="ef-c" data-cat="footer">${esc(mk.c)}</span><span class="ef-r" data-cat="footer">${esc(mk.r)}</span>`;
+      face(f);d.appendChild(f);
     }
+    if(mk.head){const f=document.createElement("div");f.className="eng-head";f.innerHTML=`<span data-cat="footer">${esc(mk.head)}</span>`;face(f);f.style.fontStyle="italic";d.appendChild(f);}
+    if(!i&&L.copy){const f=document.createElement("div");f.className="eng-copy";f.innerHTML=`<span data-cat="footer">${esc(L.copy)}</span>`;face(f);f.dataset.size=+f.dataset.size*.95;f.style.fontStyle="normal";d.appendChild(f);}
     engEl.pages.appendChild(d);
     return d;
   });
@@ -5993,6 +6112,7 @@ function engPaint(){
   if(!EG.fitted){EG.fitted=true;engFit(true);}else engZoomApply();
   if(keep.length){sc.scrollTop=st;sc.scrollLeft=sl;}
   engEl.count.textContent=`${L.pages.length} page${L.pages.length===1?"":"s"}`;
+  engHistUI();
   engPanelSync();
   if(EG.sel&&EG.sel.type!=="el")engSelPanel();
 }
@@ -6004,6 +6124,11 @@ function engZoomApply(){
     L.pages[i].items.forEach(it=>{const s=it.svg.style;s.left=it.x*z+"px";s.top=it.y*z+"px";s.width=it.w*z+"px";s.height=it.h*z+"px";s.transform="";});
     const f=d.querySelector(".eng-foot");
     if(f){const fy=L.H-L.M*.55,fs=+f.dataset.size||8;f.style.left=L.M*z+"px";f.style.right=L.M*z+"px";f.style.top=(fy-11)*z+"px";f.style.height=11*z+"px";f.style.fontSize=fs*z+"px";f.style.borderTopWidth=Math.max(.5,.5*z)+"px";}
+    /* the running header and the copyright line: their baselines where the PDF puts them */
+    const hd=d.querySelector(".eng-head");
+    if(hd){const fs=+hd.dataset.size||8,by=L.M*.55+fs*.35;Object.assign(hd.style,{left:L.M*z+"px",right:L.M*z+"px",top:(by-fs*.82)*z+"px",fontSize:fs*z+"px",lineHeight:fs*z+"px"});}
+    const cp=d.querySelector(".eng-copy");
+    if(cp){const fs=+cp.dataset.size||8;Object.assign(cp.style,{left:L.M*z+"px",right:L.M*z+"px",top:(L.copyY-fs*.82)*z+"px",fontSize:fs*z+"px",lineHeight:fs*z+"px"});}
   });
   engEl.zv.textContent=Math.round(z/Z100*100)+"%";
   engHandles();engSelPaint();engBars();
@@ -6034,7 +6159,7 @@ function engBarInit(bar,vert){
     const up=()=>{bar.classList.remove("drag");bar.removeEventListener("pointermove",mv);bar.removeEventListener("pointerup",up);bar.removeEventListener("pointercancel",up);};
     bar.addEventListener("pointermove",mv);bar.addEventListener("pointerup",up);bar.addEventListener("pointercancel",up);
   });
-  /* the wheel over a scroll bar scrolls (on the page it zooms) */
+  /* the wheel over a scroll bar scrolls */
   bar.addEventListener("wheel",e=>{e.preventDefault();const d=(e.deltaMode===1?16:1)*(vert?e.deltaY||e.deltaX:e.deltaX||e.deltaY);set((vert?sc.scrollTop:sc.scrollLeft)+d);},{passive:false});
 }
 function engFit(width){
@@ -6143,6 +6268,7 @@ function engSelPaintSoft(){cancelAnimationFrame(engSoftT);engSoftT=requestAnimat
 function engHandles(){
   const ov=engEl.over,L=EG.L;if(!ov||!L)return;
   ov.querySelectorAll(".eng-gh,.eng-guide").forEach(e=>e.remove());
+  if(EG.multi)return;
   const z=EG.z;
   L.pages.forEach((pg,pi)=>{
     const pd=EG.pagesEls[pi],ox=pd.offsetLeft,oy=pd.offsetTop;
@@ -6201,9 +6327,9 @@ function engGapDrag(e,it,type,k){
 function engPointerDown(e){
   if(e.button>0)return;
   if(e.target.closest(".eng-gh,.eng-sh"))return;
-  const foot=e.target.closest(".eng-foot span");
-  if(foot&&foot.textContent){engSelect({type:"cat",cat:"footer"});return;}
-  const el=engPick(e.clientX,e.clientY,e.target);
+  const foot=e.target.closest(".eng-foot span,.eng-head span,.eng-copy span");
+  if(foot&&foot.textContent&&!EG.multi){engSelect({type:"cat",cat:"footer"});return;}
+  const el=EG.multi?null:engPick(e.clientX,e.clientY,e.target);
   const sc=engEl.scroll,x0=e.clientX,y0=e.clientY;
   if(!el){
     /* empty paper or the desk: a mouse drags the view around; a tap clears the selection */
@@ -6224,7 +6350,7 @@ function engPointerDown(e){
     if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<4)return;
     if(!moved){moved=true;EG.sel=sel;engSelPanel();}
     nx=+m[0]+(ev.clientX-x0)*sc2;ny=+m[1]+(ev.clientY-y0)*sc2;
-    el.setAttribute("transform",(`translate(${nx.toFixed(2)} ${ny.toFixed(2)}) `+(el.dataset.t0||"")).trim());
+    el.setAttribute("transform",engTf(el,nx,ny));
     engSelPaintSoft();
   };
   const upF=()=>{engEl.pages.removeEventListener("pointermove",mv);engEl.pages.removeEventListener("pointerup",upF);engEl.pages.removeEventListener("pointercancel",upF);EG.drag=null;
@@ -6245,7 +6371,7 @@ function engNudge(dx,dy){
 function engReset(){
   const sel=EG.sel;if(!sel)return false;
   const E=engTouch(EG.n);
-  if(sel.type==="el"){delete E.moves[sel.key];if(sel.kind==="slur")delete E.slurs[sel.t+":"+sel.s+":"+sel.k];}
+  if(sel.type==="el"){delete E.moves[sel.key];delete E.hidden[sel.key];delete E.scales[sel.key];if(sel.kind==="slur")delete E.slurs[sel.t+":"+sel.s+":"+sel.k];}
   else if(sel.type==="sys"){delete E.gaps[sel.key];delete E.breaks[sel.key];}
   else if(sel.type==="staff")delete E.sgaps[sel.key];
   else if(sel.type==="cat")delete E.fonts[sel.cat];
@@ -6265,6 +6391,13 @@ function engPanelSync(){
   const E=engOpts(EG.n),P=prefs,q=id=>engEl.wrap.querySelector("#"+id);
   q("egSize").value=P.pdfSize;q("egOrient").value=P.pdfOrient||"portrait";q("egMargin").value=P.pdfMargin;q("egPaper").value=P.pdfPaper;
   q("egNewPage").checked=!!P.pdfNewPage;q("egFooter").checked=!!P.pdfFooter;q("egNums").checked=!!P.pdfNums;
+  q("egNumPos").value=P.pdfNumPos||"right";q("egNumStyle").value=P.pdfNumStyle||"of";q("egNumFirst").checked=P.pdfNumFirst!==false;
+  q("egHeader").checked=!!P.pdfHeader;q("egRule").checked=P.pdfRule!==false;q("egJustify").checked=!!P.pdfJustify;
+  q("egCopy").value=E.copyright||"";
+  const sw=E.slurW;q("egSlurW").value=sw;q("egSlurWVal").textContent=Math.round(sw*100)+"%";
+  q("egPartBox").checked=E.partBox;
+  q("egHouseNote").textContent=ENGH?"A house style is saved: every tune starts from it, and each tune’s own changes win.":"No house style yet. Save this tune’s fonts, sizes, spacing and bar numbers as the look every tune starts from.";
+  q("egHouseClear").disabled=!ENGH;
   q("egFootText").value=E.footer??"";q("egFootText").placeholder="codeABC · "+titleOf(EG.n);
   const stf=E.staff??P.pdfScale;q("egStaff").value=stf;q("egStaffVal").textContent=stf+"%";
   const gp=E.gap??P.pdfGap;q("egGap").value=gp;q("egGapVal").textContent=gp+"pt";
@@ -6273,12 +6406,13 @@ function engPanelSync(){
   q("egBars").value=E.bars;q("egBarBox").checked=E.barBox;
   q("egCats").innerHTML=ENG_TEXTS.map(([id,label])=>{const F=engCatFont(id),set=!!E.fonts[id];
     return`<button class="eng-cat${set?" set":""}${EG.sel&&EG.sel.type==="cat"&&EG.sel.cat===id?" on":""}" type="button" data-cat="${id}"><span class="ec-lab">${label}</span><span class="ec-font" style="font-family:${engCss(F.fam)};font-weight:${F.bold?700:400};font-style:${F.ital?"italic":"normal"}">${esc(F.fam||plainFace(F.face)||"Default")} · ${+(F.size*E.text/100).toFixed(1)}</span></button>`;}).join("");
-  engEl.revert.disabled=!engHasEdits(EG.n);
+  engEl.revert.disabled=!EG.list.some(engHasEdits);
 }
 function engInnerDefault(){const B=EG.L&&EG.L.bases[0],tu=B&&B.tunes&&B.tunes[0];return Math.round((tu&&tu.formatting&&+tu.formatting.sysstaffsep)||34);}
 function engSelPanel(){
   const box=engEl.selBox,sel=EG.sel,E=engOpts(EG.n);
   engEl.wrap.querySelectorAll(".eng-cat").forEach(b=>b.classList.toggle("on",!!sel&&sel.type==="cat"&&sel.cat===b.dataset.cat));
+  if(EG.multi){box.innerHTML=`<div class="pop-title">${EG.list.length} TUNES IN ONE PDF</div><div class="eng-hint">This is a preview of the whole PDF: the page settings below apply to it, and each tune keeps the layout you gave it. To fine-tune one tune — fonts, slurs, marks and spacing — export it on its own.</div>`;return;}
   if(!sel){box.innerHTML=`<div class="pop-title">SELECTION</div><div class="eng-hint">Tap any text to change its font and size. Drag a slur, accent, dynamic or text to move it. Tap a slur to reshape it. Drag the handles in the left margin to space the staves and systems.</div>`;return;}
   const btn=(id,lab,cls="")=>`<button class="eng-act ${cls}" type="button" id="${id}">${lab}</button>`;
   let h="";
@@ -6298,15 +6432,20 @@ function engSelPanel(){
       h+=`<div class="pop-title">SLUR OR TIE</div>
         <div class="set-row"><span class="slab">Arch<small>how far it bends</small></span><input type="range" id="esArch" min="-30" max="40" step="0.5" value="${arch.toFixed(1)}"><span class="sval">${arch.toFixed(1)}</span></div>
         <div class="set-row"><span class="slab">Peak<small>where the bend is highest</small></span><input type="range" id="esPeak" min="-40" max="40" step="0.5" value="${peak.toFixed(1)}"><span class="sval">${peak.toFixed(1)}</span></div>
+        <div class="set-row"><span class="slab">Thickness</span><input type="range" id="esThick" min="0.3" max="2.5" step="0.05" value="${+o.w||1}"><span class="sval">${Math.round((+o.w||1)*100)}%</span></div>
         <div class="eng-hint">Drag the round handles on the page: the ends set where it starts and stops, the hollow ones bend the curve.</div>
         <div class="eng-acts">${btn("esFlip","Flip over")}${(Object.keys(o).length||moved)?btn("esResetEl","Reset this slur"):""}</div>`;
     }else if(!cat){
       h+=`<div class="pop-title">${(ENG_KINDS[sel.kind]||"Mark").toUpperCase()}</div><div class="eng-hint">Drag it on the page, or nudge it with the arrows (or the arrow keys; ⇧ for bigger steps).</div>`;
     }
-    if(sel.kind!=="slur"||true){
-      h+=`<div class="set-row"><span class="slab">Position</span><span class="eng-nudge"><button type="button" data-n="-1,0">←</button><button type="button" data-n="0,-1">↑</button><button type="button" data-n="0,1">↓</button><button type="button" data-n="1,0">→</button></span></div>`;
-      if(moved&&sel.kind!=="slur")h+=`<div class="eng-acts">${btn("esResetPos","Put it back where it was")}</div>`;
-    }
+    const k=+E.scales[sel.key]||1,hid=!!E.hidden[sel.key];
+    h+=`<div class="set-row"><span class="slab">Position</span><span class="eng-nudge"><button type="button" data-n="-1,0">←</button><button type="button" data-n="0,-1">↑</button><button type="button" data-n="0,1">↓</button><button type="button" data-n="1,0">→</button></span></div>`;
+    if(sel.kind!=="slur")h+=`<div class="set-row"><span class="slab">Size<small>of this one mark</small></span><input type="range" id="esScale" min="0.5" max="2.5" step="0.05" value="${k}"><span class="sval">${Math.round(k*100)}%</span></div>`;
+    h+=`<div class="set-row"><span class="slab">Leave out of the PDF<small>it shows faintly here</small></span><label class="switch"><input type="checkbox" id="esHide" ${hid?"checked":""}><i></i></label></div>`;
+    const acts=(moved&&sel.kind!=="slur"?btn("esResetPos","Put it back where it was"):"")+
+      (sel.kind!=="slur"&&(moved||k!==1)?btn("esSame","Do the same to every mark like it"):"")+
+      (sel.kind!=="slur"&&(moved||k!==1||hid)?btn("esResetEl","Reset this mark"):"");
+    if(acts)h+=`<div class="eng-acts">${acts}</div>`;
   }
   if(sel.type==="sys"){
     const v=+E.gaps[sel.key]||0;
@@ -6348,13 +6487,21 @@ function engBindSel(){
     q("esAll").addEventListener("click",()=>{const F=engCatFont(cat);engAllFonts(F.fam);});
     if(q("esReset"))q("esReset").addEventListener("click",()=>{const E=engTouch(EG.n);delete E.fonts[cat];engCommit(true);engSelPanel();});
   }
+  if(sel&&sel.type==="el"){
+    const sc=q("esScale");
+    if(sc)sc.addEventListener("input",()=>{const v=+sc.value;sc.nextElementSibling.textContent=Math.round(v*100)+"%";const E=engTouch(EG.n);if(Math.abs(v-1)<.001)delete E.scales[sel.key];else E.scales[sel.key]=v;engCommit();});
+    if(sc)sc.addEventListener("change",()=>setTimeout(engSelPanel,150));
+    q("esHide").addEventListener("change",e=>{const E=engTouch(EG.n);if(e.target.checked)E.hidden[sel.key]=1;else delete E.hidden[sel.key];engCommit(true);engSelPanel();});
+    if(q("esSame"))q("esSame").addEventListener("click",()=>engSameAll(sel));
+  }
   box.querySelectorAll(".eng-nudge button").forEach(b=>b.addEventListener("click",()=>{const[dx,dy]=b.dataset.n.split(",").map(Number);engNudge(dx,dy);}));
   if(q("esResetPos"))q("esResetPos").addEventListener("click",()=>{const E=engTouch(EG.n);delete E.moves[sel.key];engCommit(true);engSelPanel();});
   if(q("esResetEl"))q("esResetEl").addEventListener("click",()=>engReset());
   if(sel&&sel.kind==="slur"&&sel.type==="el"){
     const key=sel.t+":"+sel.s+":"+sel.k;
     const set=(fn)=>{const E=engTouch(EG.n),o=E.slurs[key]||(E.slurs[key]={});fn(o);engCommit();};
-    const sgn=engSlurSign();
+    const sgn=engSlurSign(),th=q("esThick");
+    th.addEventListener("input",()=>{th.nextElementSibling.textContent=Math.round(+th.value*100)+"%";set(o=>{if(Math.abs(+th.value-1)<.001)delete o.w;else o.w=+th.value;});});
     const ar=q("esArch"),pk=q("esPeak");
     ar.addEventListener("input",()=>{ar.nextElementSibling.textContent=(+ar.value).toFixed(1);set(o=>{const v=-(+ar.value)*sgn;o.b=[+((o.b||[0])[0]||0),v];o.c=[+((o.c||[0])[0]||0),v];});});
     pk.addEventListener("input",()=>{pk.nextElementSibling.textContent=(+pk.value).toFixed(1);set(o=>{const v=+pk.value;o.b=[v,+((o.b||[0,0])[1]||0)];o.c=[v,+((o.c||[0,0])[1]||0)];});});
@@ -6383,6 +6530,22 @@ function engBindSel(){
       engCommit(true);toast("The same space for every system",{icon:IC.check,dur:1400});
     });
   }
+}
+/* the same offset and size for every mark like this one: the same kind of text, or the same symbol (by its shape) */
+function engSameAll(sel){
+  const src=engFind(sel);if(!src)return;
+  const E=engTouch(EG.n),m=E.moves[sel.key],k=E.scales[sel.key];
+  const size=el=>{try{const b=el.getBBox();return[b.width,b.height];}catch(_){return[0,0];}},S=size(src);
+  const isText=ENG_CAT.has(sel.kind);let n=0;
+  engEl.pages.querySelectorAll(`svg[data-et="${sel.t}"] [data-ek^="${sel.kind}:"]`).forEach(el=>{
+    if(!isText){const z=size(el);if(Math.abs(z[0]-S[0])>.6||Math.abs(z[1]-S[1])>.6)return;}
+    const svg=el.ownerSVGElement,key=svg.dataset.et+":"+svg.dataset.es+":"+el.dataset.ek;
+    if(m)E.moves[key]=[...m];else delete E.moves[key];
+    if(k)E.scales[key]=k;else delete E.scales[key];
+    n++;
+  });
+  engCommit(true);
+  toast(`The same for ${n} mark${n===1?"":"s"}`,{icon:IC.check,dur:1500});
 }
 function engAllFonts(fam){
   const E=engTouch(EG.n);
@@ -6420,6 +6583,10 @@ function engKey(e){
   const mod=e.metaKey||e.ctrlKey;
   if(e.key==="Escape"){if(curPop){closePop();return true;}if(EG.sel){engSelect(null);engHandles();return true;}engClose();return true;}
   if(typing||!dlgWrap.hidden)return false;
+  const kl=(e.key||"").toLowerCase();
+  if(mod&&kl==="z"){e.preventDefault();engHistGo(e.shiftKey?1:-1);return true;}
+  if(mod&&kl==="y"){e.preventDefault();engHistGo(1);return true;}
+  if(mod&&e.shiftKey&&kl==="p"){e.preventDefault();engExport();return true;}
   if(mod&&(e.key==="="||e.key==="+")){e.preventDefault();engZoomAt(EG.z*1.2);return true;}
   if(mod&&e.key==="-"){e.preventDefault();engZoomAt(EG.z/1.2);return true;}
   if(mod&&e.key==="0"){e.preventDefault();engFit(true);return true;}
@@ -6431,11 +6598,14 @@ function engKey(e){
   if(e.code==="Space"||e.key===" "){e.preventDefault();return true;}
   return false;
 }
+function engExport(){if(EG.open&&EG.list.length){engHistFlush();exportPDF(EG.list.map(n=>n.id));}}
 let engRevertT=0;
 function engInit(){
   engEl={wrap:$("engWrap"),pages:$("engPages"),scroll:$("engScroll"),sub:$("engSub"),zv:$("engZoomVal"),count:$("engCount"),selBox:$("engSel"),revert:$("engRevert"),fontPop:$("popEngFont")};
-  $("btnEngrave").innerHTML=IC.page;$("engClose").innerHTML=IC.x;$("engPanelBtn").innerHTML=IC.sliders||IC.gear;
-  $("btnEngrave").addEventListener("click",engOpen);
+  engEl.undo=$("engUndo");engEl.redo=$("engRedo");
+  $("engClose").innerHTML=IC.x;$("engPanelBtn").innerHTML=IC.sliders||IC.gear;
+  engEl.undo.innerHTML=IC.undo;engEl.redo.innerHTML=IC.redo;
+  engEl.undo.addEventListener("click",()=>engHistGo(-1));engEl.redo.addEventListener("click",()=>engHistGo(1));
   $("engClose").addEventListener("click",engClose);
   $("engZoomIn").addEventListener("click",()=>engZoomAt(EG.z*1.2));
   $("engZoomOut").addEventListener("click",()=>engZoomAt(EG.z/1.2));
@@ -6443,13 +6613,13 @@ function engInit(){
   $("engFit").addEventListener("click",()=>engFit(false));
   $("engFitW").addEventListener("click",()=>engFit(true));
   $("engFonts").addEventListener("click",e=>engFontPop(e.currentTarget,"*"));
-  $("engExport").addEventListener("click",()=>{if(EG.n)exportPDF([EG.n.id]);});
+  $("engExport").addEventListener("click",engExport);
   $("engPanelBtn").addEventListener("click",()=>engPanelShow(!engEl.wrap.classList.contains("panel")));
   engEl.revert.addEventListener("click",()=>{
     const b=engEl.revert;
     if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent="Tap again to revert";clearTimeout(engRevertT);engRevertT=setTimeout(()=>{b.classList.remove("arm");b.textContent="Revert";},3200);return;}
     clearTimeout(engRevertT);b.classList.remove("arm");b.textContent="Revert";
-    delete ENG[EG.n.id];engSave();EG.sel=null;engSelPanel();engCommit(true);
+    EG.list.forEach(n=>{delete ENG[n.id];});engSave();EG.sel=null;engSelPanel();engCommit(true);
     toast("Page layout reverted to the original engraving",{icon:IC.check,dur:2000});sfx("toggle");
   });
   engEl.pages.addEventListener("pointerdown",engPointerDown);
@@ -6459,14 +6629,14 @@ function engInit(){
   [engEl.wrap,engEl.fontPop].forEach(el=>el.addEventListener("selectstart",e=>{if(!e.target.closest||!e.target.closest("input"))e.preventDefault();}));
   /* a finger on a mark moves the mark, not the page */
   engEl.pages.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;const t=e.touches[0];
-    if(e.target.closest(".eng-gh,.eng-sh")||engPick(t.clientX,t.clientY,e.target))e.preventDefault();},{passive:false});
+    if(e.target.closest(".eng-gh,.eng-sh")||!EG.multi&&engPick(t.clientX,t.clientY,e.target))e.preventDefault();},{passive:false});
+  /* the wheel scrolls the pages; with ⇧ held it zooms (a trackpad pinch arrives as ctrl + wheel, and zooms too) */
   engEl.scroll.addEventListener("wheel",e=>{
-    if(!EG.wheelZoom&&!e.ctrlKey)return;
-    if(e.shiftKey&&!e.ctrlKey)return;
-    if(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    if(!e.shiftKey&&!e.ctrlKey)return;
     e.preventDefault();
-    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
-    engZoomAt(EG.z*Math.exp(-dy*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY);
+    const raw=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX;   /* browsers turn ⇧ + wheel into sideways scrolling */
+    const dy=raw*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+    engZoomAt(EG.z*Math.exp(-clamp(dy,-120,120)*(e.ctrlKey&&!e.shiftKey?.01:.0022)),e.clientX,e.clientY);
   },{passive:false});
   let gz=1;
   engEl.scroll.addEventListener("gesturestart",e=>{e.preventDefault();gz=EG.z;});
@@ -6478,13 +6648,13 @@ function engInit(){
   engEl.scroll.addEventListener("pointermove",e=>{if(!tp.has(e.pointerId))return;tp.set(e.pointerId,[e.clientX,e.clientY]);if(pinch&&tp.size===2&&!("ongesturechange" in window)){const[a,b]=[...tp.values()];engZoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/(pinch.d||1),(a[0]+b[0])/2,(a[1]+b[1])/2);}});
   const tEnd=e=>{tp.delete(e.pointerId);if(tp.size<2)pinch=null;};
   engEl.scroll.addEventListener("pointerup",tEnd);engEl.scroll.addEventListener("pointercancel",tEnd);
-  $("egWheel").addEventListener("change",e=>{EG.wheelZoom=e.target.checked;try{localStorage.setItem("codeabc.engrave.wheel",e.target.checked?"1":"0");}catch(_){}});
-  try{EG.wheelZoom=localStorage.getItem("codeabc.engrave.wheel")!=="0";}catch(_){}
-  $("egWheel").checked=EG.wheelZoom;
+  try{localStorage.removeItem("codeabc.engrave.wheel");}catch(_){}
   /* page settings are shared with Settings → PDF */
   const pref=(id,k,ev="change",fn=x=>x)=>$(id).addEventListener(ev,e=>{prefs[k]=fn(e.target.type==="checkbox"?e.target.checked:e.target.value);persist();engSyncSettings();engCommit(true);});
   pref("egSize","pdfSize");pref("egOrient","pdfOrient");pref("egMargin","pdfMargin");pref("egPaper","pdfPaper");
   pref("egNewPage","pdfNewPage");pref("egFooter","pdfFooter");pref("egNums","pdfNums");
+  pref("egNumPos","pdfNumPos");pref("egNumStyle","pdfNumStyle");pref("egNumFirst","pdfNumFirst");
+  pref("egHeader","pdfHeader");pref("egRule","pdfRule");pref("egJustify","pdfJustify");
   const rec=(fn)=>{const E=engTouch(EG.n);fn(E);};
   $("egFootText").addEventListener("change",e=>{rec(E=>{const v=e.target.value;if(v.trim())E.footer=v;else delete E.footer;});engCommit(true);});
   const range=(id,val,fmt,apply)=>{const r=$(id);r.addEventListener("input",()=>{$(val).textContent=fmt(+r.value);});r.addEventListener("change",()=>{rec(E=>apply(E,+r.value));engCommit(true);});};
@@ -6492,6 +6662,19 @@ function engInit(){
   range("egGap","egGapVal",v=>v+"pt",(E,v)=>{E.gap=v;});
   range("egInner","egInnerVal",v=>v,(E,v)=>{E.inner=v;});
   range("egText","egTextVal",v=>v+"%",(E,v)=>{if(v===100)delete E.text;else E.text=v;});
+  range("egSlurW","egSlurWVal",v=>Math.round(v*100)+"%",(E,v)=>{if(Math.abs(v-1)<.001)delete E.slurW;else E.slurW=v;});
+  $("egCopy").addEventListener("change",e=>{rec(E=>{const v=e.target.value;if(v.trim())E.copyright=v;else delete E.copyright;});engCommit(true);});
+  $("egCopySym").addEventListener("click",()=>{const c=$("egCopy");if(!/©/.test(c.value)){c.value="© "+new Date().getFullYear()+" "+c.value.replace(/^\s+/,"");c.dispatchEvent(new Event("change"));}});
+  $("egPartBox").addEventListener("change",e=>{rec(E=>{if(e.target.checked)E.partBox=true;else delete E.partBox;});engCommit(true);});
+  /* the house style: this tune's look, for every tune */
+  $("egHouseSave").addEventListener("click",()=>{
+    const r=engRec(EG.n,false)||{},h={};
+    ENG_STYLE.forEach(k=>{if(r[k]!=null&&!(typeof r[k]==="object"&&!Object.keys(r[k]).length))h[k]=JSON.parse(JSON.stringify(r[k]));});
+    if(!Object.keys(h).length){toast("This tune has no fonts, sizes or spacing of its own to save yet",{icon:IC.warn,dur:2200});return;}
+    ENGH=h;engSaveHouse();engBaseCache.clear();engCommit(true);
+    toast("Saved as the house style — every tune now starts from this look",{icon:IC.check,dur:2200});sfx("create");
+  });
+  $("egHouseClear").addEventListener("click",()=>{ENGH=null;engSaveHouse();engCommit(true);toast("House style cleared",{icon:IC.check,dur:1500});});
   $("egInnerAuto").addEventListener("click",()=>{rec(E=>{delete E.inner;});engCommit(true);});
   $("egBars").addEventListener("change",e=>{rec(E=>{if(e.target.value==="off")delete E.bars;else E.bars=e.target.value;});engCommit(true);});
   $("egBarBox").addEventListener("change",e=>{rec(E=>{if(e.target.checked)E.barBox=true;else delete E.barBox;});engCommit(true);});
@@ -6602,7 +6785,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.6 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.7 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -7100,7 +7283,7 @@ function buildNoteMenu(id){
 function exportRows(id){
   return[
     {ic:IC.abcfile,lab:"Export as .abc",k:"⌘⇧A",fn:()=>exportAbc(id)},
-    {ic:IC.pdf,lab:"Export sheet music (PDF)",k:"⌘⇧P",fn:()=>exportPDF([id])},
+    {ic:IC.pdf,lab:"Sheet music PDF — lay out & export…",k:"⌘⇧P",fn:()=>engOpen([id])},
     {ic:IC.midi,lab:"Export as .midi",k:"⌘⇧M",fn:()=>exportMidi()},
     {ic:IC.xml,lab:"Export as MusicXML",k:"⌘⇧X",fn:()=>exportMusicXML()},
     {ic:IC.wave,lab:`Export ${curInst().name.toLowerCase()} audio (.wav)`,k:"⌘⇧U",fn:()=>exportWav()}
@@ -7127,6 +7310,8 @@ function syncSoundUI(){
 function sanitizePrefs(){
   const D=DEF_PREFS,ok=(k,list)=>{if(!list.includes(prefs[k]))prefs[k]=D[k];};
   ok("pdfSize",Object.keys(PDF_PAGES));ok("pdfOrient",["portrait","landscape"]);ok("pdfMargin",Object.keys(PDF_MARGINS));ok("pdfPaper",Object.keys(PDF_PAPERS));
+  ok("pdfNumPos",["right","center","outside"]);ok("pdfNumStyle",["of","plain"]);
+  ["pdfNumFirst","pdfHeader","pdfJustify","pdfRule"].forEach(k=>{if(typeof prefs[k]!=="boolean")prefs[k]=D[k];});
   ok("scoreColors",["theme","paper"]);
   if(typeof INSTR!=="undefined")ok("instrument",INSTR.filter(i=>!i.hidden).map(i=>i.id));
   if(!["folder","all","pinned"].includes(prefs.filter))prefs.filter="folder";
@@ -7637,15 +7822,17 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <tr><td><b>MusicXML</b></td><td>The score for MuseScore, Sibelius, Finale, Dorico and other notation programs: every part and voice (a braced pair of staves becomes one piano-style part), notes, chords, ties, slurs, tuplets, grace notes, articulations, dynamics and hairpins, text, tempo, chord symbols, lyrics, repeats and endings, key / time / clef changes, line breaks, and each part's instrument. With several tunes in a file, the one picked beside the timeline is exported</td><td>${K("⌘⇧X")}</td></tr>
 </table>
 <h3>Page layout: engraving the PDF</h3>
-<p>The page button in the top bar (${K("⌘⇧E")}) opens the <b>page layout editor</b>: the PDF, page by page, exactly as it will print. Everything changed there is for the PDF only — the Score view and your ABC code stay as they are — and it is kept for that tune on this device.</p>
+<p>Every PDF is made in the <b>page layout editor</b>. The PDF button in the top bar (${K("⌘⇧P")}) opens it on the tune: the PDF, page by page, exactly as it will print. Change what you like — or nothing — then press <b>Export PDF</b> (${K("⌘⇧P")} again). Several tunes (selected in the sidebar, or Settings → export all) open as a preview of the one PDF, where the page settings apply. Everything changed there is for the PDF only — the Score view and your ABC code stay as they are — and it is kept for that tune on this device.</p>
 <ul>
 <li><b>Fonts</b> — tap any text (the title, composer, tempo, instrument names, lyrics, chord symbols, bar numbers, the footer…) to choose its font, size, bold and italic. That kind of text changes everywhere in the tune. There are 41 typefaces: classic engraving serifs (Garamond, Baskerville, Caslon, Bodoni…), clean sans serifs, typewriter faces and handwritten ones. <b>Aa All fonts</b> sets every text in one font; <i>All text size</i> scales every text at once.</li>
 <li><b>Slurs and ties</b> — tap one to show its four handles: the solid ones move its ends, the hollow ones bend the curve. <i>Arch</i> sets how far it bends and <i>Peak</i> where it is highest; <i>Flip over</i> turns it to the other side.</li>
-<li><b>Accents, dynamics, hairpins and text</b> — drag them anywhere, or nudge the selected one with the arrow keys (${K("⇧")} for bigger steps). ${K("⌫")} puts it back.</li>
+<li><b>Accents, dynamics, hairpins and text</b> — drag them anywhere, or nudge the selected one with the arrow keys (${K("⇧")} for bigger steps). Make one mark bigger or smaller, leave it out of the PDF (it stays faint in the editor), or <i>Do the same to every mark like it</i> — every staccato, every accent, every tempo marking. ${K("⌫")} puts it back.</li>
+<li><b>Undo and redo</b> — the arrows in the top bar, or ${K("⌘Z")} and ${K("⌘⇧Z")}, step back and forward through every change, page settings included.</li>
 <li><b>Spacing</b> — the bars in the left margin move <i>staves</i> apart inside a system; the pills move whole <i>systems</i>. Tap a pill to add a page break before that system. <i>Staff size</i>, <i>Staves in a system</i> and <i>Between systems</i> in the panel set the overall spacing.</li>
-<li><b>Bar numbers</b> — at each system, every bar or every 2, 4, 5, 8 or 10 bars, plain or boxed, in their own font.</li>
-<li><b>Page</b> — paper size, portrait or landscape, margins, paper colour, footer text and page numbers.</li>
-<li><b>Zoom</b> — scroll or pinch (the scroll wheel can be set to scroll instead), ${K("⌘+")} ${K("⌘−")}, or <i>Width</i> and <i>Page</i> to fit. Move around with the scroll bars at the right and bottom, or drag the empty desk.</li>
+<li><b>Bar numbers</b> — at each system, every bar or every 2, 4, 5, 8 or 10 bars, plain or boxed, in their own font. Part labels (rehearsal letters) can be boxed too, and <i>Slur thickness</i> sets the weight of every slur and tie.</li>
+<li><b>Page</b> — paper size, portrait or landscape, margins, paper colour, footer text, page numbers (right, centred or on the outside edge for a booklet; <i>1 / 4</i> or <i>1</i>; on the first page or not), a running header with the title on later pages, a copyright line on the first page, and <i>Fill each page</i>, which spreads the systems down to the bottom margin like a printed part.</li>
+<li><b>House style</b> — save a tune's fonts, sizes, spacing and bar numbers as the look every tune starts from; each tune's own changes still win.</li>
+<li><b>Moving around</b> — scroll to move through the pages; hold ${K("⇧")} while scrolling, or pinch, to zoom; ${K("⌘+")} ${K("⌘−")}, or <i>Width</i> and <i>Page</i> to fit. The scroll bars at the right and bottom work too, or drag the empty desk.</li>
 <li><b>Revert</b> (tap twice) puts the whole layout back to the original engraving.</li>
 </ul>
 <h3>Importing MusicXML</h3>
@@ -7659,8 +7846,9 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 ${row(K("⌘K"),"Search tunes")}
 ${row(K("⌘E"),"Switch Write ⇄ Score")}
 ${row(K("⌘S"),"Save to GitHub now")}
-${row(K("⌘⇧P"),"Export sheet music as PDF")}
-${row(K("⌘⇧E"),"Page layout editor — fonts, spacing and engraving for the PDF")}
+${row(K("⌘⇧P"),"Sheet music PDF: open the page layout editor · in it, export")}
+${row(K("⌘Z")+" "+K("⌘⇧Z"),"In the page layout editor: undo · redo")}
+${row(K("⇧")+" + scroll","In the page layout editor: zoom")}
 ${row(K("Esc"),"Close a menu or dialog · stop playback")}
 ${row(K("⌘↵"),"Play / pause",1)}
 ${row(K("Space"),"Play / pause while the score is showing",1)}
@@ -7776,7 +7964,7 @@ function wire(){
   $("selAll").addEventListener("click",()=>{scopeNotes().forEach(n=>ui.selection.add(n.id));renderList();});
   $("selMove").addEventListener("click",()=>{if(ui.selection.size)buildMovePop([...ui.selection],$("selMove"));});
   $("selAbc").addEventListener("click",()=>{if(ui.selection.size)exportTunebook(scopeNotes().filter(n=>ui.selection.has(n.id)).map(n=>n.id));});
-  $("selPDF").addEventListener("click",()=>{if(ui.selection.size)exportPDF(scopeNotes().filter(n=>ui.selection.has(n.id)).map(n=>n.id));});
+  $("selPDF").addEventListener("click",()=>{if(ui.selection.size)engOpen(scopeNotes().filter(n=>ui.selection.has(n.id)).map(n=>n.id));});
   $("selDel").addEventListener("click",()=>{if(ui.selection.size){const ids=[...ui.selection];setSelectMode(false);removeNotes(ids);}});
   $("btnBackup").addEventListener("click",backupAll);
   $("btnImport").addEventListener("click",()=>$("fileInput").click());
@@ -7818,9 +8006,9 @@ function wire(){
   $("btnMix").addEventListener("click",()=>{ensureAudio();if(curPop&&curPop.el===popMix){closePop();return;}buildMixPop();openPop(popMix,$("btnMix"));});
   $("setInst").innerHTML=INSTR.filter(i=>!i.hidden).map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join("");
   $("setInst").addEventListener("change",e=>{setInstrument(e.target.value);});
-  $("btnPdf").addEventListener("click",()=>{if(activeId)exportPDF([activeId]);});
+  $("btnPdf").addEventListener("click",()=>{if(activeId)engOpen([activeId]);});
   engInit();
-  $("setEngraveIco").innerHTML=IC.page;$("setEngrave").addEventListener("click",()=>{closePop();engOpen();});
+  $("setEngraveIco").innerHTML=IC.page;$("setEngrave").addEventListener("click",()=>{closePop();engOpen([activeId]);});
   $("btnSettings").addEventListener("click",()=>{ensureAudio();popSettings.classList.remove("over-gate");openPop(popSettings,$("btnSettings"));});
   /* link screen: reconnect with the saved repository, or set one up in Settings → GitHub */
   $("ghLink").addEventListener("click",ghLinkFromSettings);
@@ -7918,7 +8106,7 @@ function wire(){
   $("setUpload").addEventListener("click",()=>{closePop();$("fileInput").click();});
   $("setExport").addEventListener("click",()=>{closePop();backupAll();});
   $("setExportAbc").addEventListener("click",()=>{closePop();exportTunebook(notes.slice().sort((a,b)=>b.updated-a.updated).map(n=>n.id));});
-  $("setExportPDF").addEventListener("click",()=>{closePop();exportPDF(notes.slice().sort((a,b)=>b.updated-a.updated).map(n=>n.id));});
+  $("setExportPDF").addEventListener("click",()=>{closePop();engOpen(notes.slice().sort((a,b)=>b.updated-a.updated).map(n=>n.id));});
   $("setReset").addEventListener("click",()=>{
     const keep={lastFolder:ui.folderId,filter:prefs.filter,sort:prefs.sort};
     prefs={...DEF_PREFS,...keep};
@@ -7965,7 +8153,7 @@ function wire(){
   document.addEventListener("keydown",e=>{
     const k=(e.key||"").toLowerCase(),code=e.code||"",mod=e.metaKey||e.ctrlKey;
     if(engKey(e))return;
-    if(EG.open&&!(mod&&e.shiftKey&&(k==="p"||k==="e")))return;   /* the page editor is on top: only its own keys */
+    if(EG.open)return;   /* the page editor is on top: only its own keys */
     if(e.key==="Escape"){
       if(!infoWrap.hidden){closeInfo();return;}
       if(!dlgWrap.hidden){closeDlg();return;}
@@ -7995,14 +8183,13 @@ function wire(){
     if(!mod)return;
     const inTa=document.activeElement===ta;
     if(k==="k"&&!e.shiftKey){e.preventDefault();closeInfo();setSidebar(true);searchEl.focus();searchEl.select();return;}
-    if(k==="e"&&e.shiftKey){e.preventDefault();if(EG.open)engClose();else engOpen();return;}
     if(k==="e"&&!e.shiftKey){e.preventDefault();if(activeNote())setMode(ui.mode==="score"?"write":"score");return;}
     if(k==="s"&&!e.shiftKey){e.preventDefault();flushSave();if(GH.linked){ghSync("manual");toast("Saving to GitHub…",{icon:IC.check,dur:1400});}sfx("tick");return;}
     if(k==="i"&&!e.shiftKey&&!e.altKey){e.preventDefault();if(infoWrap.hidden)openInfo();else closeInfo();return;}
     if(!activeNote())return;
     if(k==="enter"){e.preventDefault();play();return;}
     if(k==="."&&!e.shiftKey){e.preventDefault();stopPlayback();return;}
-    if(e.shiftKey&&k==="p"){e.preventDefault();exportPDF([activeId]);return;}
+    if(e.shiftKey&&k==="p"){e.preventDefault();engOpen([activeId]);return;}
     if(e.shiftKey&&k==="a"){e.preventDefault();exportAbc(activeId);return;}
     if(e.shiftKey&&k==="m"){e.preventDefault();exportMidi();return;}
     if(e.shiftKey&&k==="x"){e.preventDefault();exportMusicXML();return;}
