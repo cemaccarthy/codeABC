@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.8
+  codeABC — an ABC music notation console for iPad  ·  v3.9
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1180,7 +1180,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.8">v3.8</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.9">v3.9</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1466,7 +1466,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.8 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.9 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1982,7 +1982,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.8";
+const APP_VERSION="v3.9";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -6785,7 +6785,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.8 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.9 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -7061,7 +7061,9 @@ async function importFiles(files){
       /* MusicXML (from MuseScore, Sibelius, Finale, Dorico…) becomes ABC */
       if(/\.(musicxml|xml|mxl)$/i.test(f.name)){
         await loadScript("musicxml.js");
-        const {abc}=await window.CodeABCMusicXML.fromMusicXML(await f.arrayBuffer(),loadScript);
+        const stem=f.name.replace(/\.(musicxml|xml|mxl)$/i,"");
+        const {abc,info}=await window.CodeABCMusicXML.fromMusicXML(await f.arrayBuffer(),loadScript,{fileName:stem});
+        if(info)toast(info,{kind:"info",icon:IC.warn,dur:7000});
         notes.unshift({id:uid(),file:uniqueFile(targetFolder,fileNameFor(f.name.replace(/\.(musicxml|xml|mxl)$/i,"")||contentTitle(abc))),content:abc,created:now(),updated:now(),pinned:false,order:minOrder()-1,folderId:targetFolder});
         count++;continue;
       }
@@ -7836,7 +7838,7 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <li><b>Revert</b> (tap twice) puts the whole layout back to the original engraving.</li>
 </ul>
 <h3>Importing MusicXML</h3>
-<p>Upload a <b>.musicxml</b>, <b>.xml</b> or compressed <b>.mxl</b> file with the upload button in the sidebar (or drop it on the window) and it becomes a new ABC tune — parts, staves, voices, lyrics, chord symbols, dynamics and repeats included. Each part keeps its General MIDI instrument, so it plays back on the nearest codeABC sound. Conversion uses Willem Vree's <i>xml2abc</i>; very complex scores may need a little tidying afterwards.</p>
+<p>Upload a <b>.musicxml</b>, <b>.xml</b> or compressed <b>.mxl</b> file with the upload button in the sidebar (or drop it on the window) and it becomes a new ABC tune — parts, staves, voices, lyrics, chord symbols, dynamics and repeats included. Each part keeps its General MIDI instrument, so it plays back on the nearest codeABC sound. codeABC's own converter reads exact rhythms (tuplets, odd durations, pickups and mid-piece time, key and clef changes), keeps every voice of every staff in step bar by bar, and brings across slurs, ties, articulations, ornaments, fingerings, hairpins, tempo marks, rehearsal marks, line breaks and multiple lyric verses. Hidden and cue notes stay out of the playback, transposing instruments are written at concert pitch, and percussion is drawn on a percussion staff but played on the part's instrument. If a file can't be read, Willem Vree's <i>xml2abc</i> is tried instead.</p>
 <p>Find them under ⤓ on the Score page, in a tune's ⋯ menu, or with the shortcuts. Select several tunes in the sidebar to export them as one .abc tunebook or one PDF.</p>
 <h3>Transposing</h3>
 <p>⋯ → <i>Transpose</i> moves the whole tune by a semitone (${K("⌘]")} ${K("⌘[")}), rewriting the key signature, notes and chord symbols. <i>Octave up / down</i> (${K("⌘⌥]")} ${K("⌘⌥[")}) works on the selection, or the whole tune when nothing is selected.</p>`},
@@ -7889,7 +7891,7 @@ ${row(K("[")+K("{")+K('"'),"Close themselves; type the closer to step over it",1
 <li>Piano: <b>Salamander Grand Piano V3</b> by Alexander Holm — CC BY 3.0 (MP3 conversions by Jan Forst, MIT).</li>
 <li>Violin, cello, double bass, flute, clarinet and bassoon: solo recordings from <b>tonejs-instruments</b> (MIT). Oboe, the bassoon's lowest notes, viola section and violin/cello pizzicato: <b>VSCO-2 Community Edition</b> by Sam Gossner (CC0), via tiny-orchestra.</li>
 <li>Saxophones: <b>MTG Solo Saxophones</b> by kinwie, from the Music Technology Group (Universitat Pompeu Fabra) sample packs on Freesound, licensed <b>CC BY 4.0</b>; trimmed, looped and re-levelled for codeABC.</li>
-<li>MusicXML import: <b>xml2abc</b> by Willem Vree (LGPL), with <b>jQuery</b> (MIT); both are loaded only when you import a MusicXML file.</li>
+<li>MusicXML import: codeABC's own converter, with <b>xml2abc</b> by Willem Vree (LGPL) and <b>jQuery</b> (MIT) as a fallback, loaded only if a file needs them.</li>
 <li>Harp, trumpet, French horn, trombone and tuba: <b>VSCO-2 Community Edition</b> by Versilian Studios (CC0); the horn's middle notes and the jazz, muted, overdrive and distortion guitars: <b>GeneralUser GS</b>; clean electric guitar: <b>tonejs-instruments</b> (MIT).</li>
 <li>Ukuleles: tenor ukulele recorded by Mateusz Dąbrowski for <b>FreePats</b> (CC0). Electric bass: <b>tonejs-instruments</b> (MIT); picked bass: <b>GeneralUser GS</b>.</li>
 <li>Guitars: recordings from <b>tonejs-instruments</b> (MIT); the double bass pizzicato, the steel guitar's top notes and the harpsichord, electric piano, pizzicato strings, vibraphone, marimba, xylophone, the upright bass and all the percussion and world instruments: <b>GeneralUser GS</b> by S. Christian Collins, rendered to samples with spessasynth.</li>

@@ -1,7 +1,7 @@
 /* codeABC service worker — keeps the app, the score engine and the piano available offline.
    The page itself is fetched network-first so updates arrive as soon as you are online;
    everything else is served from the cache first. */
-const SHELL = "codeabc-shell-v3";   /* a new name: every installed copy fetches the app afresh */
+const SHELL = "codeabc-shell-v4";   /* a new name: every installed copy fetches the app afresh */
 const PIANO = "codeabc-piano";
 const FONTS = "codeabc-fonts";
 const CORE = [
