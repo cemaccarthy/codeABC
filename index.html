@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.10
+  codeABC — an ABC music notation console for iPad  ·  v3.11
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1036,7 +1036,33 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 .eng-hist button:hover:not(:disabled){background:var(--hover,rgba(127,127,127,.14));}
 .eng-hist button:disabled{opacity:.32;cursor:default;}
 .eng-hist svg{width:18px;height:18px;}
-.eng-head,.eng-copy{position:absolute;text-align:center;white-space:nowrap;overflow:hidden;color:#787c84;pointer-events:auto;}
+.eng-copy{position:absolute;text-align:center;white-space:nowrap;overflow:hidden;color:#787c84;pointer-events:auto;}
+.eng-head{position:absolute;display:flex;align-items:flex-end;color:#787c84;white-space:nowrap;overflow:hidden;line-height:1;}
+.eng-head span,.eng-foot span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.eng-head .ef-c,.eng-foot .ef-c{text-align:center;flex-grow:1.4;} .eng-head .ef-r,.eng-foot .ef-r{text-align:right;}
+.eng-ovl{position:absolute;inset:0;pointer-events:none;}
+.eng-ovl svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;}
+/* the settings panel: sections that open and close */
+.eng-sec{border-top:1px solid var(--border);}
+.eng-sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 10px 9px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
+.eng-sec>summary::-webkit-details-marker{display:none;}
+.eng-sec>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;opacity:.7;}
+.eng-sec[open]>summary::after{transform:rotate(45deg);}
+.eng-sec>summary:hover{color:var(--text);}
+.eng-sec[open]>summary{color:var(--accent);}
+.eng-sec-b{padding-bottom:6px;}
+.eng-sec .set-row[hidden]{display:none;}
+.eng-presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 10px 8px;}
+.eng-preset{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:7px 9px;border:1px solid var(--border);border-radius:9px;color:var(--text);background:transparent;cursor:pointer;}
+.eng-preset b{font-size:12px;} .eng-preset span{font-size:10px;color:var(--muted);line-height:1.3;}
+.eng-preset:hover{border-color:var(--accent);background:var(--sel);}
+.eng-chips{display:flex;flex-wrap:wrap;gap:5px;padding:2px 10px 8px;}
+.eng-chip{height:24px;padding:0 9px;border:1px solid var(--border);border-radius:12px;font-size:10.5px;color:var(--text);}
+.eng-chip:hover{border-color:var(--accent);}
+.eng-color{width:44px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;}
+.eng-range{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.eng-range input,.eng-step input{width:56px;height:26px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);text-align:center;font-size:12px;}
+.eng-hint code{font-size:10px;padding:0 3px;border-radius:3px;background:var(--sel);}
 .eng-copy{color:#5a5e66;}
 .eng-foot.norule{border-top-color:transparent!important;}
 #engWrap,#popEngFont{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
@@ -1103,6 +1129,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 #engWrap.panel #engPanel{display:block;}
 #engWrap.narrow #engPanel{position:absolute;right:0;top:0;bottom:0;z-index:2;box-shadow:-14px 0 40px rgba(0,0,0,.35);max-width:88vw;}
 #engPanel .set-row input[type="range"]{width:104px;}
+#engPanel .selwrap select{max-width:158px;}
 .eng-hint{font-size:11px;color:var(--muted);line-height:1.55;padding:2px 10px 8px;}
 .eng-acts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 8px;}
 .eng-act{height:28px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:11px;color:var(--text);}
@@ -1180,7 +1207,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.10">v3.10</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.11">v3.11</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1408,10 +1435,10 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
   </div>
   <div id="setPdf" hidden>
     <div class="pop-title">PAGE</div>
-    <div class="set-row"><span class="slab">Page size</span><span class="selwrap"><select id="pdfSize" class="libsel"><option value="letter">US Letter</option><option value="a4">A4</option><option value="a5">A5</option><option value="legal">US Legal</option></select></span></div>
+    <div class="set-row"><span class="slab">Page size</span><span class="selwrap"><select id="pdfSize" class="libsel"><option value="letter">US Letter</option><option value="a4">A4</option><option value="a3">A3</option><option value="a5">A5</option><option value="b4">B4</option><option value="b5">B5</option><option value="legal">US Legal</option><option value="tabloid">Tabloid (11 × 17 in)</option><option value="exec">Executive</option><option value="m9x12">9 × 12 in (music paper)</option></select></span></div>
     <div class="set-row"><span class="slab">Orientation</span><span class="selwrap"><select id="pdfOrient" class="libsel"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></span></div>
-    <div class="set-row"><span class="slab">Margins</span><span class="selwrap"><select id="pdfMargin" class="libsel"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option></select></span></div>
-    <div class="set-row"><span class="slab">Paper colour</span><span class="selwrap"><select id="pdfPaper" class="libsel"><option value="white">White</option><option value="cream">Warm cream</option><option value="gray">Light gray</option><option value="blue">Pale blue</option></select></span></div>
+    <div class="set-row"><span class="slab">Margins</span><span class="selwrap"><select id="pdfMargin" class="libsel"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option><option value="custom">Custom (page editor)</option></select></span></div>
+    <div class="set-row"><span class="slab">Paper colour</span><span class="selwrap"><select id="pdfPaper" class="libsel"><option value="white">White</option><option value="cream">Warm cream</option><option value="ivory">Ivory</option><option value="parchment">Parchment</option><option value="gray">Light gray</option><option value="blue">Pale blue</option><option value="green">Pale green</option><option value="rose">Pale rose</option><option value="custom">Custom (page editor)</option></select></span></div>
     <div class="pop-title">MUSIC</div>
     <div class="set-row"><span class="slab">Staff size</span><input type="range" id="pdfScale" min="60" max="140" step="5" value="100"><span class="sval" id="pdfScaleVal">100%</span></div>
     <div class="set-row"><span class="slab">Space between systems</span><input type="range" id="pdfGap" min="0" max="40" step="2" value="8"><span class="sval" id="pdfGapVal">8pt</span></div>
@@ -1466,7 +1493,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.10 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.11 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1507,44 +1534,121 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <div id="engView"><div id="engScroll"><div id="engPages"></div></div><div class="eng-bar v" id="engVbar" hidden><i></i></div><div class="eng-bar h" id="engHbar" hidden><i></i></div></div>
     <aside id="engPanel">
       <div id="engSel"></div>
-      <div class="pop-div"></div>
-      <div class="pop-title">PAGE</div>
-      <div class="set-row"><span class="slab">Paper size</span><span class="selwrap"><select id="egSize" class="libsel"><option value="letter">US Letter</option><option value="a4">A4</option><option value="a5">A5</option><option value="legal">US Legal</option></select></span></div>
+      <details class="eng-sec eng-tune" data-sec="styles" open><summary>Quick styles</summary><div class="eng-sec-b">
+      <div class="eng-hint">One tap sets fonts, sizes, ink and spacing together. Everything can still be changed afterwards, and ⌘Z undoes it.</div>
+      <div class="eng-presets" id="egPresets"></div>
+      </div></details>
+      <details class="eng-sec" data-sec="page" open><summary>Page</summary><div class="eng-sec-b">
+      <div class="set-row"><span class="slab">Paper size</span><span class="selwrap"><select id="egSize" class="libsel"><option value="letter">US Letter</option><option value="a4">A4</option><option value="a3">A3</option><option value="a5">A5</option><option value="b4">B4</option><option value="b5">B5</option><option value="legal">US Legal</option><option value="tabloid">Tabloid (11 × 17 in)</option><option value="exec">Executive</option><option value="m9x12">9 × 12 in (music paper)</option></select></span></div>
       <div class="set-row"><span class="slab">Orientation</span><span class="selwrap"><select id="egOrient" class="libsel"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></span></div>
-      <div class="set-row"><span class="slab">Margins</span><span class="selwrap"><select id="egMargin" class="libsel"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option></select></span></div>
-      <div class="set-row"><span class="slab">Paper colour</span><span class="selwrap"><select id="egPaper" class="libsel"><option value="white">White</option><option value="cream">Warm cream</option><option value="gray">Light gray</option><option value="blue">Pale blue</option></select></span></div>
-      <div class="set-row"><span class="slab">Each tune on a new page</span><label class="switch"><input type="checkbox" id="egNewPage"><i></i></label></div>
-      <div class="set-row"><span class="slab">Footer text</span><label class="switch"><input type="checkbox" id="egFooter"><i></i></label></div>
-      <div class="set-row eng-wide eng-tune"><input id="egFootText" class="eng-input" type="text" maxlength="120" placeholder="Footer text" aria-label="Footer text for this tune"></div>
-      <div class="set-row"><span class="slab">Line above the footer</span><label class="switch"><input type="checkbox" id="egRule"><i></i></label></div>
-      <div class="set-row"><span class="slab">Page numbers</span><label class="switch"><input type="checkbox" id="egNums"><i></i></label></div>
-      <div class="set-row"><span class="slab">Number position</span><span class="selwrap"><select id="egNumPos" class="libsel"><option value="right">Right</option><option value="center">Centre</option><option value="outside">Outside edge</option></select></span></div>
-      <div class="set-row"><span class="slab">Number style</span><span class="selwrap"><select id="egNumStyle" class="libsel"><option value="of">1 / 4</option><option value="plain">1</option></select></span></div>
-      <div class="set-row"><span class="slab">Number the first page</span><label class="switch"><input type="checkbox" id="egNumFirst"><i></i></label></div>
-      <div class="set-row"><span class="slab">Running header<small>the title at the top of later pages</small></span><label class="switch"><input type="checkbox" id="egHeader"><i></i></label></div>
+      <div class="set-row"><span class="slab">Paper colour</span><span class="selwrap"><select id="egPaper" class="libsel"><option value="white">White</option><option value="cream">Warm cream</option><option value="ivory">Ivory</option><option value="parchment">Parchment</option><option value="gray">Light gray</option><option value="blue">Pale blue</option><option value="green">Pale green</option><option value="rose">Pale rose</option><option value="custom">Custom…</option></select></span></div>
+      <div class="set-row eng-if-paper"><span class="slab">Custom colour</span><input type="color" id="egPaperHex" class="eng-color"></div>
+      <div class="set-row"><span class="slab">Page border</span><span class="selwrap"><select id="egBorder" class="libsel"><option value="none">None</option><option value="hair">Hairline</option><option value="thin">Thin line</option><option value="thick">Thick line</option><option value="double">Double line</option></select></span></div>
+      <div class="set-row"><span class="slab">Systems per page</span><span class="selwrap"><select id="egSysPP" class="libsel"><option value="auto">As many as fit</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></span></div>
       <div class="set-row"><span class="slab">Fill each page<small>spread the systems to the bottom margin</small></span><label class="switch"><input type="checkbox" id="egJustify"><i></i></label></div>
-      <div class="set-row eng-tune"><span class="slab">Copyright line<small>at the foot of the first page · <button type="button" id="egCopySym" class="eng-link">add ©</button></small></span></div>
-      <div class="set-row eng-wide eng-tune"><input id="egCopy" class="eng-input" type="text" maxlength="160" placeholder="© 2026 Your name · All rights reserved" aria-label="Copyright line for this tune"></div>
-      <div class="eng-tune">
-      <div class="pop-title">MUSIC</div>
+      <div class="set-row"><span class="slab">Each tune on a new page</span><label class="switch"><input type="checkbox" id="egNewPage"><i></i></label></div>
+      </div></details>
+      <details class="eng-sec" data-sec="margins"><summary>Margins &amp; binding</summary><div class="eng-sec-b">
+      <div class="set-row"><span class="slab">Margins</span><span class="selwrap"><select id="egMargin" class="libsel"><option value="narrow">Narrow</option><option value="normal">Normal</option><option value="wide">Wide</option><option value="custom">Custom…</option></select></span></div>
+      <div class="set-row eng-if-margin"><span class="slab">Top</span><input type="range" id="egMT" min="12" max="144" step="1" value="54"><span class="sval" id="egMTVal">54pt</span></div>
+      <div class="set-row eng-if-margin"><span class="slab">Bottom</span><input type="range" id="egMB" min="12" max="144" step="1" value="54"><span class="sval" id="egMBVal">54pt</span></div>
+      <div class="set-row eng-if-margin"><span class="slab">Left · inside</span><input type="range" id="egML" min="12" max="144" step="1" value="54"><span class="sval" id="egMLVal">54pt</span></div>
+      <div class="set-row eng-if-margin"><span class="slab">Right · outside</span><input type="range" id="egMR" min="12" max="144" step="1" value="54"><span class="sval" id="egMRVal">54pt</span></div>
+      <div class="set-row"><span class="slab">Binding gutter<small>extra room on the bound edge</small></span><input type="range" id="egGutter" min="0" max="72" step="1" value="0"><span class="sval" id="egGutterVal">0pt</span></div>
+      <div class="set-row"><span class="slab">Mirror margins<small>for double-sided printing</small></span><label class="switch"><input type="checkbox" id="egMirror"><i></i></label></div>
+      </div></details>
+      <details class="eng-sec" data-sec="hf"><summary>Header &amp; footer</summary><div class="eng-sec-b">
+      <div class="set-row"><span class="slab">Footer</span><label class="switch"><input type="checkbox" id="egFooter"><i></i></label></div>
+      <div class="set-row eng-wide eng-tune"><input id="egFootText" class="eng-input" type="text" maxlength="120" placeholder="Footer text" aria-label="Footer text for this tune"></div>
+      <div class="set-row"><span class="slab">Footer position</span><span class="selwrap"><select id="egFootAlign" class="libsel"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></span></div>
+      <div class="set-row"><span class="slab">Line above the footer</span><label class="switch"><input type="checkbox" id="egRule"><i></i></label></div>
+      <div class="set-row"><span class="slab">Header<small>text at the top of the pages</small></span><label class="switch"><input type="checkbox" id="egHeader"><i></i></label></div>
+      <div class="set-row eng-wide"><input id="egHeadText" class="eng-input" type="text" maxlength="120" placeholder="{title}" aria-label="Header text"></div>
+      <div class="set-row"><span class="slab">Header position</span><span class="selwrap"><select id="egHeadAlign" class="libsel"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></span></div>
+      <div class="set-row"><span class="slab">Header on the first page</span><label class="switch"><input type="checkbox" id="egHeadFirst"><i></i></label></div>
+      <div class="set-row"><span class="slab">Header &amp; footer ink</span><span class="selwrap"><select id="egMarkInk" class="libsel"><option value="grey">Soft grey</option><option value="black">Black</option></select></span></div>
+      <div class="eng-hint">In header, footer and copyright text, <code>{title}</code> <code>{composer}</code> <code>{date}</code> <code>{year}</code> <code>{page}</code> and <code>{pages}</code> are filled in on each page.</div>
+      </div></details>
+      <details class="eng-sec" data-sec="nums"><summary>Page numbers</summary><div class="eng-sec-b">
+      <div class="set-row"><span class="slab">Page numbers</span><label class="switch"><input type="checkbox" id="egNums"><i></i></label></div>
+      <div class="set-row"><span class="slab">Position</span><span class="selwrap"><select id="egNumPos" class="libsel"><option value="right">Bottom right</option><option value="center">Bottom centre</option><option value="left">Bottom left</option><option value="outside">Bottom, outside edge</option><option value="top-right">Top right</option><option value="top-center">Top centre</option><option value="top-left">Top left</option><option value="top-outside">Top, outside edge</option></select></span></div>
+      <div class="set-row"><span class="slab">Style</span><span class="selwrap"><select id="egNumStyle" class="libsel"><option value="of">1 / 4</option><option value="plain">1</option><option value="page">Page 1</option><option value="pageof">Page 1 of 4</option><option value="dash">– 1 –</option><option value="roman">i, ii, iii</option></select></span></div>
+      <div class="set-row"><span class="slab">Start at</span><span class="eng-step"><input id="egNumStart" type="number" min="0" max="999" step="1" value="1"></span></div>
+      <div class="set-row"><span class="slab">Number the first page</span><label class="switch"><input type="checkbox" id="egNumFirst"><i></i></label></div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="credits"><summary>Title page &amp; credits</summary><div class="eng-sec-b">
+      <div class="set-row"><span class="slab">Title page<small>a cover with the title and composer</small></span><label class="switch"><input type="checkbox" id="egCover"><i></i></label></div>
+      <div class="set-row eng-wide"><input id="egCoverSub" class="eng-input" type="text" maxlength="120" placeholder="Instrumentation — e.g. for string quartet" aria-label="Instrumentation — e.g. for string quartet"></div>
+      <div class="set-row eng-wide"><input id="egDedic" class="eng-input" type="text" maxlength="120" placeholder="Dedication — e.g. for Anna" aria-label="Dedication — e.g. for Anna"></div>
+      <div class="set-row eng-wide"><input id="egCoverNote" class="eng-input" type="text" maxlength="160" placeholder="A note — e.g. Duration c. 8 minutes · 2026" aria-label="A note — e.g. Duration c. 8 minutes · 2026"></div>
+      <div class="set-row"><span class="slab">Copyright line<small>at the foot of the first page · <button type="button" id="egCopySym" class="eng-link">add ©</button></small></span></div>
+      <div class="set-row eng-wide"><input id="egCopy" class="eng-input" type="text" maxlength="160" placeholder="© {year} Your name · All rights reserved" aria-label="Copyright line for this tune"></div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="layout"><summary>Music layout</summary><div class="eng-sec-b">
       <div class="set-row"><span class="slab">Staff size</span><input type="range" id="egStaff" min="60" max="140" step="1" value="100"><span class="sval" id="egStaffVal">100%</span></div>
       <div class="set-row"><span class="slab">Staves in a system<small>space between them · <button type="button" id="egInnerAuto" class="eng-link">auto</button></small></span><input type="range" id="egInner" min="0" max="140" step="1" value="34"><span class="sval" id="egInnerVal">auto</span></div>
       <div class="set-row"><span class="slab">Between systems</span><input type="range" id="egGap" min="0" max="60" step="1" value="8"><span class="sval" id="egGapVal">8pt</span></div>
+      <div class="set-row"><span class="slab">Bars per system</span><span class="selwrap"><select id="egWrap" class="libsel"><option value="source">As written</option><option value="auto">Fit automatically</option><option value="1">1 bar</option><option value="2">2 bars</option><option value="3">3 bars</option><option value="4">4 bars</option><option value="5">5 bars</option><option value="6">6 bars</option><option value="7">7 bars</option><option value="8">8 bars</option></select></span></div>
+      <div class="set-row"><span class="slab">Stretch the last system<small>to the full width</small></span><label class="switch"><input type="checkbox" id="egStretch"><i></i></label></div>
+      <div class="set-row"><span class="slab">Space below the title<small><button type="button" class="eng-link" data-auto="titleSpace">auto</button></small></span><input type="range" id="egTitleSp" min="0" max="80" step="1" value="0"><span class="sval" id="egTitleSpVal">auto</span></div>
+      <div class="set-row"><span class="slab">Space above the music<small><button type="button" class="eng-link" data-auto="musicSpace">auto</button></small></span><input type="range" id="egMusicSp" min="0" max="80" step="1" value="0"><span class="sval" id="egMusicSpVal">auto</span></div>
+      <div class="set-row"><span class="slab">Lyrics distance<small><button type="button" class="eng-link" data-auto="vocalSpace">auto</button></small></span><input type="range" id="egVocalSp" min="0" max="60" step="1" value="0"><span class="sval" id="egVocalSpVal">auto</span></div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="ink"><summary>Lines &amp; ink</summary><div class="eng-sec-b">
+      <div class="set-row"><span class="slab">Music ink</span><span class="selwrap"><select id="egInk" class="libsel"><option value="black">Black</option><option value="soft">Soft black</option><option value="grey">Charcoal</option><option value="navy">Navy</option><option value="sepia">Sepia</option><option value="burgundy">Burgundy</option><option value="custom">Custom…</option></select></span></div>
+      <div class="set-row eng-if-ink"><span class="slab">Custom ink</span><input type="color" id="egInkHex" class="eng-color"></div>
+      <div class="set-row"><span class="slab">Staff lines<small>line weight</small></span><input type="range" id="egStaffLine" min="0.4" max="2.5" step="0.05" value="1"><span class="sval" id="egStaffLineVal">100%</span></div>
+      <div class="set-row"><span class="slab">Stems &amp; bar lines<small>extra weight</small></span><input type="range" id="egLineW" min="0" max="1.2" step="0.05" value="0"><span class="sval" id="egLineWVal">+0</span></div>
       <div class="set-row"><span class="slab">Slur thickness</span><input type="range" id="egSlurW" min="0.5" max="2" step="0.05" value="1"><span class="sval" id="egSlurWVal">100%</span></div>
-      <div class="pop-title">BAR NUMBERS</div>
+      <div class="set-row"><span class="slab">Coloured noteheads<small>one colour for each pitch</small></span><label class="switch"><input type="checkbox" id="egNColor"><i></i></label></div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="show"><summary>Show on the page</summary><div class="eng-sec-b">
+      <div class="eng-hint">Turned off, a thing is left out of the PDF and the music closes up around it. Your ABC keeps it.</div>
+      <div id="egShow"></div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="chords"><summary>Chords &amp; transposition</summary><div class="eng-sec-b">
+      <div class="set-row"><span class="slab">Chord symbols</span><span class="selwrap"><select id="egChordStyle" class="libsel"><option value="jazz">Jazz style (Cmaj7, C–7)</option><option value="plain">Plain (as typed)</option></select></span></div>
+      <div class="set-row"><span class="slab">German note names<small>H for B, B for B♭</small></span><label class="switch"><input type="checkbox" id="egGerman"><i></i></label></div>
+      <div class="set-row"><span class="slab">Transpose the printout</span><span class="selwrap"><select id="egTrans" class="libsel"><option value="0">Concert pitch</option><option value="2">B♭ instrument (+2)</option><option value="9">E♭ alto (+9)</option><option value="14">B♭ tenor (+14)</option><option value="21">E♭ baritone (+21)</option><option value="7">F horn (+7)</option><option value="3">A clarinet (+3)</option><option value="12">Octave up (+12)</option><option value="-12">Octave down (−12)</option><option value="custom">Other…</option></select></span></div>
+      <div class="set-row eng-if-trans"><span class="slab">Semitones</span><span class="eng-step"><input id="egTransN" type="number" min="-24" max="24" step="1" value="0"></span></div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="bars"><summary>Bar numbers</summary><div class="eng-sec-b">
       <div class="set-row"><span class="slab">Show</span><span class="selwrap"><select id="egBars" class="libsel"><option value="off">Off</option><option value="system">At each system</option><option value="1">Every bar</option><option value="2">Every 2 bars</option><option value="4">Every 4 bars</option><option value="5">Every 5 bars</option><option value="8">Every 8 bars</option><option value="10">Every 10 bars</option></select></span></div>
       <div class="set-row"><span class="slab">In a box</span><label class="switch"><input type="checkbox" id="egBarBox"><i></i></label></div>
+      <div class="set-row"><span class="slab">Count from<small>the first bar's number</small></span><span class="eng-step"><input id="egBarStart" type="number" min="-99" max="9999" step="1" value="1"></span></div>
       <div class="eng-acts"><button type="button" id="egBarFont" class="eng-act">Bar number font…</button></div>
-      <div class="pop-title">TEXT</div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="text"><summary>Text &amp; fonts</summary><div class="eng-sec-b">
       <div class="set-row"><span class="slab">All text size</span><input type="range" id="egText" min="60" max="160" step="5" value="100"><span class="sval" id="egTextVal">100%</span></div>
       <div class="set-row"><span class="slab">Part labels in a box<small>rehearsal letters (P:)</small></span><label class="switch"><input type="checkbox" id="egPartBox"><i></i></label></div>
       <div id="egCats"></div>
-      <div class="pop-title">HOUSE STYLE</div>
+      </div></details>
+      <details class="eng-sec" data-sec="wm"><summary>Watermark</summary><div class="eng-sec-b">
+      <div class="set-row eng-wide"><input id="egWm" class="eng-input" type="text" maxlength="60" placeholder="Watermark text — e.g. DRAFT" aria-label="Watermark text — e.g. DRAFT"></div>
+      <div class="eng-chips" id="egWmChips"><button type="button" class="eng-chip">DRAFT</button><button type="button" class="eng-chip">SAMPLE</button><button type="button" class="eng-chip">PERUSAL SCORE</button><button type="button" class="eng-chip">PROOF</button><button type="button" class="eng-chip">CONFIDENTIAL</button><button type="button" class="eng-chip" data-clear="1">None</button></div>
+      <div class="set-row"><span class="slab">Strength</span><input type="range" id="egWmOp" min="4" max="50" step="1" value="12"><span class="sval" id="egWmOpVal">12%</span></div>
+      <div class="set-row"><span class="slab">Size</span><input type="range" id="egWmSize" min="30" max="200" step="2" value="96"><span class="sval" id="egWmSizeVal">96pt</span></div>
+      <div class="set-row"><span class="slab">Angle</span><span class="selwrap"><select id="egWmAngle" class="libsel"><option value="diag">Diagonal</option><option value="flat">Level</option></select></span></div>
+      <div class="set-row"><span class="slab">Colour</span><span class="selwrap"><select id="egWmColor" class="libsel"><option value="grey">Grey</option><option value="red">Red</option><option value="blue">Blue</option></select></span></div>
+      </div></details>
+      <details class="eng-sec" data-sec="export"><summary>Export</summary><div class="eng-sec-b">
+      <div class="set-row eng-tune"><span class="slab">File name</span></div>
+      <div class="set-row eng-wide eng-tune"><input id="egFile" class="eng-input" type="text" maxlength="100" placeholder="the tune's title" aria-label="PDF file name"></div>
+      <div class="set-row"><span class="slab">Pages<small>leave empty for all</small></span><span class="eng-range"><input id="egFrom" type="number" min="1" max="999" placeholder="first"><span>to</span><input id="egTo" type="number" min="1" max="999" placeholder="last"></span></div>
+      <div class="set-row"><span class="slab">Print-friendly<small>white paper, whatever the colour above</small></span><label class="switch"><input type="checkbox" id="egPlain"><i></i></label></div>
+      <div class="set-row"><span class="slab">Author<small>stored in the PDF</small></span></div>
+      <div class="set-row eng-wide"><input id="egAuthor" class="eng-input" type="text" maxlength="80" placeholder="Your name" aria-label="Your name"></div>
+      <div class="set-row eng-tune"><span class="slab">Subject &amp; keywords<small>stored in the PDF</small></span></div>
+      <div class="set-row eng-wide eng-tune"><input id="egSubject" class="eng-input" type="text" maxlength="120" placeholder="Subject — e.g. Composition portfolio" aria-label="Subject — e.g. Composition portfolio"></div>
+      <div class="set-row eng-wide eng-tune"><input id="egKeywords" class="eng-input" type="text" maxlength="120" placeholder="Keywords — e.g. piano, nocturne" aria-label="Keywords — e.g. piano, nocturne"></div>
+      </div></details>
+      <details class="eng-sec eng-tune" data-sec="house"><summary>House style</summary><div class="eng-sec-b">
       <div class="eng-hint" id="egHouseNote"></div>
       <div class="eng-acts"><button type="button" id="egHouseSave" class="eng-act">Save this look as the house style</button><button type="button" id="egHouseClear" class="eng-act">Clear</button></div>
-      </div>
-      <div class="pop-title">VIEW</div>
-      <div class="eng-hint">Scroll to move through the pages. Hold ⇧ while scrolling — or pinch — to zoom. ⌘Z undoes, ⌘⇧Z redoes.</div>
+      </div></details>
+      <details class="eng-sec" data-sec="view"><summary>View &amp; shortcuts</summary><div class="eng-sec-b">
+      <div class="eng-hint">Scroll to move through the pages. Hold ⇧ while scrolling — or pinch — to zoom. ⌘Z undoes, ⌘⇧Z redoes. Tap any text to change its font; drag marks to move them; drag the handles in the left margin to space staves and systems.</div>
+      </div></details>
       <div class="pop-foot">Everything here changes only the PDF, and is kept for this tune on this device. The Score view and your ABC stay exactly as they are.</div>
     </aside>
   </div>
@@ -1748,7 +1852,10 @@ const DEF_PREFS={theme:"midnight",mode:"write",fontSize:15,lineNumbers:true,auto
   scoreScale:100,readMargin:6,scoreColors:"theme",autoScroll:true,
   instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,
   pdfSize:"letter",pdfOrient:"portrait",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true,
-  pdfNumPos:"right",pdfNumStyle:"of",pdfNumFirst:true,pdfHeader:false,pdfJustify:false,pdfRule:true};
+  pdfNumPos:"right",pdfNumStyle:"of",pdfNumFirst:true,pdfHeader:false,pdfJustify:false,pdfRule:true,
+  pdfBorder:"none",pdfPaperHex:"#fbf7ec",pdfMT:54,pdfMB:54,pdfML:54,pdfMR:54,pdfGutter:0,pdfMirror:false,pdfSysPP:"auto",
+  pdfFootAlign:"left",pdfHeadText:"",pdfHeadAlign:"center",pdfHeadFirst:false,pdfMarkInk:"grey",pdfNumStart:1,
+  pdfWm:"",pdfWmOp:12,pdfWmSize:96,pdfWmAngle:"diag",pdfWmColor:"grey",pdfAuthor:"",pdfFrom:"",pdfTo:"",pdfPlain:false};
 let notes=[],folders=[],activeId=null,prefs={...DEF_PREFS},storageOK=true;
 const ui={query:"",folderId:null,selectMode:false,selection:new Set(),sbOpen:window.innerWidth>=900,mode:"write",setTab:"appearance",infoTab:"start"};
 let dragging=null,saveT=null,prevCur=-1,dlgSubmit=null;
@@ -1982,7 +2089,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.10";
+const APP_VERSION="v3.11";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -5570,9 +5677,18 @@ function encodeWav(buf){
 }
 
 /* ---------- PDF: vector sheet music via svg2pdf ---------- */
-const PDF_PAGES={letter:[612,792],a4:[595.28,841.89],a5:[419.53,595.28],legal:[612,1008]};
+const PDF_PAGES={letter:[612,792],a4:[595.28,841.89],a5:[419.53,595.28],legal:[612,1008],a3:[841.89,1190.55],b4:[708.66,1000.63],b5:[498.9,708.66],tabloid:[792,1224],exec:[522,756],m9x12:[648,864]};
 const PDF_MARGINS={narrow:36,normal:54,wide:72};
-const PDF_PAPERS={white:"#ffffff",cream:"#fbf6ea",gray:"#f3f4f6",blue:"#f2f7fd"};
+const PDF_PAPERS={white:"#ffffff",cream:"#fbf6ea",ivory:"#fffdf3",parchment:"#f4ead2",gray:"#f3f4f6",blue:"#f2f7fd",green:"#f1f7ef",rose:"#fcf2f2"};
+const ENG_INKS={black:"#000000",soft:"#1d2026",grey:"#3d424b",navy:"#142a52",sepia:"#3d2a17",burgundy:"#4a1420"};
+const ENG_WMC={grey:[110,114,122],red:[196,40,40],blue:[40,84,180]};
+/* what can be left off the page: [key, label] */
+const ENG_SHOW=[["title","Title"],["subtitle","Subtitles"],["composer","Composer & lyricist"],["tempo","Tempo marks"],["names","Instrument names"],["chords","Chord symbols"],["lyrics","Lyrics"],["dynamics","Dynamics & hairpins"],["fingering","Fingerings"],["text","Text in the music"],["pedal","Pedal marks"],["parts","Rehearsal marks"]];
+function engPaperOf(P){if(P.pdfPlain)return"#ffffff";if(P.pdfPaper==="custom")return/^#[0-9a-f]{6}$/i.test(P.pdfPaperHex||"")?P.pdfPaperHex:"#ffffff";return PDF_PAPERS[P.pdfPaper]||"#ffffff";}
+const engRoman=n=>{if(!(n>0&&n<4000))return String(n);const r=[[1000,"m"],[900,"cm"],[500,"d"],[400,"cd"],[100,"c"],[90,"xc"],[50,"l"],[40,"xl"],[10,"x"],[9,"ix"],[5,"v"],[4,"iv"],[1,"i"]];let o="";for(const[v,t]of r)while(n>=v){o+=t;n-=v;}return o;};
+/* {title} {composer} {date} {year} {page} {pages} in header, footer and copyright text */
+function engFill(t,c){return String(t||"").replace(/\{(title|composer|date|year|page|pages)\}/gi,(m,k)=>{k=k.toLowerCase();return c[k]!=null?String(c[k]):m;});}
+const engToday=()=>new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
 const scriptCache={};
 function loadScript(src){
   if(scriptCache[src])return scriptCache[src];
@@ -5631,7 +5747,7 @@ function engRec(n,make){
 }
 /* the house style: fonts, sizes, spacing and bar numbers every tune starts from (a tune's own settings win) */
 const ENG_HOUSE_KEY="codeabc.engrave.house";
-const ENG_STYLE=["fonts","text","staff","inner","gap","bars","barBox","partBox","slurW"];
+const ENG_STYLE=["fonts","text","staff","inner","gap","bars","barBox","partBox","slurW","ink","staffLine","lineW","ncolor","wrap","stretch","titleSpace","musicSpace","vocalSpace","show","chordStyle","german"];
 let ENGH=null;
 try{ENGH=JSON.parse(localStorage.getItem(ENG_HOUSE_KEY)||"null");}catch(_){ENGH=null;}
 function engSaveHouse(){try{if(ENGH)localStorage.setItem(ENG_HOUSE_KEY,JSON.stringify(ENGH));else localStorage.removeItem(ENG_HOUSE_KEY);}catch(_){}}
@@ -5639,9 +5755,13 @@ function engOpts(n){
   const r0=engRec(n,false)||{},h=ENGH||{},r={...h,...r0,fonts:{...(h.fonts||{}),...(r0.fonts||{})}};
   return{fonts:r.fonts||{},text:r.text||100,staff:r.staff??null,inner:r.inner??null,gap:r.gap??null,gaps:r.gaps||{},breaks:r.breaks||{},
     sgaps:r.sgaps||{},slurs:r.slurs||{},moves:r.moves||{},bars:r.bars||"off",barBox:!!r.barBox,footer:r.footer??null,
-    hidden:r.hidden||{},scales:r.scales||{},slurW:r.slurW||1,partBox:!!r.partBox,copyright:r.copyright??""};
+    hidden:r.hidden||{},scales:r.scales||{},slurW:r.slurW||1,partBox:!!r.partBox,copyright:r.copyright??"",
+    ink:/^#[0-9a-f]{6}$/i.test(r.ink||"")?r.ink:"#000000",staffLine:+r.staffLine||1,lineW:+r.lineW||0,ncolor:!!r.ncolor,wrap:r.wrap||"source",stretch:!!r.stretch,
+    titleSpace:r.titleSpace??null,musicSpace:r.musicSpace??null,vocalSpace:r.vocalSpace??null,show:{...(h.show||{}),...(r0.show||{})},
+    chordStyle:r.chordStyle||"jazz",german:!!r.german,transpose:+r0.transpose||0,barStart:Number.isFinite(+r0.barStart)&&r0.barStart!=null?+r0.barStart:1,
+    cover:!!r0.cover,coverSub:r0.coverSub||"",dedication:r0.dedication||"",coverNote:r0.coverNote||"",fileName:r0.fileName||"",subject:r0.subject||"",keywords:r0.keywords||""};
 }
-function engTouch(n){const r=engRec(n,true);["fonts","gaps","breaks","sgaps","slurs","moves","hidden","scales"].forEach(k=>{if(!r[k]||typeof r[k]!=="object")r[k]={};});return r;}
+function engTouch(n){const r=engRec(n,true);["fonts","gaps","breaks","sgaps","slurs","moves","hidden","scales","show"].forEach(k=>{if(!r[k]||typeof r[k]!=="object")r[k]={};});return r;}
 function engHasEdits(n){const r=engRec(n,false);return!!r&&Object.keys(r).some(k=>k!=="path"&&(typeof r[k]!=="object"||Object.keys(r[k]||{}).length));}
 
 /* ---------- fonts ---------- */
@@ -5680,7 +5800,44 @@ function engFontOf(E,cat,base){
   const f=E.fonts[cat]||{},b=base||{};
   return{fam:f.f||null,face:f.f||plainFace(b.face)||"Times New Roman",size:+(f.s||b.size||12),bold:f.b!=null?!!f.b:isBold(b),ital:f.i!=null?!!f.i:isItal(b)};
 }
+/* what the page leaves out is taken out of the ABC itself, so the music closes up around it */
+function engStrip(text,show){
+  const off=k=>!!show&&show[k]===false;
+  if(!ENG_SHOW.some(([k])=>off(k)))return text;
+  const DYN=/!(?:p{1,5}|f{1,5}|mp|mf|sfz|sffz|sf|fp|sfp|rfz|fz|crescendo[()]|diminuendo[()]|<[()]|>[()])!|\+(?:p{1,5}|f{1,5}|mp|mf|sfz|crescendo[()]|diminuendo[()]|<[()]|>[()])\+/g;
+  const FING=/![0-5]!|\+[0-5]\+/g;
+  const noNames=l=>l.replace(/\s(?:nm|name|snm|subname)\s*=\s*("[^"]*"|\S+)/gi,"");
+  const out=[];let head=false,titled=false;
+  for(let ln of text.split("\n")){
+    if(/^X:/.test(ln)){head=true;titled=false;out.push(ln);continue;}
+    const fm=ln.match(/^([A-Za-z]):/);
+    if(fm){
+      const f=fm[1];
+      if(f==="K"&&head){head=false;if(off("names"))ln=noNames(ln);out.push(ln);continue;}
+      if(f==="T"){const first=head&&!titled;if(head)titled=true;if(first?off("title"):off("subtitle"))continue;}
+      if(f==="C"&&off("composer"))continue;
+      if(f==="Q"&&off("tempo"))continue;
+      if(f==="w"&&off("lyrics"))continue;
+      if(f==="P"&&off("parts"))continue;
+      if(f==="V"&&off("names"))ln=noNames(ln);
+      out.push(ln);continue;
+    }
+    if(head||/^\s*%/.test(ln)){out.push(ln);continue;}
+    const m=ln.match(/^((?:[^%\\]|\\.)*)(%.*)?$/)||[ln,ln,""];
+    const body=m[1].replace(/(\[[A-Za-z]:[^\]]*\])|("[^"]*")|([^"\[]+|\[)/g,(all,fld,q,rest)=>{
+      if(fld){const f=fld[1];if(f==="Q"&&off("tempo")||f==="P"&&off("parts"))return"";return f==="V"&&off("names")?noNames(fld):fld;}
+      if(q){const t=q.slice(1,-1);
+        if(!/^[\^_<>@]/.test(t))return off("chords")?"":q;
+        if(t==="_Ped."||t==="_*")return off("pedal")?"":q;
+        return off("text")?"":q;}
+      let r=rest;if(off("dynamics"))r=r.replace(DYN,"");if(off("fingering"))r=r.replace(FING,"");return r;
+    });
+    out.push(body+(m[2]||""));
+  }
+  return out.join("\n");
+}
 function engAbc(text,E){
+  text=engStrip(text,E.show);
   let tunes=[];try{tunes=ABCJS.parseOnly(text)||[];}catch(_){}
   const faces=new Set(),base={};
   const head=tunes.map(tu=>{
@@ -5699,6 +5856,10 @@ function engAbc(text,E){
     }
     if(E.bars!=="off")lines.push("%%barnumbers "+(E.bars==="system"?0:+E.bars||1));
     if(E.inner!=null)lines.push("%%sysstaffsep "+E.inner);
+    if(E.stretch)lines.push("%%stretchlast 1");
+    if(E.titleSpace!=null)lines.push("%%titlespace "+E.titleSpace);
+    if(E.musicSpace!=null)lines.push("%%musicspace "+E.musicSpace);
+    if(E.vocalSpace!=null)lines.push("%%vocalspace "+E.vocalSpace);
     return lines;
   });
   /* each tune's own lines go at the end of its header, just before K:, so they win over the header */
@@ -5840,6 +6001,14 @@ const engTf=(el,x,y)=>(((x||y)?`translate(${+(+x).toFixed(2)} ${+(+y).toFixed(2)
 function engApply(root,E,edit){
   [...root.children].forEach((div,t)=>[...div.querySelectorAll("svg")].forEach((svg,s)=>{
     const pre=t+":"+s+":";
+    /* staff line weight: each line is a thin filled box, made thicker or thinner about its middle */
+    if(E.staffLine!==1)svg.querySelectorAll("g.abcjs-staff > path").forEach(pa=>{
+      const n=nums(pa.getAttribute("d"));if(n.length<8||Math.abs(n[1]-n[3])>.6||Math.abs(n[2]-n[0])<40)return;
+      const ys=[n[1],n[3],n[5],n[7]],y0=Math.min(...ys),y1=Math.max(...ys),xs=[n[0],n[2]],x0=Math.min(...xs),x1=Math.max(...xs);
+      if(y1-y0>2)return;
+      const c=(y0+y1)/2,h=Math.max(.12,(y1-y0||.7)*E.staffLine)/2,f=v=>+v.toFixed(3);
+      pa.setAttribute("d",`M ${f(x0)} ${f(c-h)} L ${f(x1)} ${f(c-h)} L ${f(x1)} ${f(c+h)} L ${f(x0)} ${f(c+h)} z`);
+    });
     svg.querySelectorAll("path.abcjs-slur[data-ek]").forEach(p=>{const o=E.slurs[pre+p.dataset.ek.slice(5)];if(o||E.slurW!==1){const d=engSlurD(p.getAttribute("d"),o||{},E.slurW);if(d)p.setAttribute("d",d);}});
     svg.querySelectorAll("[data-ek]").forEach(el=>{
       const key=pre+el.dataset.ek,m=E.moves[key],k=+E.scales[key]||1;
@@ -5863,7 +6032,7 @@ const engBaseCache=new Map();
 const engPx2pt=E=>.66*clamp(+(E.staff??prefs.pdfScale)||100,60,140)/100;   /* abcjs px → pt: about a 7 mm staff at 100% */
 async function engBase(n,E,cw,paper){
   const px2pt=engPx2pt(E),src=n.content,tab=tabOn();
-  const key=JSON.stringify([src,E.fonts,E.text,E.inner,E.bars,px2pt,cw,tab,tab?prefs.instrument:0,neuroTheme(),paper]);
+  const key=JSON.stringify([src,E.fonts,E.text,E.inner,E.bars,px2pt,cw,tab,tab?prefs.instrument:0,neuroTheme(),paper,E.show,E.stretch,E.titleSpace,E.musicSpace,E.vocalSpace,E.wrap,E.chordStyle,E.german,E.transpose,E.ink,E.lineW,E.ncolor,E.barStart]);
   if(engBaseCache.has(key)){const v=engBaseCache.get(key);engBaseCache.delete(key);engBaseCache.set(key,v);return v;}
   const prep=prepAbc(src),A=engAbc(prep.text,E);
   await Promise.all([...A.faces].map(k=>{const[f,s]=k.split("|");return engLoadFace(f,s).catch(()=>{});}).concat(engLoadFace(ACC_FONT,"normal").catch(()=>{})));
@@ -5873,12 +6042,18 @@ async function engBase(n,E,cw,paper){
   try{
     const count=tuneCountOf(src);
     box.innerHTML=Array.from({length:count},()=>"<div></div>").join("");
-    const popt={oneSvgPerLine:true,staffwidth:Math.round(cw/px2pt)-2,paddingleft:1,paddingright:1,paddingtop:2,paddingbottom:2,foregroundColor:"#000000",add_classes:true,jazzchords:true};
+    const popt={oneSvgPerLine:true,staffwidth:Math.round(cw/px2pt)-2,paddingleft:1,paddingright:1,paddingtop:2,paddingbottom:2,foregroundColor:E.ink,add_classes:true,jazzchords:E.chordStyle!=="plain"};
+    if(E.german)popt.germanAlphabet=true;
+    if(E.transpose&&!tab)popt.visualTranspose=E.transpose;
+    if(E.lineW)popt.lineThickness=E.lineW;
+    if(E.wrap!=="source")popt.wrap={minSpacing:1.8,maxSpacing:2.8,preferredMeasuresPerLine:E.wrap==="auto"?undefined:+E.wrap};
     let vis;
     if(tab){const it=curInst(),gs=guitarSetup(src,it);vis=[...box.children].map((div,i)=>ABCJS.renderAbc(div,A.text,{...popt,startingTune:i,tablature:tabParams(gs,i,it)})[0]);fixTabs(box,paper);}
     else vis=ABCJS.renderAbc([...box.children],A.text,popt);
     fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixTexts(box);fixPedals(box);
-    if(neuroTheme())colourNoteheads(vis,NC_LIGHT);   /* the PDF is black ink on paper: the light colours */
+    if(neuroTheme()||E.ncolor)colourNoteheads(vis,NC_LIGHT);   /* the PDF is black ink on paper: the light colours */
+    /* bar numbers can count from another bar (a movement that goes on from an earlier one) */
+    if(+E.barStart!==1){const off=(+E.barStart||1)-1;box.querySelectorAll(".abcjs-bar-number").forEach(t=>{const g=t.querySelector("tspan")||t;g.textContent=g.textContent.replace(/\d+/,d=>String(+d+off));});}
     engTag(box);engAccidentals(box);
     const res={frag:[...box.children].map(d=>d.cloneNode(true)),px2pt,base:A.base,tunes:A.tunes};
     engBaseCache.set(key,res);
@@ -5889,17 +6064,29 @@ async function engBase(n,E,cw,paper){
 function engPage(){
   const P=prefs,pg=PDF_PAGES[P.pdfSize]||PDF_PAGES.letter;
   let W=pg[0],H=pg[1];if(P.pdfOrient==="landscape")[W,H]=[H,W];
-  const M=PDF_MARGINS[P.pdfMargin]||54,footH=(P.pdfFooter||P.pdfNums)?22:0,headH=P.pdfHeader?16:0;
-  return{W,H,M,footH,headH,bottom:H-M-footH,cw:W-M*2,paper:PDF_PAPERS[P.pdfPaper]||"#ffffff"};
+  const base=PDF_MARGINS[P.pdfMargin]||54,cust=P.pdfMargin==="custom",mg=k=>clamp(+P[k]||54,12,144);
+  const MT=cust?mg("pdfMT"):base,MB=cust?mg("pdfMB"):base,ML=cust?mg("pdfML"):base,MR=cust?mg("pdfMR"):base;
+  const gut=clamp(+P.pdfGutter||0,0,72),mirror=!!P.pdfMirror;
+  const numTop=/^top/.test(P.pdfNumPos||"");
+  const footH=(P.pdfFooter||P.pdfNums&&!numTop)?22:0,headH=(P.pdfHeader||P.pdfNums&&numTop)?16:0;
+  /* the content's left edge on page p (0-based): the binding gutter is on the inside; mirrored
+     margins put the left margin on the inside of every page, as for double-sided printing */
+  const x0=p=>mirror&&p%2?MR:ML+gut;
+  return{W,H,M:MT,MT,MB,ML,MR,gut,mirror,x0,footH,headH,bottom:H-MB-footH,cw:W-ML-MR-gut,paper:engPaperOf(P)};
 }
 /* every system of every tune, placed on pages (in pt) */
 async function engLayout(list,holder,edit){
-  const P=prefs,G=engPage(),{M,cw}=G;
+  const P=prefs,G=engPage(),{MT,cw}=G;
   holder.innerHTML="";
-  /* a copyright line takes a little room at the foot of the first page */
-  const copy=String(engOpts(list[0]).copyright||"").trim(),copyH=copy?16:0;
-  const pages=[];let page,y=M,first=true,top=M,bottom=G.bottom-copyH;
-  const newPage=()=>{const n=pages.length;page={items:[]};pages.push(page);top=M+(n&&G.headH?G.headH:0);y=top;bottom=G.bottom-(n?0:copyH);page.bottom=bottom;};
+  const E0=engOpts(list[0]),cover=E0.cover;
+  /* a copyright line takes a little room at the foot of the first page (or sits on the title page) */
+  const copy=String(E0.copyright||"").trim(),copyH=copy&&!cover?16:0;
+  const spp=P.pdfSysPP&&P.pdfSysPP!=="auto"?clamp(+P.pdfSysPP|0,1,30):0;
+  const headFirst=P.pdfHeadFirst||P.pdfNums&&/^top/.test(P.pdfNumPos||"")&&P.pdfNumFirst!==false;
+  const pages=[];let page,y=MT,first=true,top=MT,bottom=G.bottom-copyH;
+  const edges=pg=>{const i=pages.indexOf(pg);pg.x0=G.x0(i);pg.x1=pg.x0+cw;};
+  if(cover){const c={items:[],cover:true,sys:0};pages.push(c);edges(c);}
+  const newPage=()=>{const n=pages.length-(cover?1:0);page={items:[],sys:0};pages.push(page);edges(page);top=MT+((n||headFirst)&&G.headH?G.headH:0);y=top;bottom=G.bottom-(n?0:copyH);page.bottom=bottom;};
   newPage();
   const bases=[];
   for(const n of list){
@@ -5925,12 +6112,15 @@ async function engLayout(list,holder,edit){
         const k=t+":"+s,w=sw*px2pt,h=sh*px2pt,extra=+E.gaps[k]||0;
         const nk=t+":"+(s+1),withNext=headOnly[s]&&s+1<svgs.length;
         if((E.breaks[k]||withNext&&E.breaks[nk])&&y>top+1&&!(s&&headOnly[s-1])){newPage();page.forced=true;}
+        /* a fixed number of systems on each page */
+        if(spp&&page.sys>=spp&&y>top+1&&(!headOnly[s]||withNext)&&!(s&&headOnly[s-1]))newPage();
         y=Math.max(top,y+extra);
         /* a title block is never left alone at the foot of a page */
         const need=h+(withNext?gap+dims[s+1][1]*px2pt+(+E.gaps[nk]||0):0);
         if(y+need>bottom&&y>top+1){newPage();y=Math.max(top,y+Math.max(0,extra));}
         const vb=(svg.getAttribute("viewBox")||"0 0 0 0").split(/\s+/).map(Number);
-        page.items.push({svg,x:M+(cw-w)/2,y,w,h,n,t,s,key:k,px2pt,vy:vb[1]||0,E,head:headOnly[s]});
+        page.items.push({svg,x:page.x0+(cw-w)/2,y,w,h,n,t,s,key:k,px2pt,vy:vb[1]||0,E,head:headOnly[s]});
+        if(!headOnly[s])page.sys++;
         y+=h+gap;
       });
     });
@@ -5938,10 +6128,10 @@ async function engLayout(list,holder,edit){
   /* fill each page: the systems are spread down to the bottom margin (not the last page of a tune) */
   if(P.pdfJustify)pages.forEach((pg,i)=>{
     const nx=pages[i+1],its=pg.items;
-    if(!nx||nx.tuneStart||its.length<2)return;
+    if(pg.cover||!nx||nx.tuneStart||its.length<2)return;
     const last=its[its.length-1],slack=pg.bottom-(last.y+last.h);
     const slots=its.slice(1).filter((it,j)=>!its[j].head).length;
-    if(slack<=.5||!slots||slack>(pg.bottom-M)*.45)return;
+    if(slack<=.5||!slots||slack>(pg.bottom-MT)*.45)return;
     let add=0;its.forEach((it,j)=>{if(j&&!its[j-1].head)add+=slack/slots;it.y+=add;});
   });
   return{...G,pages,list,bases,copy,copyY:G.bottom-4};
@@ -5951,15 +6141,74 @@ function engFooterText(L,i){
   if(one&&E.footer!=null)return E.footer;
   return one?"codeABC · "+titleOf(L.list[0]):`codeABC · ${L.list.length} tunes`;
 }
-/* what goes in the margins of page i (1-based): footer text, page number, running header */
+/* the words that fill {title}, {page} … on page i (1-based) */
+function engCtx(L,i){
+  const cov=L.pages[0]&&L.pages[0].cover?1:0,P=prefs,st=Number.isFinite(+P.pdfNumStart)?+P.pdfNumStart:1;
+  const pg=L.pages[i-1],it=pg&&pg.items[0],n=it?it.n:L.list[0],info=abcInfo(n.content);
+  return{title:titleOf(n),composer:info.composer||"",date:engToday(),year:new Date().getFullYear(),page:i-cov+st-1,pages:L.pages.length-cov+st-1};
+}
+/* what goes in the margins of page i (1-based): three places at the top and three at the foot */
 function engMarks(L,i){
-  const P=prefs,n=L.pages.length,out={l:"",c:"",r:"",head:""};
-  const num=P.pdfNums&&(i>1||P.pdfNumFirst!==false)?(P.pdfNumStyle==="plain"?String(i):`${i} / ${n}`):"";
-  const pos=P.pdfNumPos==="center"?"c":P.pdfNumPos==="outside"?(i%2?"r":"l"):"r";
-  if(num)out[pos]=num;
-  if(P.pdfFooter){const t=engFooterText(L,i);if(pos==="l")out.r=t;else out.l=t;}
-  if(P.pdfHeader&&i>1){const pg=L.pages[i-1],it=pg&&pg.items[0];out.head=it?titleOf(it.n):"";}
+  const P=prefs,out={top:{l:"",c:"",r:""},bot:{l:"",c:"",r:""}};
+  const pg=L.pages[i-1];if(!pg||pg.cover)return out;
+  const cov=L.pages[0].cover?1:0,j=i-cov,c=engCtx(L,i);
+  const pos=P.pdfNumPos||"right",band=/^top/.test(pos)?"top":"bot",side=pos.replace(/^top-?/,"")||"right";
+  const odd=i%2===1;
+  const slot={left:"l",center:"c",right:"r",outside:odd?"r":"l",inside:odd?"l":"r"}[side]||"r";
+  if(P.pdfNums&&(j>1||P.pdfNumFirst!==false)){
+    const v=c.page,t=c.pages,st=P.pdfNumStyle||"of";
+    out[band][slot]=st==="plain"?String(v):st==="page"?"Page "+v:st==="pageof"?`Page ${v} of ${t}`:st==="dash"?`– ${v} –`:st==="roman"?engRoman(v):`${v} / ${t}`;
+  }
+  const put=(b,want,text)=>{if(!text)return;const o=out[b],k={left:"l",center:"c",right:"r"}[want]||"l";
+    const k2=o[k]?["l","r","c"].find(x=>!o[x]):k;if(k2)o[k2]=text;};
+  if(P.pdfFooter)put("bot",P.pdfFootAlign||"left",engFill(engFooterText(L,i),c));
+  if(P.pdfHeader&&(j>1||P.pdfHeadFirst)){const t=engFill(P.pdfHeadText||"{title}",c),b=out.top;put("top",P.pdfHeadAlign||"center",t);out.hk=["l","c","r"].find(k=>b[k]===t&&t)||"";}
   return out;
+}
+/* the title page: dedication, title, subtitle, instrumentation, composer and a note, centred */
+function engCoverItems(L){
+  const n=L.list[0],E=engOpts(n),B=L.bases[0]||{base:{}},W=L.W,H=L.H,out=[];
+  const T=[],C=[];let head=false;
+  for(const ln of n.content.split("\n")){if(/^X:/.test(ln)){if(head)break;head=true;continue;}if(/^K:/.test(ln)&&head)break;const m=ln.match(/^([TC]):\s*(.*)$/);if(m&&m[2].trim())(m[1]==="T"?T:C).push(m[2].replace(/%.*$/,"").trim());}
+  const F=cat=>engFontOf(E,cat,B.base&&B.base[cat]);
+  const ft=F("title"),fs=F("subtitle"),fc=F("composer");
+  const cx=engCtx(L,1);
+  const add=(text,y,f,size,o={})=>{text=engFill(text,cx);if(text)out.push({text,y,fam:f.fam,face:f.face,bold:o.bold??f.bold,ital:o.ital??f.ital,size});};
+  let y=H*.2;
+  if(E.dedication)add(E.dedication,y,fs,11,{ital:true,bold:false});
+  y=H*.36;
+  const tsz=Math.max(26,ft.size*1.7);
+  add(T[0]||titleOf(n),y,ft,tsz);y+=tsz*.95;
+  T.slice(1,3).forEach(t=>{add(t,y,fs,Math.max(14,fs.size*1.15));y+=22;});
+  if(E.coverSub){y+=4;add(E.coverSub,y,fs,13,{ital:true,bold:false});y+=20;}
+  y=Math.max(y+36,H*.56);
+  C.forEach(c=>{add(c,y,fc,15,{ital:false});y+=21;});
+  if(E.coverNote){y+=10;add(E.coverNote,y,fc,11,{ital:false,bold:false});}
+  return out;
+}
+function engBorderRects(L){
+  const b=prefs.pdfBorder||"none";if(b==="none")return[];
+  const e=clamp(Math.min(L.MT,L.MB,L.ML,L.MR)*.5,10,40),r=(d,lw)=>({x:e+d,y:e+d,w:L.W-2*(e+d),h:L.H-2*(e+d),lw});
+  return b==="thin"?[r(0,.6)]:b==="thick"?[r(0,2)]:b==="double"?[r(0,1.8),r(4,.5)]:b==="hair"?[r(0,.3)]:[];
+}
+function engWatermark(L){
+  const P=prefs,t=String(P.pdfWm||"").trim();if(!t)return null;
+  const size=clamp(+P.pdfWmSize||96,20,220),op=clamp((+P.pdfWmOp||12)/100,.02,.8);
+  const ang=P.pdfWmAngle==="flat"?0:Math.atan2(L.H,L.W)*180/Math.PI;
+  return{text:t,size,op,ang,rgb:ENG_WMC[P.pdfWmColor]||ENG_WMC.grey};
+}
+/* the same, drawn over a page of the editor: an SVG the size of the page, scaled with it */
+function engOverlay(L,i){
+  const pg=L.pages[i];let h="";
+  const fam=f=>f.fam?engCss(f.fam):"'Times New Roman', Times, serif";
+  engBorderRects(L).forEach(r=>{h+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="none" stroke="#000" stroke-width="${r.lw}"/>`;});
+  if(pg.cover)engCoverItems(L).forEach(c=>{h+=`<text x="${L.W/2}" y="${c.y}" text-anchor="middle" font-size="${c.size}" font-family="${esc(fam(c))}" font-weight="${c.bold?700:400}" font-style="${c.ital?"italic":"normal"}" fill="#000">${esc(c.text)}</text>`;});
+  const wm=engWatermark(L);
+  if(wm)h+=`<text x="${L.W/2}" y="${L.H/2}" text-anchor="middle" dominant-baseline="central" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="${wm.size}" fill="rgb(${wm.rgb})" fill-opacity="${wm.op}" transform="rotate(${-wm.ang} ${L.W/2} ${L.H/2})">${esc(wm.text)}</text>`;
+  if(!h)return null;
+  const d=document.createElement("div");d.className="eng-ovl";
+  d.innerHTML=`<svg viewBox="0 0 ${L.W} ${L.H}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${h}</svg>`;
+  return d;
 }
 /* every font a PDF needs, embedded */
 async function engPdfFonts(doc,root,extra){
@@ -5993,39 +6242,66 @@ async function exportPDF(ids){
   try{
     await loadScript("vendor/jspdf.umd.min.js");
     await loadScript("vendor/svg2pdf.umd.min.js");
-    const L=await engLayout(list,holder,false),{W,H,M,footH,paper}=L,P=prefs;
+    const L=await engLayout(list,holder,false),{W,H,MT,MB,footH,paper}=L,P=prefs;
     const orient=H>=W?"portrait":"landscape";
     const doc=new window.jspdf.jsPDF({unit:"pt",format:[W,H],orientation:orient,compress:true});
-    doc.setProperties({title:list.length===1?titleOf(list[0]):`${list.length} tunes`,creator:"codeABC"});
     const FE=engOpts(list[0]),FF=engFontOf(FE,"footer",FOOT_BASE),fst=engSt(FF.bold,FF.ital);
-    await engPdfFonts(doc,holder,FF.fam?[[FF.fam,fst]].concat(P.pdfHeader?[[FF.fam,FF.bold?"bolditalic":"italic"]]:[]):[]);
+    doc.setProperties({title:list.length===1?titleOf(list[0]):`${list.length} tunes`,creator:"codeABC",author:P.pdfAuthor||"",subject:FE.subject||"",keywords:FE.keywords||""});
+    const cov=L.pages[0]&&L.pages[0].cover?engCoverItems(L):[];
+    const extra=FF.fam?[[FF.fam,fst]].concat(P.pdfHeader?[[FF.fam,FF.bold?"bolditalic":"italic"]]:[]):[];
+    cov.forEach(c=>{if(c.fam)extra.push([c.fam,engSt(c.bold,c.ital)]);});
+    await engPdfFonts(doc,holder,extra);
     const paint=()=>{if(paper!=="#ffffff"){doc.setFillColor(paper);doc.rect(0,0,W,H,"F");}};
     for(let i=0;i<L.pages.length;i++){
       if(i)doc.addPage([W,H],orient);
       paint();
       for(const it of L.pages[i].items)await doc.svg(it.svg,{x:it.x,y:it.y,width:it.w,height:it.h});
     }
-    const pages=doc.getNumberOfPages(),cw=W-M*2;
+    const pages=doc.getNumberOfPages();
+    const ink=P.pdfMarkInk==="black"?[25,25,28]:[120,124,132];
     const setF=(sz,ital)=>{const st=ital?(FF.bold?"bolditalic":"italic"):fst;if(FF.fam)doc.setFont(FF.fam,st);else doc.setFont("helvetica",st);doc.setFontSize(sz);};
     const fit=(t,max)=>{while(t&&doc.getTextWidth(t)>max&&t.length>4)t=t.slice(0,-2);return t;};
+    const wm=engWatermark(L),borders=engBorderRects(L);
     for(let i=1;i<=pages;i++){
       doc.setPage(i);
-      const mk=engMarks(L,i),fsz=FF.size*FE.text/100;
-      if(footH){
-        const fy=H-M*.55;
-        if(P.pdfRule!==false){doc.setDrawColor(200,203,210);doc.setLineWidth(.5);doc.line(M,fy-11,W-M,fy-11);}
-        setF(fsz);doc.setTextColor(120,124,132);
-        if(mk.l)doc.text(fit(mk.l,cw-60),M,fy);
-        if(mk.c)doc.text(mk.c,W/2,fy,{align:"center"});
-        if(mk.r)doc.text(fit(mk.r,cw-60),W-M,fy,{align:"right"});
+      const pg=L.pages[i-1],x0=pg.x0,x1=pg.x1,cw=x1-x0,mk=engMarks(L,i),fsz=FF.size*FE.text/100;
+      const row=(o,y,hk)=>{
+        if(o.l){setF(fsz,hk==="l");doc.text(fit(o.l,cw*.45),x0,y);}
+        if(o.c){setF(fsz,hk==="c");doc.text(fit(o.c,cw*.5),(x0+x1)/2,y,{align:"center"});}
+        if(o.r){setF(fsz,hk==="r");doc.text(fit(o.r,cw*.45),x1,y,{align:"right"});}
+      };
+      doc.setTextColor(...ink);
+      if(footH&&!pg.cover){
+        const fy=H-MB*.55;
+        if(P.pdfRule!==false&&(mk.bot.l||mk.bot.c||mk.bot.r)){doc.setDrawColor(200,203,210);doc.setLineWidth(.5);doc.line(x0,fy-11,x1,fy-11);}
+        row(mk.bot,fy,"");
       }
-      if(mk.head){setF(fsz,true);doc.setTextColor(120,124,132);doc.text(fit(mk.head,cw),W/2,M*.55+fsz*.35,{align:"center"});}
-      if(i===1&&L.copy){setF(fsz*.95);doc.setTextColor(90,94,102);doc.text(fit(L.copy,cw),W/2,L.copyY,{align:"center"});}
+      if(mk.top.l||mk.top.c||mk.top.r)row(mk.top,MT*.55+fsz*.35,mk.hk);
+      /* the title page */
+      cov.length&&pg.cover&&cov.forEach(c=>{
+        if(c.fam)doc.setFont(c.fam,engSt(c.bold,c.ital));else doc.setFont("times",engSt(c.bold,c.ital));
+        doc.setFontSize(c.size);doc.setTextColor(0,0,0);doc.text(fit(c.text,W-2*Math.max(L.ML,L.MR)),W/2,c.y,{align:"center"});
+      });
+      if(i===1&&L.copy){setF(fsz*.95);doc.setTextColor(90,94,102);doc.text(fit(engFill(L.copy,engCtx(L,1)),cw),(x0+x1)/2,L.copyY,{align:"center"});}
+      borders.forEach(r=>{doc.setDrawColor(0,0,0);doc.setLineWidth(r.lw);doc.rect(r.x,r.y,r.w,r.h,"S");});
+      if(wm){
+        doc.saveGraphicsState();doc.setGState(new doc.GState({opacity:wm.op}));
+        doc.setFont("helvetica","bold");doc.setFontSize(wm.size);doc.setTextColor(...wm.rgb);
+        const a=wm.ang*Math.PI/180,tw=doc.getTextWidth(wm.text),cx=W/2,cy=H/2;
+        const sx=cx-tw/2*Math.cos(a)+.35*wm.size*Math.sin(a),sy=cy+tw/2*Math.sin(a)+.35*wm.size*Math.cos(a);
+        doc.text(wm.text,sx,sy,{angle:wm.ang});
+        doc.restoreGraphicsState();
+      }
     }
+    /* only some of the pages */
+    const from=clamp(parseInt(P.pdfFrom)||1,1,pages),to=clamp(parseInt(P.pdfTo)||pages,from,pages);
+    for(let i=pages;i>=1;i--)if(i<from||i>to)doc.deletePage(i);
+    const kept=to-from+1;
     const d=new Date().toISOString().slice(0,10);
-    const name=list.length===1?slug(titleOf(list[0]))+".pdf":`codeabc-${list.length}-tunes-${d}.pdf`;
+    const own=list.length===1&&FE.fileName.trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\.pdf$/i,"");
+    const name=own?own+".pdf":list.length===1?slug(titleOf(list[0]))+".pdf":`codeabc-${list.length}-tunes-${d}.pdf`;
     downloadBlob(name,doc.output("blob"));
-    toast(`PDF exported · ${pages} page${pages===1?"":"s"}`,{kind:"ok",icon:IC.pdf,dur:2600});sfx("create");
+    toast(`PDF exported · ${kept} page${kept===1?"":"s"}`,{kind:"ok",icon:IC.pdf,dur:2600});sfx("create");
   }catch(e){
     console.error(e);
     toast(navigator.onLine===false&&!window.jspdf?"The PDF engine isn’t cached yet — connect once and try again":"PDF export failed",{kind:"danger",icon:IC.warn});sfx("error");
@@ -6092,7 +6368,9 @@ function engCommit(now){
 }
 
 /* ---------- undo and redo: snapshots of this tune's layout and the page settings ---------- */
-const ENG_PREFS=["pdfSize","pdfOrient","pdfMargin","pdfPaper","pdfNewPage","pdfFooter","pdfNums","pdfNumPos","pdfNumFirst","pdfNumStyle","pdfHeader","pdfJustify","pdfRule"];
+const ENG_PREFS=["pdfSize","pdfOrient","pdfMargin","pdfPaper","pdfNewPage","pdfFooter","pdfNums","pdfNumPos","pdfNumFirst","pdfNumStyle","pdfHeader","pdfJustify","pdfRule",
+  "pdfBorder","pdfPaperHex","pdfMT","pdfMB","pdfML","pdfMR","pdfGutter","pdfMirror","pdfSysPP","pdfFootAlign","pdfHeadText","pdfHeadAlign","pdfHeadFirst","pdfMarkInk","pdfNumStart",
+  "pdfWm","pdfWmOp","pdfWmSize","pdfWmAngle","pdfWmColor","pdfAuthor","pdfFrom","pdfTo","pdfPlain"];
 const EH={stack:[],i:0,t:0};
 function engSnap(){
   const e={};EG.list.forEach(n=>{const r=ENG[n.id];e[n.id]=r?JSON.parse(JSON.stringify(r)):null;});
@@ -6133,17 +6411,17 @@ function engPaint(){
   const keep=EG.pagesEls||[];
   engEl.pages.innerHTML="";
   EG.pagesEls=L.pages.map((pg,i)=>{
-    const d=document.createElement("div");d.className="eng-page";d.style.background=L.paper;d.dataset.p=i;
+    const d=document.createElement("div");d.className="eng-page"+(pg.cover?" cover":"");d.style.background=L.paper;d.dataset.p=i;
     pg.items.forEach(it=>{it.svg.classList.add("eng-sys");d.appendChild(it.svg);});
     const FE=engOpts(EG.n),FF=engFontOf(FE,"footer",FOOT_BASE),mk=engMarks(L,i+1);
-    const face=f=>{f.style.fontFamily=FF.fam?engCss(FF.fam):"Helvetica, Arial, sans-serif";f.style.fontWeight=FF.bold?"700":"400";f.style.fontStyle=FF.ital?"italic":"normal";f.dataset.size=FF.size*FE.text/100;};
-    if(L.footH){
-      const f=document.createElement("div");f.className="eng-foot"+(prefs.pdfRule===false?" norule":"");
-      f.innerHTML=`<span class="ef-l" data-cat="footer">${esc(mk.l)}</span><span class="ef-c" data-cat="footer">${esc(mk.c)}</span><span class="ef-r" data-cat="footer">${esc(mk.r)}</span>`;
-      face(f);d.appendChild(f);
-    }
-    if(mk.head){const f=document.createElement("div");f.className="eng-head";f.innerHTML=`<span data-cat="footer">${esc(mk.head)}</span>`;face(f);f.style.fontStyle="italic";d.appendChild(f);}
-    if(!i&&L.copy){const f=document.createElement("div");f.className="eng-copy";f.innerHTML=`<span data-cat="footer">${esc(L.copy)}</span>`;face(f);f.dataset.size=+f.dataset.size*.95;f.style.fontStyle="normal";d.appendChild(f);}
+    const face=f=>{f.style.fontFamily=FF.fam?engCss(FF.fam):"Helvetica, Arial, sans-serif";f.style.fontWeight=FF.bold?"700":"400";f.style.fontStyle=FF.ital?"italic":"normal";f.dataset.size=FF.size*FE.text/100;if(prefs.pdfMarkInk==="black")f.style.color="#19191c";};
+    const band=(cls,o,hk)=>{const f=document.createElement("div");f.className=cls;
+      f.innerHTML=["l","c","r"].map(k=>`<span class="ef-${k}" data-cat="footer"${hk===k?' style="font-style:italic"':""}>${esc(o[k]||"")}</span>`).join("");face(f);return f;};
+    const any=o=>o.l||o.c||o.r;
+    if(L.footH&&!pg.cover)d.appendChild(band("eng-foot"+(prefs.pdfRule===false||!any(mk.bot)?" norule":""),mk.bot,""));
+    if(any(mk.top))d.appendChild(band("eng-head",mk.top,mk.hk));
+    if(!i&&L.copy){const f=document.createElement("div");f.className="eng-copy";f.innerHTML=`<span data-cat="footer">${esc(engFill(L.copy,engCtx(L,1)))}</span>`;face(f);f.dataset.size=+f.dataset.size*.95;f.style.fontStyle="normal";f.style.color="";d.appendChild(f);}
+    const ov=engOverlay(L,i);if(ov)d.appendChild(ov);
     engEl.pages.appendChild(d);
     return d;
   });
@@ -6161,13 +6439,14 @@ function engZoomApply(){
   EG.pagesEls.forEach((d,i)=>{
     d.style.width=L.W*z+"px";d.style.height=L.H*z+"px";
     L.pages[i].items.forEach(it=>{const s=it.svg.style;s.left=it.x*z+"px";s.top=it.y*z+"px";s.width=it.w*z+"px";s.height=it.h*z+"px";s.transform="";});
+    const pg=L.pages[i],x0=pg.x0,x1=pg.x1;
     const f=d.querySelector(".eng-foot");
-    if(f){const fy=L.H-L.M*.55,fs=+f.dataset.size||8;f.style.left=L.M*z+"px";f.style.right=L.M*z+"px";f.style.top=(fy-11)*z+"px";f.style.height=11*z+"px";f.style.fontSize=fs*z+"px";f.style.borderTopWidth=Math.max(.5,.5*z)+"px";}
-    /* the running header and the copyright line: their baselines where the PDF puts them */
+    if(f){const fy=L.H-L.MB*.55,fs=+f.dataset.size||8;Object.assign(f.style,{left:x0*z+"px",width:(x1-x0)*z+"px",right:"auto",top:(fy-11)*z+"px",height:11*z+"px",fontSize:fs*z+"px",borderTopWidth:Math.max(.5,.5*z)+"px"});}
+    /* the header and the copyright line: their baselines where the PDF puts them */
     const hd=d.querySelector(".eng-head");
-    if(hd){const fs=+hd.dataset.size||8,by=L.M*.55+fs*.35;Object.assign(hd.style,{left:L.M*z+"px",right:L.M*z+"px",top:(by-fs*.82)*z+"px",fontSize:fs*z+"px",lineHeight:fs*z+"px"});}
+    if(hd){const fs=+hd.dataset.size||8,by=L.MT*.55+fs*.35;Object.assign(hd.style,{left:x0*z+"px",width:(x1-x0)*z+"px",right:"auto",top:(by-fs*.82)*z+"px",fontSize:fs*z+"px",lineHeight:fs*z+"px"});}
     const cp=d.querySelector(".eng-copy");
-    if(cp){const fs=+cp.dataset.size||8;Object.assign(cp.style,{left:L.M*z+"px",right:L.M*z+"px",top:(L.copyY-fs*.82)*z+"px",fontSize:fs*z+"px",lineHeight:fs*z+"px"});}
+    if(cp){const fs=+cp.dataset.size||8;Object.assign(cp.style,{left:x0*z+"px",width:(x1-x0)*z+"px",right:"auto",top:(L.copyY-fs*.82)*z+"px",fontSize:fs*z+"px",lineHeight:fs*z+"px"});}
   });
   engEl.zv.textContent=Math.round(z/Z100*100)+"%";
   engHandles();engSelPaint();engBars();
@@ -6443,9 +6722,56 @@ function engPanelSync(){
   const inn=E.inner;q("egInner").value=inn??engInnerDefault();q("egInnerVal").textContent=inn==null?"auto":inn;
   q("egText").value=E.text;q("egTextVal").textContent=E.text+"%";
   q("egBars").value=E.bars;q("egBarBox").checked=E.barBox;
+  /* the newer settings */
+  const sv=(id,v)=>{const el=q(id);if(el&&document.activeElement!==el)el.value=v;};
+  const ck=(id,v)=>{const el=q(id);if(el)el.checked=!!v;};
+  const vt=(id,t)=>{const el=q(id);if(el)el.textContent=t;};
+  const show=(cls,on)=>engEl.wrap.querySelectorAll("."+cls).forEach(el=>{el.hidden=!on;});
+  sv("egPaperHex",P.pdfPaperHex||"#fbf7ec");show("eng-if-paper",P.pdfPaper==="custom");
+  sv("egBorder",P.pdfBorder||"none");sv("egSysPP",P.pdfSysPP||"auto");
+  ["MT","MB","ML","MR"].forEach(k=>{const v=clamp(+P["pdf"+k]||54,12,144);sv("eg"+k,v);vt("eg"+k+"Val",v+"pt");});
+  show("eng-if-margin",P.pdfMargin==="custom");
+  sv("egGutter",+P.pdfGutter||0);vt("egGutterVal",(+P.pdfGutter||0)+"pt");ck("egMirror",P.pdfMirror);
+  sv("egFootAlign",P.pdfFootAlign||"left");sv("egHeadText",P.pdfHeadText||"");sv("egHeadAlign",P.pdfHeadAlign||"center");ck("egHeadFirst",P.pdfHeadFirst);
+  sv("egMarkInk",P.pdfMarkInk||"grey");sv("egNumStart",Number.isFinite(+P.pdfNumStart)?+P.pdfNumStart:1);
+  ck("egCover",E.cover);sv("egCoverSub",E.coverSub);sv("egDedic",E.dedication);sv("egCoverNote",E.coverNote);
+  sv("egWrap",E.wrap);ck("egStretch",E.stretch);
+  [["Title","titleSpace"],["Music","musicSpace"],["Vocal","vocalSpace"]].forEach(([k,f])=>{const v=E[f];sv("eg"+k+"Sp",v??0);vt("eg"+k+"SpVal",v==null?"auto":v+"pt");});
+  const inkName=Object.keys(ENG_INKS).find(k=>ENG_INKS[k].toLowerCase()===E.ink.toLowerCase())||"custom";
+  sv("egInk",inkName);sv("egInkHex",E.ink);show("eng-if-ink",inkName==="custom");
+  sv("egStaffLine",E.staffLine);vt("egStaffLineVal",Math.round(E.staffLine*100)+"%");
+  sv("egLineW",E.lineW);vt("egLineWVal","+"+(+E.lineW).toFixed(2).replace(/0$/,""));
+  ck("egNColor",E.ncolor);
+  q("egShow").innerHTML=ENG_SHOW.map(([k,lab])=>`<div class="set-row"><span class="slab">${lab}</span><label class="switch"><input type="checkbox" data-show="${k}" ${E.show[k]===false?"":"checked"}><i></i></label></div>`).join("");
+  sv("egChordStyle",E.chordStyle);ck("egGerman",E.german);
+  const tp=["0","2","9","14","21","7","3","12","-12"].includes(String(E.transpose))?String(E.transpose):"custom";
+  sv("egTrans",EG.transCustom?"custom":tp);sv("egTransN",E.transpose);show("eng-if-trans",EG.transCustom||tp==="custom");
+  sv("egBarStart",E.barStart);
+  sv("egWm",P.pdfWm||"");sv("egWmOp",+P.pdfWmOp||12);vt("egWmOpVal",(+P.pdfWmOp||12)+"%");sv("egWmSize",+P.pdfWmSize||96);vt("egWmSizeVal",(+P.pdfWmSize||96)+"pt");
+  sv("egWmAngle",P.pdfWmAngle||"diag");sv("egWmColor",P.pdfWmColor||"grey");
+  sv("egFile",E.fileName);q("egFile").placeholder=slug(titleOf(EG.n))+".pdf";sv("egFrom",P.pdfFrom||"");sv("egTo",P.pdfTo||"");ck("egPlain",P.pdfPlain);
+  sv("egAuthor",P.pdfAuthor||"");sv("egSubject",E.subject);sv("egKeywords",E.keywords);
+  q("egPresets").innerHTML=ENG_PRESETS.map(([id,lab,desc])=>`<button type="button" class="eng-preset" data-preset="${id}"><b>${lab}</b><span>${desc}</span></button>`).join("");
   q("egCats").innerHTML=ENG_TEXTS.map(([id,label])=>{const F=engCatFont(id),set=!!E.fonts[id];
     return`<button class="eng-cat${set?" set":""}${EG.sel&&EG.sel.type==="cat"&&EG.sel.cat===id?" on":""}" type="button" data-cat="${id}"><span class="ec-lab">${label}</span><span class="ec-font" style="font-family:${engCss(F.fam)};font-weight:${F.bold?700:400};font-style:${F.ital?"italic":"normal"}">${esc(F.fam||plainFace(F.face)||"Default")} · ${+(F.size*E.text/100).toFixed(1)}</span></button>`;}).join("");
   engEl.revert.disabled=!EG.list.some(engHasEdits);
+}
+/* quick styles: [id, name, what it looks like, what it sets] */
+const ENG_PRESETS=[
+  ["classic","Classic","Garamond, black ink",{font:"EB Garamond",r:{staff:100,text:100,ink:"#000000",staffLine:1,lineW:0,chordStyle:"jazz"},p:{pdfPaper:"white",pdfBorder:"none",pdfMarkInk:"grey"}}],
+  ["modern","Modern","Clean sans serif",{font:"Inter",r:{staff:95,text:95,ink:"#1d2026",staffLine:.9,lineW:0},p:{pdfPaper:"white",pdfBorder:"none",pdfMarkInk:"grey"}}],
+  ["lead","Lead sheet","Handwritten, 4 bars a line",{font:"Kalam",r:{staff:110,text:110,ink:"#000000",wrap:"4",chordStyle:"jazz",lineW:.2,staffLine:1.15},p:{pdfPaper:"white"}}],
+  ["large","Large print","Big staves and text",{r:{staff:135,text:130,staffLine:1.3,lineW:.3},p:{}}],
+  ["compact","Compact","More music per page",{r:{staff:78,text:90,gap:3,inner:22},p:{pdfMargin:"narrow"}}],
+  ["vintage","Vintage","Old-style type on parchment",{font:"IM Fell English",r:{staff:100,text:105,ink:"#3d2a17",staffLine:1.1},p:{pdfPaper:"parchment",pdfBorder:"double",pdfMarkInk:"black"}}],
+  ["portfolio","Portfolio","Title page, Baskerville",{font:"Libre Baskerville",r:{staff:100,text:100,ink:"#000000",cover:true},p:{pdfPaper:"white",pdfNumStyle:"plain",pdfNumPos:"outside",pdfFooter:false,pdfMirror:true,pdfGutter:14}}],
+];
+function engPreset(id){
+  const pr=ENG_PRESETS.find(x=>x[0]===id);if(!pr)return;
+  const d=pr[3],E=engTouch(EG.n);
+  Object.assign(E,d.r);Object.assign(prefs,d.p);persist();engSyncSettings();
+  if(d.font)engAllFonts(d.font,true);else engCommit(true);
+  toast(`“${pr[1]}” style applied — ⌘Z undoes it`,{icon:IC.check,dur:2000});sfx("toggle");
 }
 function engInnerDefault(){const B=EG.L&&EG.L.bases[0],tu=B&&B.tunes&&B.tunes[0];return Math.round((tu&&tu.formatting&&+tu.formatting.sysstaffsep)||34);}
 function engSelPanel(){
@@ -6586,11 +6912,11 @@ function engSameAll(sel){
   engCommit(true);
   toast(`The same for ${n} mark${n===1?"":"s"}`,{icon:IC.check,dur:1500});
 }
-function engAllFonts(fam){
+function engAllFonts(fam,quiet){
   const E=engTouch(EG.n);
   ENG_TEXTS.forEach(([id])=>{const f=E.fonts[id]||(E.fonts[id]={});if(fam)f.f=fam;else delete f.f;if(!Object.keys(f).length)delete E.fonts[id];});
   engCommit(true);engSelPanel();
-  toast(fam?`All text set in ${fam}`:"All text back to the default fonts",{icon:IC.check,dur:1600});
+  if(!quiet)toast(fam?`All text set in ${fam}`:"All text back to the default fonts",{icon:IC.check,dur:1600});
 }
 /* the font list: every family shown in itself */
 function engFontPop(anchor,cat){
@@ -6638,7 +6964,7 @@ function engKey(e){
   return false;
 }
 function engExport(){if(EG.open&&EG.list.length){engHistFlush();exportPDF(EG.list.map(n=>n.id));}}
-let engRevertT=0;
+let engInkT=0,engRevertT=0;
 function engInit(){
   engEl={wrap:$("engWrap"),pages:$("engPages"),scroll:$("engScroll"),sub:$("engSub"),zv:$("engZoomVal"),count:$("engCount"),selBox:$("engSel"),revert:$("engRevert"),fontPop:$("popEngFont")};
   engEl.undo=$("engUndo");engEl.redo=$("engRedo");
@@ -6719,6 +7045,42 @@ function engInit(){
   $("egBarBox").addEventListener("change",e=>{rec(E=>{if(e.target.checked)E.barBox=true;else delete E.barBox;});engCommit(true);});
   $("egBarFont").addEventListener("click",()=>engSelect({type:"cat",cat:"bar"}));
   $("egCats").addEventListener("click",e=>{const b=e.target.closest(".eng-cat");if(b)engSelect({type:"cat",cat:b.dataset.cat});});
+  /* ---- the newer settings ---- */
+  pref("egBorder","pdfBorder");pref("egSysPP","pdfSysPP");pref("egMirror","pdfMirror");
+  pref("egFootAlign","pdfFootAlign");pref("egHeadAlign","pdfHeadAlign");pref("egHeadFirst","pdfHeadFirst");pref("egMarkInk","pdfMarkInk");
+  pref("egHeadText","pdfHeadText");pref("egNumStart","pdfNumStart",undefined,v=>Number.isFinite(parseInt(v))?parseInt(v):1);
+  pref("egPaperHex","pdfPaperHex");
+  pref("egWm","pdfWm");pref("egWmAngle","pdfWmAngle");pref("egWmColor","pdfWmColor");
+  pref("egFrom","pdfFrom");pref("egTo","pdfTo");pref("egPlain","pdfPlain");pref("egAuthor","pdfAuthor");
+  const prange=(id,k,unit)=>{const r=$(id),out=$(id+"Val");r.addEventListener("input",()=>{out.textContent=r.value+unit;prefs[k]=+r.value;persist();clearTimeout(r._t);r._t=setTimeout(()=>engCommit(true),140);});};
+  ["MT","MB","ML","MR"].forEach(k=>prange("eg"+k,"pdf"+k,"pt"));
+  prange("egGutter","pdfGutter","pt");prange("egWmOp","pdfWmOp","%");prange("egWmSize","pdfWmSize","pt");
+  $("egWmChips").addEventListener("click",e=>{const b=e.target.closest(".eng-chip");if(!b)return;prefs.pdfWm=b.dataset.clear?"":b.textContent;persist();engCommit(true);});
+  /* this tune's own settings */
+  const tset=(id,fn,ev="change")=>$(id).addEventListener(ev,e=>{const el=e.target;rec(E=>fn(E,el.type==="checkbox"?el.checked:el.value));engCommit(true);});
+  const keep=(E,k,v,def)=>{if(v===def||v===""||v==null)delete E[k];else E[k]=v;};
+  tset("egCover",(E,v)=>keep(E,"cover",v,false));
+  tset("egCoverSub",(E,v)=>keep(E,"coverSub",v.trim(),""));tset("egDedic",(E,v)=>keep(E,"dedication",v.trim(),""));tset("egCoverNote",(E,v)=>keep(E,"coverNote",v.trim(),""));
+  tset("egWrap",(E,v)=>keep(E,"wrap",v,"source"));tset("egStretch",(E,v)=>keep(E,"stretch",v,false));
+  tset("egNColor",(E,v)=>keep(E,"ncolor",v,false));tset("egGerman",(E,v)=>keep(E,"german",v,false));
+  tset("egChordStyle",(E,v)=>keep(E,"chordStyle",v,"jazz"));
+  tset("egBarStart",(E,v)=>keep(E,"barStart",Number.isFinite(parseInt(v))?parseInt(v):1,1));
+  tset("egFile",(E,v)=>keep(E,"fileName",v.trim(),""));tset("egSubject",(E,v)=>keep(E,"subject",v.trim(),""));tset("egKeywords",(E,v)=>keep(E,"keywords",v.trim(),""));
+  tset("egInk",(E,v)=>{if(v!=="custom")keep(E,"ink",ENG_INKS[v],"#000000");else{E.ink=E.ink&&E.ink!=="#000000"?E.ink:"#2b2b2b";}});
+  $("egInkHex").addEventListener("input",e=>{rec(E=>{E.ink=e.target.value;});clearTimeout(engInkT);engInkT=setTimeout(()=>engCommit(true),160);});
+  $("egTrans").addEventListener("change",e=>{const v=e.target.value;EG.transCustom=v==="custom";if(v!=="custom"){rec(E=>keep(E,"transpose",+v,0));engCommit(true);}else engPanelSync();});
+  tset("egTransN",(E,v)=>keep(E,"transpose",clamp(parseInt(v)||0,-24,24),0));
+  const trange=(id,unit,apply)=>{const r=$(id),out=$(id+"Val");r.addEventListener("input",()=>{out.textContent=unit(+r.value);});r.addEventListener("change",()=>{rec(E=>apply(E,+r.value));engCommit(true);});};
+  trange("egStaffLine",v=>Math.round(v*100)+"%",(E,v)=>keep(E,"staffLine",Math.abs(v-1)<.001?1:v,1));
+  trange("egLineW",v=>"+"+v.toFixed(2).replace(/0$/,""),(E,v)=>keep(E,"lineW",v,0));
+  [["Title","titleSpace"],["Music","musicSpace"],["Vocal","vocalSpace"]].forEach(([k,f])=>trange("eg"+k+"Sp",v=>v+"pt",(E,v)=>{E[f]=v;}));
+  engEl.wrap.querySelectorAll("[data-auto]").forEach(b=>b.addEventListener("click",()=>{rec(E=>{delete E[b.dataset.auto];});engCommit(true);}));
+  $("egShow").addEventListener("change",e=>{const k=e.target.dataset.show;if(!k)return;rec(E=>{const s=E.show||(E.show={});if(e.target.checked)delete s[k];else s[k]=false;});engCommit(true);});
+  $("egPresets").addEventListener("click",e=>{const b=e.target.closest(".eng-preset");if(b)engPreset(b.dataset.preset);});
+  /* sections open and close, and stay that way */
+  let secs={};try{secs=JSON.parse(localStorage.getItem("codeabc.engrave.secs")||"{}")||{};}catch(_){}
+  engEl.wrap.querySelectorAll("details.eng-sec").forEach(d=>{const k=d.dataset.sec;if(k in secs)d.open=!!secs[k];
+    d.addEventListener("toggle",()=>{secs[k]=d.open;try{localStorage.setItem("codeabc.engrave.secs",JSON.stringify(secs));}catch(_){}});});
   const mq=window.matchMedia("(max-width:899.98px)");
   const nar=()=>{engEl.wrap.classList.toggle("narrow",mq.matches);engEl.wrap.classList.toggle("panel",!mq.matches);};
   (mq.addEventListener?mq.addEventListener("change",nar):mq.addListener(nar));nar();
@@ -6824,7 +7186,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.10 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.11 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
