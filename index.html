@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.11
+  codeABC — an ABC music notation console for iPad  ·  v3.12
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1207,7 +1207,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.11">v3.11</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.12">v3.12</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1493,7 +1493,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.11 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.12 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -2089,7 +2089,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.11";
+const APP_VERSION="v3.12";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -4605,29 +4605,65 @@ function applyPizz(notes,prep,tuneIdx){
   marks.sort((x,y)=>x.t-y.t);
   notes.forEach(n=>{let pz=false;for(const k of marks){if(k.tr!==n.tr)continue;if(k.t<=n.s+1e-6)pz=k.pz;else break;}n.pz=pz;});
 }
-function applyPedal(notes,prep,tuneIdx,total){
+/* The sustain pedal belongs to the whole system, like a pianist's foot: a !ped! or !ped-up! written
+   under any staff of a grand staff (or any voice) catches every note of every staff and voice.
+   Each mark acts when the note (or rest) it is written on is reached — every time, so a pedalled
+   passage inside a repeat is pedalled on each pass. abcjs counts the space before a note as part of
+   it, so a mark is matched to the element whose span holds it, not to the next note in the text. */
+function applyPedal(notes,prep,tuneIdx,total,vo){
   notes.forEach(n=>{n.pe=n.e;});
   const pm=prep.marks.filter(k=>k.kind==="ped");
   if(!pm.length)return[];
   const xs=[];const rx=/^X:/gm;let m;while(m=rx.exec(prep.text))xs.push(m.index);
   const a=xs.length?xs[tuneIdx]||0:0,b=xs.length&&xs[tuneIdx+1]!=null?xs[tuneIdx+1]:prep.text.length;
-  const bySc=notes.filter(n=>Number.isFinite(n.sc)).sort((x,y)=>x.sc-y.sc);
+  /* every note and rest of the tune, with its span in the text and its voice */
+  const els=[];
+  (vo&&vo.lines||[]).forEach(l=>(l.staff||[]).forEach((st,si)=>(st.voices||[]).forEach((v,vi)=>v.forEach(el=>{
+    if(el.el_type==="note"&&Number.isFinite(el.startChar))
+      els.push({a:el.startChar,b:Number.isFinite(el.endChar)?el.endChar:el.startChar+1,vk:si+":"+vi});
+  }))));
+  els.sort((x,y)=>x.a-y.a);
+  /* when each written note is played (more than once in a repeat), and each voice's notes in order */
+  const at=new Map(),byVk=new Map();
+  for(const n of notes){
+    if(!Number.isFinite(n.sc))continue;
+    if(!at.has(n.sc))at.set(n.sc,[]);at.get(n.sc).push(n);
+    if(!byVk.has(n.vk))byVk.set(n.vk,[]);byVk.get(n.vk).push(n);
+  }
+  byVk.forEach(L=>L.sort((x,y)=>x.sc-y.sc||x.s-y.s));
+  const timesAt=sc=>{const L=at.get(sc);if(!L)return null;const t=[...new Set(L.map(n=>+n.s.toFixed(4)))];return t.length?t.map(Number).sort((x,y)=>x-y):null;};
+  const timesOf=(el,down)=>{
+    const own=timesAt(el.a);if(own)return own;
+    /* a rest (or a note that doesn't sound): just after the voice's previous note lets go,
+       else as its next note starts */
+    const L=byVk.get(el.vk)||[];
+    let prev=null,next=null;for(const n of L){if(n.sc<el.a)prev=n.sc;else if(n.sc>el.a){next=n.sc;break;}}
+    if(prev!=null){const P=at.get(prev);return[...new Set(P.map(n=>+(n.e+1e-4).toFixed(4)))].sort((x,y)=>x-y);}
+    if(next!=null)return timesAt(next);
+    return[down?0:total];
+  };
   const evs=[];
   for(const k of pm){
     if(k.p<a||k.p>=b)continue;
-    let lo=0,hi=bySc.length;while(lo<hi){const mid=(lo+hi)>>1;if(bySc[mid].sc<k.p)lo=mid+1;else hi=mid;}
-    const t=lo<bySc.length?bySc[lo].s:total;
-    evs.push({t,down:!k.up,o:k.p});
+    let el=null;
+    for(const e of els){if(e.a>k.p)break;if(k.p<e.b)el=e;}
+    if(!el){
+      /* not inside any note (shouldn't happen): the first note or rest written after it */
+      el=els.find(e=>e.a>=k.p)||null;
+    }
+    const ts=el?timesOf(el,!k.up):[total];
+    ts.forEach(t=>evs.push({t,down:!k.up,o:k.p}));
   }
   evs.sort((x,y)=>x.t-y.t||(x.down===y.down?x.o-y.o:x.down?1:-1));     /* lift before re-pressing */
   const ints=[];let down=false,from=0;
   for(const e of evs){
-    if(e.down){if(down)ints.push([from,e.t]);from=e.t;down=true;}
-    else if(down){ints.push([from,e.t]);down=false;}
+    if(e.down){if(down&&e.t>from)ints.push([from,e.t]);from=e.t;down=true;}
+    else if(down){if(e.t>from)ints.push([from,e.t]);down=false;}
   }
   if(down)ints.push([from,Infinity]);
+  /* every note on every staff released while the pedal is down rings on until it lifts */
   for(const n of notes){
-    for(const[x,y]of ints){if(n.e>=x-1e-6&&n.e<y){n.pe=y===Infinity?total+2.5:y;break;}}
+    for(const[x,y]of ints){if(n.e>=x-1e-6&&n.e<y-1e-6){n.pe=y===Infinity?total+2.5:y;break;}}
   }
   return ints;
 }
@@ -5173,7 +5209,7 @@ function buildPerf(){
   out.sort((a,b)=>a.s-b.s||a.p-b.p);
   const beats=vo.getBeatsPerMeasure?vo.getBeatsPerMeasure():4;
   const total=Math.max(timeW?timeW(flat.totalDuration*wn):flat.totalDuration*wn,out.length?Math.max(...out.map(n=>n.e)):0);
-  const pedalInts=applyPedal(out,prepAbc(n.content),PB.tune,total);
+  const pedalInts=applyPedal(out,prepAbc(n.content),PB.tune,total,vo);
   applyPizz(out,prepAbc(n.content),PB.tune);
   PB.perf={notes:out,total,wn,tempo:flat.tempo,beats,msm,vo,pedalInts,swingW,swAt,swingLabel,timeW,written:flat.totalDuration*wn};
   PB.perfKey=key;
@@ -7186,7 +7222,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.11 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.12 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -8095,6 +8131,7 @@ ${ex(["%%instrument cello","!pizz!D, A, D A | !arco!d4 |]"])}
 </table>
 ${ex(["%%score {RH LH}","V:RH clef=treble","V:LH clef=bass","[V:RH] !ped!c2 e2 g2 c'2 | !ped-up!!ped!d2 f2 a2 d'2 | !ped-up!e8 |]","[V:LH] C,8 | D,8 | C,8 |]"])}
 <ul>
+<li>The pedal belongs to the whole grand staff: a mark written under either staff (or in any voice) holds the notes of both staves and every voice, just as a pianist's foot does.</li>
 <li>While the pedal is down, every note you release keeps ringing until the pedal lifts, exactly like a real damper pedal. Notes released before the pedal goes down are not caught.</li>
 <li>One pedal serves the whole tune, whichever voice the marking is written in — put it in the bass or the melody, whichever reads best.</li>
 <li>The marks are engraved the way printed piano music sets them: the script <i>Ped.</i> and the round release star from the Bravura music font, on one line under the staff; at a change the star sits just before the note and <i>Ped.</i> starts on it.</li>
