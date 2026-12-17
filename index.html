@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.7
+  codeABC — an ABC music notation console for iPad  ·  v3.8
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1180,7 +1180,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.7">v3.7</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.8">v3.8</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1466,7 +1466,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.7 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.8 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1982,7 +1982,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.7";
+const APP_VERSION="v3.8";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -4672,7 +4672,7 @@ function applyExpression(out,vo,wn,total,swung){
       else if(D.has("marcato")){n.v=Math.min(127,b0+24);if(sus(n)){n.vb=b0+4;n.boost=1.35;}}
       else if(D.has("accent")){n.v=Math.min(127,b0+16);if(sus(n)){n.vb=b0;n.boost=1.25;}}
       else if(D.has("wedge")||D.has("staccatissimo"))n.v=Math.min(127,n.v+8);
-      else if(D.has("tenuto"))n.v=Math.min(127,n.v+4);
+      /* tenuto is about length, not weight: no velocity change, so it never jumps to a louder piano layer */
       if(I.slurStart&&plain)n.v=Math.min(127,n.v+3);
       /* ---- "cresc." / "dim." words: towards the next written dynamic ---- */
       const word=I.txt.find(t=>/\b(cresc|crescendo|dim|dimin|diminuendo|decresc|decrescendo)\b/.test(t));
@@ -6785,7 +6785,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.7 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.8 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -7647,7 +7647,7 @@ ${ex(["X:1","T:String quartet","M:4/4","L:1/4","K:D","%%score (Vln1 Vln2) (Vla) 
 <tr><td>ordinary notes</td><td>very slightly separated, like natural articulation</td></tr>
 <tr><td><code>(slurs)</code></td><td>joined smoothly (legato); the last note of the slur is released a little, ending the phrase</td></tr>
 <tr><td><code>.c</code> staccato · <code>!wedge!c</code> staccatissimo</td><td>about half the note · about a third, a little sharper</td></tr>
-<tr><td><code>(.c .d)</code> portato · <code>!tenuto!c</code> / <code>!-!c</code></td><td>three-quarters, gently separated · full length, slightly leaned on</td></tr>
+<tr><td><code>(.c .d)</code> portato · <code>!tenuto!c</code> / <code>!-!c</code></td><td>three-quarters, gently separated · full length, no added weight</td></tr>
 <tr><td><code>!>!c</code> accent · <code>!marcato!c</code> · <code>!sfz!c</code> (also <code>!sf!</code>, <code>!fz!</code>, <code>!sffz!</code>, <code>!rfz!</code>)</td><td>stronger than the dynamic around them, in that order; on bowed, wind, brass and synth sounds the note then falls back to the dynamic, as a real <i>sforzando</i> does</td></tr>
 <tr><td><code>!p!</code> … <code>!ff!</code>, hairpins <code>!&lt;(!</code> … <code>!&lt;)!</code></td><td>dynamics belong to the staff: a dynamic or hairpin written in any voice applies to every voice on that staff — or on both staves of a braced grand staff, such as a piano's <code>%%score {(1 2) | (3 4)}</code> — and never to the other staves. On instruments that can hold a sound (strings, winds, brass, saxes, organ, synths) a hairpin also swells or fades <i>inside</i> long notes</td></tr>
 <tr><td><code>"_cresc."</code> · <code>"_dim."</code></td><td>grows or fades gradually to the next written dynamic</td></tr>
