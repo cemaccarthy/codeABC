@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.9
+  codeABC — an ABC music notation console for iPad  ·  v3.10
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1180,7 +1180,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.9">v3.9</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.10">v3.10</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1466,7 +1466,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.9 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.10 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1982,7 +1982,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.9";
+const APP_VERSION="v3.10";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -3013,7 +3013,7 @@ function renderScore(force){
     }else scoreVis=ABCJS.renderAbc([...scoreEl.children],prep.text,scoreOptions(w,{responsive:undefined,oneSvgPerLine:true}));
     /* every system is its own SVG, tidied and then cropped to what it holds, so a lifted slur or
        a moved articulation can never run into the title or the next system */
-    fixArticulations(scoreEl);fixMarcatos(scoreEl);fixSlurs(scoreEl);fixTexts(scoreEl);
+    fixArticulations(scoreEl);fixMarcatos(scoreEl);fixSlurs(scoreEl);fixTexts(scoreEl);fixPedals(scoreEl);
     colourNoteheads(scoreVis);
     layoutSystems(scoreEl,true);
   }
@@ -4044,6 +4044,45 @@ function fixMarcatos(root){
     const cx=(b.x0+b.x1)/2;
     el.setAttribute("transform",((el.getAttribute("transform")||"")+` translate(${(2*cx).toFixed(2)} 0) scale(-1 1)`).trim());
     el.dataset.mirrored="1";
+  });
+}
+/* Pedal marks in the engraved style of printed piano music: the "Ped." and "*" that !ped! and
+   !ped-up! leave as plain text become the script Ped. and the round release star of the Bravura
+   music font (SMuFL keyboardPedalPed / keyboardPedalUp, SIL Open Font License), sized to the staff.
+   The outlines sit inside a group that keeps the text's classes, so selecting, dragging and the
+   PDF treat them like any other mark. */
+const PED_GLYPH={ped:{w:1019,top:555,d:"M287 -555C227 -554 181 -548 124 -520C74 -495 0 -439 0 -359C0 -315 26 -261 85 -261C131 -261 167 -314 167 -375C167 -402 162 -407 156 -407C148 -407 147 -398 142 -381C138 -366 126 -333 96 -333C67 -333 59 -359 59 -381V-385C62 -479 160 -529 245 -529C253 -529 259 -528 259 -522C259 -514 250 -502 244 -492C240 -486 212 -440 197 -407C190 -391 190 -384 190 -379C190 -353 231 -308 245 -289C258 -271 286 -244 286 -211C286 -191 280 -178 265 -158C252 -140 251 -139 232 -132C188 -116 102 -61 102 -20C102 -3 119 8 136 8C166 8 194 -23 238 -75L252 -92C257 -98 261 -104 269 -104C309 -104 324 3 377 3C394 3 407 0 438 -29L464 -54C468 -58 472 -62 476 -62C478 -62 479 -60 483 -52C498 -20 523 6 562 6C593 6 621 -9 657 -46C674 -64 681 -74 686 -74C690 -74 692 -69 696 -62C715 -25 748 3 800 3C860 3 923 -57 923 -172C923 -262 888 -360 768 -423C713 -452 658 -476 550 -498C545 -499 538 -500 532 -500C522 -500 519 -494 519 -488C519 -481 525 -476 542 -472C639 -449 705 -415 743 -385C827 -320 849 -242 849 -154C849 -85 837 -27 800 -27C767 -27 745 -92 745 -159C745 -218 754 -262 786 -294C792 -300 793 -303 793 -307C793 -313 789 -318 782 -318C777 -318 770 -316 759 -310C710 -283 677 -234 677 -150V-132C677 -111 675 -104 655 -84C624 -53 609 -48 592 -48C578 -48 564 -57 549 -82C546 -87 542 -94 539 -103C538 -107 537 -110 537 -113C537 -116 539 -118 546 -123L556 -130C602 -163 651 -197 651 -254C651 -293 625 -315 586 -315C551 -315 521 -301 502 -279C474 -247 462 -208 462 -151C462 -137 463 -122 466 -106V-102C466 -99 465 -97 460 -93C444 -82 434 -77 420 -77C397 -77 379 -94 362 -111C345 -128 329 -137 313 -141C302 -144 296 -143 296 -147C296 -150 298 -153 303 -160C318 -181 333 -207 344 -230C350 -243 354 -254 354 -270C354 -302 333 -321 298 -362C269 -396 256 -416 256 -437C256 -450 267 -480 279 -500C295 -527 310 -530 321 -530C354 -530 378 -520 401 -493C416 -476 424 -453 424 -433C424 -411 410 -399 392 -399C375 -399 361 -404 348 -418C342 -424 338 -432 329 -432C323 -432 319 -427 319 -419C319 -396 354 -327 419 -327C465 -327 494 -364 494 -408C494 -445 483 -470 464 -491C421 -538 366 -555 293 -555ZM566 -280C582 -280 589 -266 589 -238C589 -205 572 -181 542 -157C537 -153 533 -151 531 -151C529 -151 527 -153 527 -158C526 -170 525 -182 525 -196C525 -240 536 -280 566 -280ZM976 -86C951 -86 933 -68 933 -43C933 -18 951 0 976 0C1001 0 1019 -18 1019 -43C1019 -68 1001 -86 976 -86Z"},up:{w:450,top:450,d:"M404 -275C385 -275 370 -267 358 -255C344 -241 338 -236 323 -236H318C300 -236 295 -237 289 -251C287 -256 286 -259 286 -262C286 -269 291 -275 300 -284L304 -288C313 -297 322 -298 340 -298C359 -298 372 -301 386 -315C394 -323 399 -335 399 -348C399 -360 395 -373 384 -384C374 -394 360 -399 348 -399C335 -399 323 -394 315 -386C301 -372 298 -359 298 -340C298 -322 297 -313 288 -304L284 -300C275 -291 269 -286 262 -286C259 -286 256 -287 251 -289C238 -294 236 -300 236 -318V-323C236 -338 241 -344 255 -358C267 -370 275 -385 275 -404C275 -434 252 -450 225 -450C198 -450 175 -434 175 -404C175 -385 183 -370 195 -358C209 -344 214 -338 214 -323V-318C214 -300 212 -294 199 -289C194 -287 191 -286 188 -286C181 -286 175 -291 166 -300L162 -304C153 -313 152 -322 152 -340C152 -359 149 -372 135 -386C127 -394 115 -399 102 -399C90 -399 76 -394 66 -384C55 -373 51 -360 51 -348C51 -335 56 -323 64 -315C78 -301 91 -298 110 -298C128 -298 137 -297 146 -288L150 -284C159 -275 164 -269 164 -262C164 -259 163 -256 161 -251C155 -237 150 -236 132 -236H127C112 -236 106 -241 92 -255C80 -267 65 -275 46 -275C16 -275 0 -252 0 -225C0 -198 16 -175 46 -175C65 -175 80 -183 92 -195C106 -209 112 -214 127 -214H132C150 -214 155 -213 161 -199C163 -194 164 -191 164 -188C164 -181 159 -175 150 -166L146 -162C137 -153 128 -152 110 -152C91 -152 78 -149 64 -135C56 -127 51 -115 51 -102C51 -90 55 -77 66 -66C76 -56 90 -51 102 -51C115 -51 127 -56 135 -64C149 -78 152 -91 152 -110C152 -128 153 -137 162 -146L166 -150C175 -159 181 -164 188 -164C191 -164 194 -163 199 -161C212 -156 214 -150 214 -132V-127C214 -112 209 -106 195 -92C183 -80 175 -65 175 -46C175 -16 198 0 225 0C252 0 275 -16 275 -46C275 -65 267 -80 255 -92C241 -106 236 -112 236 -127V-132C236 -150 238 -156 251 -161C256 -163 259 -164 262 -164C269 -164 275 -159 284 -150L288 -146C297 -137 298 -128 298 -110C298 -91 301 -78 315 -64C323 -56 335 -51 348 -51C360 -51 374 -56 384 -66C395 -77 399 -90 399 -102C399 -115 394 -127 386 -135C372 -149 359 -152 340 -152C322 -152 313 -153 304 -162L300 -166C291 -175 286 -181 286 -188C286 -191 287 -194 289 -199C295 -213 300 -214 318 -214H323C338 -214 344 -209 358 -195C370 -183 385 -175 404 -175C434 -175 450 -198 450 -225C450 -252 434 -275 404 -275ZM225 -188C214 -188 205 -191 198 -198C192 -204 188 -214 188 -225C188 -236 192 -246 198 -252C205 -259 214 -262 225 -262C236 -262 245 -259 252 -252C258 -246 262 -236 262 -225C262 -214 258 -204 252 -198C245 -191 236 -188 225 -188Z"}};
+function fixPedals(root){
+  root.querySelectorAll("svg").forEach(svg=>{
+    const marks=[...svg.querySelectorAll("text.abcjs-annotation")].filter(t=>{const s=t.textContent.trim();return s==="Ped."||s==="*";});
+    if(!marks.length)return;
+    const staves=[];svg.querySelectorAll("g.abcjs-staff").forEach(gr=>{const u=staffLinesOf(gr);if(u.length>=5)staves.push({bot:u[u.length-1],gap:(u[u.length-1]-u[0])/(u.length-1)});});
+    /* each mark, the staff above it (one staff space is 250 font units) and the top of its text */
+    const info=marks.map(t=>{
+      const x=+t.getAttribute("x"),y=+t.getAttribute("y"),fs=+t.getAttribute("font-size")||16;
+      if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+      let st=null;for(const s of staves)if(s.bot<=y+2&&(!st||s.bot>st.bot))st=s;
+      return{t,x,top:y-0.72*fs,st,up:t.textContent.trim()==="*"};
+    }).filter(Boolean);
+    /* a change (* and Ped. on one note) is set on one line, the star just before the note;
+       all pedal marks under a staff then share one line, as engravers set them */
+    info.forEach(a=>{if(a.up)info.forEach(b=>{if(!b.up&&!b.paired&&b.st===a.st&&Math.abs(b.x-a.x)<1&&!a.pair){a.pair=b;b.paired=true;}});});
+    const row=new Map();
+    info.forEach(m=>{if(m.paired)return;const top=m.pair?Math.min(m.top,m.pair.top):m.top;row.set(m.st,Math.max(row.get(m.st)??-Infinity,top));});
+    info.forEach(m=>{
+      const{t,x,st}=m,gap=st?st.gap:(staves[0]?staves[0].gap:8),k=gap/250,G=m.up?PED_GLYPH.up:PED_GLYPH.ped;
+      const top=(row.get(st)??m.top)+(m.up?48*k:0);
+      /* Ped. starts at the note; a release star centres on it, or sits just before a new Ped. */
+      const gx=m.up?(m.pair?x-0.45*gap-G.w*k:x+0.59*gap-G.w*k/2):x;
+      const g=document.createElementNS(SVGNS,"g");
+      for(const a of t.attributes)if(a.name==="class"||a.name.startsWith("data-")||a.name==="transform")g.setAttribute(a.name,a.value);
+      g.classList.add("cabc-pedal");
+      const pa=document.createElementNS(SVGNS,"path");
+      pa.setAttribute("d",G.d);pa.setAttribute("stroke","none");
+      if(t.getAttribute("fill"))pa.setAttribute("fill",t.getAttribute("fill"));
+      pa.setAttribute("transform",`translate(${+gx.toFixed(2)} ${+(top+G.top*k).toFixed(2)}) scale(${+k.toFixed(5)})`);
+      g.appendChild(pa);t.replaceWith(g);
+    });
   });
 }
 /* ============================== SLURS & TIES ============================== */
@@ -5838,7 +5877,7 @@ async function engBase(n,E,cw,paper){
     let vis;
     if(tab){const it=curInst(),gs=guitarSetup(src,it);vis=[...box.children].map((div,i)=>ABCJS.renderAbc(div,A.text,{...popt,startingTune:i,tablature:tabParams(gs,i,it)})[0]);fixTabs(box,paper);}
     else vis=ABCJS.renderAbc([...box.children],A.text,popt);
-    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixTexts(box);
+    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixTexts(box);fixPedals(box);
     if(neuroTheme())colourNoteheads(vis,NC_LIGHT);   /* the PDF is black ink on paper: the light colours */
     engTag(box);engAccidentals(box);
     const res={frag:[...box.children].map(d=>d.cloneNode(true)),px2pt,base:A.base,tunes:A.tunes};
@@ -6785,7 +6824,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.9 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.10 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -7690,12 +7729,13 @@ ${ex(["%%instrument cello","!pizz!D, A, D A | !arco!d4 |]"])}
 <tr><th>Write</th><th>Meaning</th><th>Shown as</th></tr>
 <tr><td><code>!ped!</code></td><td>Press the pedal as this note starts</td><td><i>Ped.</i> under the note</td></tr>
 <tr><td><code>!ped-up!</code></td><td>Lift the pedal as this note starts</td><td><i>*</i> under the note</td></tr>
-<tr><td><code>!ped-up!!ped!</code></td><td>Change the pedal: lift and press again on the same note</td><td><i>*</i> and <i>Ped.</i></td></tr>
+<tr><td><code>!ped-up!!ped!</code></td><td>Change the pedal: lift and press again on the same note</td><td><i>*</i> <i>Ped.</i> side by side</td></tr>
 </table>
 ${ex(["%%score {RH LH}","V:RH clef=treble","V:LH clef=bass","[V:RH] !ped!c2 e2 g2 c'2 | !ped-up!!ped!d2 f2 a2 d'2 | !ped-up!e8 |]","[V:LH] C,8 | D,8 | C,8 |]"])}
 <ul>
 <li>While the pedal is down, every note you release keeps ringing until the pedal lifts, exactly like a real damper pedal. Notes released before the pedal goes down are not caught.</li>
 <li>One pedal serves the whole tune, whichever voice the marking is written in — put it in the bass or the melody, whichever reads best.</li>
+<li>The marks are engraved the way printed piano music sets them: the script <i>Ped.</i> and the round release star from the Bravura music font, on one line under the staff; at a change the star sits just before the note and <i>Ped.</i> starts on it.</li>
 <li>A <code>!ped!</code> with no <code>!ped-up!</code> holds to the end of the tune.</li>
 <li>It plays on instruments that have a pedal: <b>grand piano, electric piano, vibraphone and all the synthesizers and the organ</b>. Harpsichord, clavichord, guitar, pizzicato and the mallets ignore it, as the real ones would.</li>
 <li><code>+ped+</code> and <code>+ped-up+</code> work too. MIDI exports carry the pedal as controller 64, so DAWs and notation programs read it.</li>
@@ -7891,6 +7931,7 @@ ${row(K("[")+K("{")+K('"'),"Close themselves; type the closer to step over it",1
 <li>Piano: <b>Salamander Grand Piano V3</b> by Alexander Holm — CC BY 3.0 (MP3 conversions by Jan Forst, MIT).</li>
 <li>Violin, cello, double bass, flute, clarinet and bassoon: solo recordings from <b>tonejs-instruments</b> (MIT). Oboe, the bassoon's lowest notes, viola section and violin/cello pizzicato: <b>VSCO-2 Community Edition</b> by Sam Gossner (CC0), via tiny-orchestra.</li>
 <li>Saxophones: <b>MTG Solo Saxophones</b> by kinwie, from the Music Technology Group (Universitat Pompeu Fabra) sample packs on Freesound, licensed <b>CC BY 4.0</b>; trimmed, looped and re-levelled for codeABC.</li>
+<li>Pedal marks: <b>Bravura</b> by Steinberg Media Technologies (SIL Open Font License).</li>
 <li>MusicXML import: codeABC's own converter, with <b>xml2abc</b> by Willem Vree (LGPL) and <b>jQuery</b> (MIT) as a fallback, loaded only if a file needs them.</li>
 <li>Harp, trumpet, French horn, trombone and tuba: <b>VSCO-2 Community Edition</b> by Versilian Studios (CC0); the horn's middle notes and the jazz, muted, overdrive and distortion guitars: <b>GeneralUser GS</b>; clean electric guitar: <b>tonejs-instruments</b> (MIT).</li>
 <li>Ukuleles: tenor ukulele recorded by Mateusz Dąbrowski for <b>FreePats</b> (CC0). Electric bass: <b>tonejs-instruments</b> (MIT); picked bass: <b>GeneralUser GS</b>.</li>
