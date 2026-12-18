@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.11
+  codeABC — an ABC music notation console for iPad  ·  v3.12
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -766,6 +766,36 @@ div.wprobe{height:auto;}
 #score .abc-on,#score .abc-on *{fill:var(--accent) !important;stroke:var(--accent);}
 #score .abc-sel,#score .abc-sel *{fill:var(--accent2) !important;}
 #score .tune.sel-tune{}
+/* performance mode (v3.12): one long line of music, full screen, sliding past a fixed playhead */
+#perf{position:fixed;inset:0;z-index:132;display:flex;flex-direction:column;background:var(--bg);color:var(--text);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;}
+#perf[hidden]{display:none;}
+#perfStage{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;}
+#perfStage.drag{cursor:grabbing;}
+#perfTrack{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;will-change:transform;}
+#perfScore{color:var(--text);}
+#perfScore svg{display:block;overflow:visible;max-width:none;}
+#perfScore .abcjs-title{fill:var(--text);}
+#perfScore .abcjs-staff,#perfScore .abcjs-staff *,#perfScore .abcjs-ledger{pointer-events:none;}
+#perfScore .abc-on,#perfScore .abc-on *{fill:var(--accent) !important;stroke:var(--accent);}
+#perfScore .tab-knock{fill:var(--bg);}
+#perfScore .abcjs-tab-number{font-family:Helvetica,Arial,sans-serif;}
+#perfHead{position:absolute;top:8%;bottom:8%;width:2px;margin-left:-1px;border-radius:1px;background:var(--accent);opacity:.35;pointer-events:none;}
+#perfProg{flex:none;height:3px;background:var(--border);}
+#perfProg i{display:block;height:100%;width:0;background:var(--accent);}
+#perfBar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid var(--border);border-radius:16px;background:var(--raised);box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .35s ease,transform .35s ease;white-space:nowrap;}
+#perf.calm #perfBar{opacity:0;transform:translate(-50%,12px);pointer-events:none;}
+#perf.calm #perfStage{cursor:none;}
+#perfTitle{font-weight:700;max-width:28vw;overflow:hidden;text-overflow:ellipsis;}
+#perfPlay{width:42px;height:42px;flex:none;border:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);box-shadow:var(--glow);}
+#perfPlay svg{width:20px;height:20px;}
+#perfTime{font-variant-numeric:tabular-nums;color:var(--muted);min-width:84px;text-align:center;}
+#perf .perf-grp{display:flex;align-items:center;gap:4px;}
+#perf .perf-grp .tlab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px;}
+#perf .perf-grp .ib{width:32px;height:32px;font-size:18px;line-height:1;}
+#perfTempo{min-width:42px;text-align:center;font-variant-numeric:tabular-nums;}
+@media (max-width:760px){#perf .perf-grp .tlab,#perfTitle{display:none;}#perfBar{gap:6px;}}
+@media (max-width:520px){#perfTime,#perf .perf-grp[data-g="space"]{display:none;}#perfBar{gap:4px;padding:6px 8px;}}
+#tpPerf.on{color:var(--accent);}
 html.paper #score .tune{background:var(--paper,#fff);color:#16181d;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.06);padding:26px 26px 30px;}
 html.paper #score .tune + .tune{margin-top:22px;border-top:1px solid rgba(0,0,0,.06);padding-top:26px;}
 html.paper #score .abcjs-title{fill:#16181d;}
@@ -1207,7 +1237,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.11">v3.11</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.12">v3.12</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1350,6 +1380,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
             </div>
           </div>
           <button id="tpLoop" class="ib" type="button" aria-label="Loop" title="Loop (⌘⇧L)"></button>
+          <button id="tpPerf" class="ib" type="button" aria-label="Performance mode" title="Performance mode — the music on one line, full screen (⌘⇧F)"></button>
           <button id="tpExport" class="ib" type="button" aria-label="Export" title="Export .abc · PDF · .midi · .wav"></button>
         </div>
         <div id="scoreScroll">
@@ -1493,7 +1524,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.11 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.12 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1666,6 +1697,23 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
   </div>
 </div>
 
+<div id="perf" hidden role="dialog" aria-modal="true" aria-label="Performance mode">
+  <div id="perfStage">
+    <div id="perfTrack"><div id="perfScore"></div></div>
+    <div id="perfHead" aria-hidden="true"></div>
+  </div>
+  <div id="perfProg" aria-hidden="true"><i></i></div>
+  <div id="perfBar">
+    <button id="perfClose" class="ib" type="button" aria-label="Leave performance mode" title="Leave performance mode (Esc)"></button>
+    <div id="perfTitle"></div>
+    <button id="perfBack" class="ib" type="button" aria-label="Back to the start" title="Back to the start (Home)"></button>
+    <button id="perfPlay" type="button" aria-label="Play" title="Play / pause (Space)"></button>
+    <span id="perfTime">0:00 / 0:00</span>
+    <div class="perf-grp" title="Tempo (⌘⇧↑ / ⌘⇧↓)"><span class="tlab">tempo</span><button class="ib" type="button" data-pf="tempo-" aria-label="Slower">−</button><span id="perfTempo">100%</span><button class="ib" type="button" data-pf="tempo+" aria-label="Faster">+</button></div>
+    <div class="perf-grp" title="Size of the music (− / +)"><span class="tlab">size</span><button class="ib" type="button" data-pf="zoom-" aria-label="Smaller">−</button><button class="ib" type="button" data-pf="zoom+" aria-label="Larger">+</button></div>
+    <div class="perf-grp" data-g="space" title="Space between the notes ([ / ])"><span class="tlab">spacing</span><button class="ib" type="button" data-pf="space-" aria-label="Closer together">−</button><button class="ib" type="button" data-pf="space+" aria-label="Further apart">+</button></div>
+  </div>
+</div>
 <div id="infoWrap" hidden>
   <div class="infobox" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
     <div class="info-head">
@@ -1850,7 +1898,7 @@ function ensureWebFonts(){
 const KEY="codeabc.v1";
 const DEF_PREFS={theme:"midnight",mode:"write",fontSize:15,lineNumbers:true,autoPair:true,followLine:true,crt:true,sound:true,type:false,mixAudio:true,sort:"edited",filter:"folder",font:"sf",lastFolder:null,
   scoreScale:100,readMargin:6,scoreColors:"theme",autoScroll:true,
-  instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,
+  instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,perfZoom:100,perfSpace:100,
   pdfSize:"letter",pdfOrient:"portrait",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true,
   pdfNumPos:"right",pdfNumStyle:"of",pdfNumFirst:true,pdfHeader:false,pdfJustify:false,pdfRule:true,
   pdfBorder:"none",pdfPaperHex:"#fbf7ec",pdfMT:54,pdfMB:54,pdfML:54,pdfMR:54,pdfGutter:0,pdfMirror:false,pdfSysPP:"auto",
@@ -2089,7 +2137,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.11";
+const APP_VERSION="v3.12";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -5397,6 +5445,284 @@ function paintPosition(pos,force){
   if(prefs.followLine&&Number.isFinite(ev.sc)&&ev.sc>=0)markPlayLine(lineOfChar(ev.sc));
 }
 function clearLit(keepText){PB.lit.forEach(el=>el.classList&&el.classList.remove("abc-on"));PB.lit=[];if(!keepText)clearTextMarks();}
+/* ============================== PERFORMANCE MODE (v3.12) ==============================
+   The open tune engraved as one long line — every voice and staff of a system kept together —
+   shown full screen. While it plays the line slides past a fixed playhead, so the note being
+   played is always at the same place and the music ahead is always in view. The position comes
+   from the same clock as the sound (curPos), and each note is placed by the time it actually
+   sounds (PB.events, with swing, fermatas and repeats), so the line can never drift from the music.
+   Between two notes it moves at an even speed; at a repeat it slides back to the start of it.
+   Tap to play or pause, drag the line to move through the tune; ← → (or a page-turner pedal)
+   go back or on a bar. Size and spacing are remembered. */
+const IC_PERF=I('<path d="M3.5 8.5V5a1.5 1.5 0 0 1 1.5-1.5h3.5M15.5 3.5H19A1.5 1.5 0 0 1 20.5 5v3.5M20.5 15.5V19a1.5 1.5 0 0 1-1.5 1.5h-3.5M8.5 20.5H5A1.5 1.5 0 0 1 3.5 19v-3.5"/><path d="M6.5 12h11M14.5 9l3 3-3 3"/>');
+const IC_BACK=I('<path d="M6 5.5v13"/><path d="M18 5.5v13L8.5 12z" fill="currentColor" stroke="currentColor" stroke-width="1.4"/>');
+const PF={open:false,raf:0,keys:[],lit:[],litIdx:-2,vx0:0,vw:0,vh:0,scale:1,tx:0,wake:null,calmT:0,drag:null,fs:false,playing:null,ends:0};
+const PF_HEAD=.3;   /* where the playhead stands, as a share of the screen's width */
+function perfOpen(){
+  const n=activeNote();if(!n||PF.open)return;
+  if(!hasABC()){toast("The score engine didn’t load",{kind:"danger",icon:IC.warn});return;}
+  if(EG.open)return;
+  if(curPop)closePop();
+  if(SEL)setSel(null);
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  if(!buildPerf()){toast("Nothing to play yet — add some notes",{kind:"danger",icon:IC.warn,dur:2600});sfx("error");return;}
+  PF.open=true;
+  const wrap=$("perf");wrap.hidden=false;
+  const titles=abcInfo(n.content).titles||[];
+  $("perfTitle").textContent=titles[PB.tune]||titles[0]||n.title||"";
+  $("tpPerf").classList.add("on");
+  perfRender();
+  perfSync(true);
+  perfWake(true);
+  /* full screen where the browser allows it (an installed app is already full screen) */
+  try{
+    const fs=wrap.requestFullscreen||wrap.webkitRequestFullscreen;
+    if(fs&&!document.fullscreenElement&&!document.webkitFullscreenElement){const r=fs.call(wrap,{navigationUI:"hide"});PF.fs=true;if(r&&r.catch)r.catch(()=>{PF.fs=false;});}
+  }catch(_){PF.fs=false;}
+  perfWakeBar();
+  cancelAnimationFrame(PF.raf);PF.raf=requestAnimationFrame(perfFrame);
+  sfx("toggle");
+}
+function perfClose(){
+  if(!PF.open)return;
+  PF.open=false;cancelAnimationFrame(PF.raf);PF.raf=0;clearTimeout(PF.calmT);
+  perfClearLit();
+  $("perf").hidden=true;$("perf").classList.remove("calm");
+  $("perfScore").innerHTML="";PF.keys=[];
+  $("tpPerf").classList.remove("on");
+  perfWake(false);
+  if(PF.fs){PF.fs=false;try{const ex=document.exitFullscreen||document.webkitExitFullscreen;if((document.fullscreenElement||document.webkitFullscreenElement)&&ex){const r=ex.call(document);if(r&&r.catch)r.catch(()=>{});}}catch(_){}}
+  paintPosition(curPos(),true);
+  if(PB.playing&&!PB.raf)PB.raf=requestAnimationFrame(frame);
+}
+/* keep the screen awake while performing */
+async function perfWake(on){
+  try{
+    if(on&&PF.open&&navigator.wakeLock&&!PF.wake&&document.visibilityState==="visible"){PF.wake=await navigator.wakeLock.request("screen");PF.wake.addEventListener("release",()=>{PF.wake=null;});}
+    else if(!on&&PF.wake){const w=PF.wake;PF.wake=null;await w.release();}
+  }catch(_){PF.wake=null;}
+}
+/* Engrave the tune on a single line. A first pass at the narrowest width gives the music's
+   natural length; the second spreads it to that times the spacing setting. */
+function perfRender(){
+  const n=activeNote(),box=$("perfScore");
+  PF.keys=[];PF.lit=[];PF.litIdx=-2;
+  if(!n)return;
+  const prep=prepAbc(n.content),count=tuneCountOf(n.content),ti=Math.min(PB.tune,count-1);
+  const tab=tabOn(),it=curInst(),gs=tab?guitarSetup(n.content,it):null;
+  const opts=w=>scoreOptions(800,Object.assign({staffwidth:w,responsive:undefined,oneSvgPerLine:false,lineBreaks:[1e6],format:{stretchlast:true},
+    startingTune:ti,paddingleft:0,paddingright:0,paddingtop:0,paddingbottom:0,clickListener:()=>{}},tab?{tablature:tabParams(gs,ti,it)}:{}));
+  let vo=null;
+  try{
+    box.innerHTML='<div class="tune"></div>';
+    ABCJS.renderAbc(box.firstChild,prep.text,opts(100));
+    const s0=box.querySelector("svg");
+    const natural=s0?(parseFloat(s0.getAttribute("width"))||s0.getBBox().width):800;
+    const w=Math.round(Math.max(natural*1.6*clamp(+prefs.perfSpace||100,50,300)/100,natural));
+    box.innerHTML='<div class="tune"></div>';
+    vo=ABCJS.renderAbc(box.firstChild,prep.text,opts(w))[0];
+    if(tab)fixTabs(box,null);
+    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixTexts(box);fixPedals(box);
+    colourNoteheads([vo]);
+    layoutSystems(box,false);
+  }catch(e){console.error(e);box.innerHTML=`<p class="sc-empty">This ABC couldn’t be engraved: ${esc(e.message||e)}</p>`;return;}
+  const svg=box.querySelector("svg");if(!svg||!vo)return;
+  /* only the music: the title, composer and text above it give way (the title is in the bar below) */
+  const wrapG=svg.querySelector("g.abcjs-staff-wrapper");
+  svg.querySelectorAll(".abcjs-title,.abcjs-subtitle,.abcjs-composer,.abcjs-rhythm,.abcjs-author,.abcjs-meta-top,.abcjs-meta-bottom,.abcjs-text").forEach(el=>{if(!wrapG||!wrapG.contains(el))el.remove();});
+  for(let el=svg.parentElement;el&&el!==box&&box.contains(el);el=el.parentElement){el.style.height="auto";el.style.overflow="visible";}
+  let bb;try{bb=(wrapG||svg).getBBox();}catch(_){bb={x:0,y:0,width:parseFloat(svg.getAttribute("width"))||800,height:parseFloat(svg.getAttribute("height"))||200};}
+  PF.vx0=bb.x-12;PF.vw=bb.width+24;PF.vh=bb.height+28;
+  svg.setAttribute("viewBox",`${PF.vx0} ${bb.y-14} ${PF.vw} ${PF.vh}`);
+  svg.setAttribute("preserveAspectRatio","xMinYMid meet");
+  /* where each note stands on the line, by its place in the text */
+  const map=prep.toOrig,at=new Map();
+  try{
+    const tc=new ABCJS.TimingCallbacks(vo,{});
+    for(const e of tc.noteTimings||[]){
+      if(e.type!=="event")continue;
+      const els=[].concat(...(e.elements||[])).filter(el=>el&&el.getBBox);
+      if(!els.length)continue;
+      let x=Infinity;els.forEach(el=>{try{const b=el.getBBox();if(b.width||b.height)x=Math.min(x,b.x);}catch(_){}});
+      if(!Number.isFinite(x))continue;
+      (e.startCharArray||[e.startChar]).forEach(c=>{if(c!=null)at.set(map(c),{x,els});});
+    }
+  }catch(e){console.error(e);}
+  /* the playback's own timeline: each event at the time it sounds, at its note's place */
+  buildHighlightEvents();
+  const keys=[];
+  for(const ev of PB.events){
+    const h=at.get(ev.sc)||(ev.scs||[]).map(c=>at.get(c)).find(Boolean);if(!h)continue;
+    const last=keys[keys.length-1];
+    if(last&&Math.abs(last.t-ev.t)<.012){if(h.x<last.x)last.x=h.x;h.els.forEach(el=>{if(!last.els.includes(el))last.els.push(el);});}
+    else keys.push({t:ev.t,x:h.x,els:h.els.slice()});
+  }
+  const total=PB.perf?PB.perf.total:0;
+  if(keys.length&&total>keys[keys.length-1].t)keys.push({t:total,x:Math.max(keys[keys.length-1].x,bb.x+bb.width),els:[],end:true});
+  PF.keys=keys;
+  perfLayout();
+}
+/* the music fills most of the height; the size setting scales it from there */
+function perfLayout(){
+  const svg=$("perfScore").querySelector("svg");if(!svg||!PF.vh)return;
+  const st=$("perfStage"),H=st.clientHeight||window.innerHeight,W=st.clientWidth||window.innerWidth;
+  const fit=Math.min(H*.78/PF.vh,W/430,3.2);   /* tall enough to read, and still a few bars across a narrow screen */
+  PF.scale=Math.max(.3,fit*clamp(+prefs.perfZoom||100,40,250)/100);
+  const w=Math.round(PF.vw*PF.scale),h=Math.round(PF.vh*PF.scale);
+  svg.setAttribute("width",w);svg.setAttribute("height",h);svg.style.width=w+"px";svg.style.height=h+"px";
+  $("perfHead").style.left=Math.round(W*PF_HEAD)+"px";
+  perfPaint(curPos(),true);
+}
+/* the line's x (in the score's own units) at a moment of the tune */
+function perfXAt(pos){
+  const k=PF.keys;if(!k.length)return PF.vx0;
+  let lo=0,hi=k.length-1,i=-1;
+  while(lo<=hi){const m=(lo+hi)>>1;if(k[m].t<=pos+1e-4){i=m;lo=m+1;}else hi=m-1;}
+  if(i<0)return k[0].x;
+  const a=k[i],b=k[i+1];
+  if(!b)return a.x;
+  if(b.x<a.x){   /* a repeat: hold, then slide back during the last moment of the note */
+    const glide=Math.min(.25,(b.t-a.t)*.5),f=(pos-(b.t-glide))/glide;
+    return f<=0?a.x:a.x+(b.x-a.x)*(1-Math.pow(1-Math.min(1,f),2));
+  }
+  return a.x+(b.x-a.x)*clamp((pos-a.t)/Math.max(1e-6,b.t-a.t),0,1);
+}
+/* and back: the moment the line shows x, nearest in time to `near` (repeats show a place twice) */
+function perfPosAtX(x,near){
+  const k=PF.keys;if(!k.length)return 0;
+  let best=null,bd=Infinity;
+  for(let i=0;i+1<k.length;i++){
+    const a=k[i],b=k[i+1];if(b.x<a.x)continue;
+    let t;
+    if(x<a.x||x>b.x){if(!(i===0&&x<a.x)&&!(i+2===k.length&&x>b.x))continue;t=x<a.x?a.t:b.t;}
+    else t=b.x===a.x?a.t:a.t+(b.t-a.t)*(x-a.x)/(b.x-a.x);
+    const d=Math.abs(t-near);if(d<bd){bd=d;best=t;}
+  }
+  return best==null?near:best;
+}
+function perfClearLit(){PF.lit.forEach(el=>el.classList&&el.classList.remove("abc-on"));PF.lit=[];PF.litIdx=-2;}
+function perfPaint(pos,force){
+  const W=$("perfStage").clientWidth||window.innerWidth;
+  PF.tx=W*PF_HEAD-(perfXAt(pos)-PF.vx0)*PF.scale;
+  $("perfTrack").style.transform=`translate3d(${PF.tx.toFixed(1)}px,0,0)`;
+  const total=PB.perf?PB.perf.total:0;
+  $("perfProg").firstChild.style.width=(total?clamp(pos/total,0,1)*100:0)+"%";
+  $("perfTime").textContent=fmtTime(pos/PB.warp)+" / "+fmtTime(total/PB.warp);
+  /* light the notes sounding now */
+  const k=PF.keys;let i=-1;
+  if(PB.playing||pos>0){let lo=0,hi=k.length-1;while(lo<=hi){const m=(lo+hi)>>1;if(k[m].t<=pos+1e-4){i=m;lo=m+1;}else hi=m-1;}}
+  if(i!==PF.litIdx||force){
+    perfClearLit();PF.litIdx=i;
+    if(i>=0&&k[i])k[i].els.forEach(el=>{if(el.classList){el.classList.add("abc-on");PF.lit.push(el);}});
+  }
+}
+function perfSync(force){
+  if(PF.playing===PB.playing&&!force)return;
+  PF.playing=PB.playing;
+  const b=$("perfPlay");b.innerHTML=PB.playing?IC.pause:IC.play;b.setAttribute("aria-label",PB.playing?"Pause":"Play");
+  $("perfTempo").textContent=prefs.tempo+"%";
+  if(PB.playing)perfCalmSoon();else perfWakeBar(true);
+}
+function perfFrame(){
+  if(!PF.open){PF.raf=0;return;}
+  perfSync(false);
+  if(!PF.drag)perfPaint(curPos(),false);
+  PF.raf=requestAnimationFrame(perfFrame);
+}
+/* the control bar steps aside while the music plays, and comes back on a touch or a move */
+function perfWakeBar(stay){
+  $("perf").classList.remove("calm");
+  clearTimeout(PF.calmT);
+  if(!stay&&PB.playing)perfCalmSoon();
+}
+function perfCalmSoon(){clearTimeout(PF.calmT);PF.calmT=setTimeout(()=>{if(PF.open&&PB.playing&&!PF.drag)$("perf").classList.add("calm");},2600);}
+function perfTempo(d){
+  prefs.tempo=d===0?100:clamp(prefs.tempo+d,40,200);
+  $("tpTempo").value=prefs.tempo;$("tpTempoVal").textContent=prefs.tempo+"%";setWarp(prefs.tempo);paintInfo();markDirty();
+  $("perfTempo").textContent=prefs.tempo+"%";
+}
+function perfZoom(d){prefs.perfZoom=clamp((+prefs.perfZoom||100)+d,40,250);markDirty();perfLayout();}
+function perfSpace(d){prefs.perfSpace=clamp((+prefs.perfSpace||100)+d,50,300);markDirty();perfRender();}
+function perfBar(dir){
+  const perf=PB.perf;if(!perf)return;
+  const bar=(perf.msm||2000)/1000;
+  seekTo(clamp(curPos()+dir*bar,0,perf.total));
+  perfPaint(curPos(),true);
+}
+function perfCmd(c){
+  if(c==="tempo-")perfTempo(-5);else if(c==="tempo+")perfTempo(5);
+  else if(c==="zoom-")perfZoom(-10);else if(c==="zoom+")perfZoom(10);
+  else if(c==="space-")perfSpace(-15);else if(c==="space+")perfSpace(15);
+}
+/* keys while performing; true when the key was used */
+function perfKey(e){
+  if(!PF.open)return false;
+  const k=(e.key||"").toLowerCase(),mod=e.metaKey||e.ctrlKey;
+  const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return false;
+  perfWakeBar();
+  if(e.key==="Escape"){e.preventDefault();perfClose();return true;}
+  if((e.code==="Space"||e.key===" ")&&!mod){e.preventDefault();if(!e.repeat){ensureAudio();play();}return true;}
+  if(mod&&k==="enter"){e.preventDefault();play();return true;}
+  if(mod&&k==="."){e.preventDefault();stopPlayback();perfPaint(0,true);return true;}
+  if(mod&&e.shiftKey&&k==="f"){e.preventDefault();perfClose();return true;}
+  if(mod&&e.shiftKey&&(k==="arrowup"||k==="arrowdown")){e.preventDefault();perfTempo(k==="arrowup"?5:-5);return true;}
+  if(mod&&e.shiftKey&&e.code==="Digit0"){e.preventDefault();perfTempo(0);return true;}
+  if(mod)return k!=="s";   /* ⌘S still saves */
+  if(e.key==="ArrowRight"||e.key==="PageDown"||e.key==="ArrowDown"){e.preventDefault();perfBar(1);return true;}
+  if(e.key==="ArrowLeft"||e.key==="PageUp"||e.key==="ArrowUp"){e.preventDefault();perfBar(-1);return true;}
+  if(e.key==="Home"){e.preventDefault();seekTo(0);perfPaint(0,true);return true;}
+  if(e.key==="+"||e.key==="="){e.preventDefault();perfZoom(10);return true;}
+  if(e.key==="-"||e.key==="_"){e.preventDefault();perfZoom(-10);return true;}
+  if(e.key==="]"){e.preventDefault();perfSpace(15);return true;}
+  if(e.key==="["){e.preventDefault();perfSpace(-15);return true;}
+  return true;   /* nothing else reaches the app underneath */
+}
+function perfInit(){
+  $("perfClose").innerHTML=IC.x;$("perfBack").innerHTML=IC_BACK;$("tpPerf").innerHTML=IC_PERF;
+  $("tpPerf").addEventListener("click",()=>perfOpen());
+  $("perfClose").addEventListener("click",()=>perfClose());
+  $("perfPlay").addEventListener("click",()=>{ensureAudio();play();perfWakeBar();});
+  $("perfBack").addEventListener("click",()=>{seekTo(0);perfPaint(0,true);perfWakeBar();sfx("tap");});
+  $("perfBar").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(b){perfCmd(b.dataset.pf);perfWakeBar();}});
+  $("perfBar").addEventListener("pointerdown",e=>e.stopPropagation());
+  const stage=$("perfStage");
+  /* tap: play / pause · drag: move through the tune (the music stops while you drag, then goes on) */
+  stage.addEventListener("pointerdown",e=>{
+    if(e.button>0)return;
+    const calm=$("perf").classList.contains("calm");
+    perfWakeBar();
+    PF.drag={id:e.pointerId,x0:e.clientX,pos0:curPos(),moved:false,was:PB.playing,calm};
+    try{stage.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  stage.addEventListener("pointermove",e=>{
+    perfWakeBar();
+    const d=PF.drag;if(!d||d.id!==e.pointerId)return;
+    const dx=e.clientX-d.x0;
+    if(!d.moved&&Math.abs(dx)<8)return;
+    if(!d.moved){d.moved=true;stage.classList.add("drag");if(PB.playing)pause();d.x00=perfXAt(d.pos0);}
+    const x=d.x00-dx/PF.scale;
+    const pos=perfPosAtX(x,d.pos0);
+    seekTo(pos);perfPaint(pos,true);
+  });
+  const end=e=>{
+    const d=PF.drag;if(!d||d.id!==e.pointerId)return;
+    PF.drag=null;stage.classList.remove("drag");
+    if(e.type==="pointercancel"){if(d.moved&&d.was)play();return;}
+    if(d.moved){if(d.was)play();}
+    else if(!d.calm){ensureAudio();play();}   /* a tap while the bar is hidden only brings it back */
+  };
+  stage.addEventListener("pointerup",end);stage.addEventListener("pointercancel",end);
+  stage.addEventListener("wheel",e=>{
+    if(!PF.open)return;e.preventDefault();perfWakeBar();
+    const dx=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+    const pos=perfPosAtX(perfXAt(curPos())+dx/PF.scale,curPos());
+    seekTo(pos);perfPaint(curPos(),true);
+  },{passive:false});
+  window.addEventListener("resize",()=>{if(PF.open)perfLayout();});
+  document.addEventListener("visibilitychange",()=>{if(PF.open&&!document.hidden)perfWake(true);});
+  const fsChange=()=>{if(PF.open&&PF.fs&&!document.fullscreenElement&&!document.webkitFullscreenElement){PF.fs=false;perfClose();}};
+  document.addEventListener("fullscreenchange",fsChange);document.addEventListener("webkitfullscreenchange",fsChange);
+}
 /* ---------- the notes sounding now, marked in the ABC text (Write view) ---------- */
 const txtMarks=document.createElement("div");txtMarks.id="txtMarks";txtMarks.setAttribute("aria-hidden","true");
 let txtScrollT=0;
@@ -7186,7 +7512,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.11 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.12 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -8216,6 +8542,13 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <li>Notes light up as they play and the score scrolls along (Settings → Score → <i>Follow playback</i>).</li>
 <li>When a file holds several tunes, pick which one to play beside the timeline.</li>
 </ul>
+<h3>Performance mode</h3>
+<ul>
+<li>The <b>performance</b> button beside Loop (${K("⌘⇧F")}) shows the tune full screen as <b>one long line</b>, every staff of the system together. As it plays, the line slides past a fixed playhead, so the note being played is always in the same place with the music ahead in view; at a repeat it slides back.</li>
+<li>Tap to play or pause (when the controls are hidden, a tap only brings them back). Drag the line, or scroll, to move through the tune.</li>
+<li><b>←</b> <b>→</b> go back or on a bar — Bluetooth page-turner pedals work too. <b>Home</b> goes back to the start.</li>
+<li><b>size</b> (${K("−")} ${K("+")}) and <b>spacing</b> (${K("[")} ${K("]")}) are remembered; tempo works as on the Score page. The screen stays awake. <b>Esc</b> or ✕ leaves.</li>
+</ul>
 <h3>Export</h3>
 <table>
 <tr><th>Format</th><th>What you get</th><th>Shortcut</th></tr>
@@ -8260,6 +8593,7 @@ ${row(K("←")+" "+K("→"),"With a note selected in the score: the previous / n
 ${row(K("Esc"),"Let go of the selected note",1)}
 ${row(K("⌘."),"Stop and rewind",1)}
 ${row(K("⌘⇧L"),"Loop on / off",1)}
+${row(K("⌘⇧F"),"Performance mode: the music on one line, full screen",1)}
 ${row(K("⌘⇧↑")+K("⌘⇧↓"),"Tempo faster / slower",1)}
 ${row(K("⌘⇧0"),"Tempo back to 100%",1)}
 ${row(K("⌘⇧O"),"Next instrument",1)}
@@ -8457,6 +8791,7 @@ function wire(){
   /* transport */
   $("tpPlay").addEventListener("click",()=>play());
   $("tpStop").addEventListener("click",()=>{stopPlayback();sfx("tap");});
+  perfInit();
   $("tpLoop").addEventListener("click",()=>{prefs.loop=!prefs.loop;syncPlayUI();markDirty();sfx("toggle");});
   $("tpExport").addEventListener("click",()=>{buildExportPop();openPop(popExport,$("tpExport"));});
   const seek=$("tpSeek");
@@ -8559,6 +8894,7 @@ function wire(){
     const k=(e.key||"").toLowerCase(),code=e.code||"",mod=e.metaKey||e.ctrlKey;
     if(engKey(e))return;
     if(EG.open)return;   /* the page editor is on top: only its own keys */
+    if(perfKey(e))return;   /* performance mode is on top: its own keys */
     if(e.key==="Escape"){
       if(!infoWrap.hidden){closeInfo();return;}
       if(!dlgWrap.hidden){closeDlg();return;}
@@ -8601,6 +8937,7 @@ function wire(){
     if(e.shiftKey&&k==="u"){e.preventDefault();exportWav();return;}
     if(e.shiftKey&&k==="g"){e.preventDefault();if(curInst().tab)setTab(!prefs.tab);else toast("Tablature is for the guitars — pick one with ♫",{icon:IC.tab,dur:2200});return;}
     if(e.shiftKey&&k==="o"){e.preventDefault();const vis=INSTR.filter(x=>!x.hidden);const i=vis.findIndex(x=>x.id===prefs.instrument);setInstrument(vis[(i+1)%vis.length].id);return;}
+    if(e.shiftKey&&k==="f"){e.preventDefault();perfOpen();return;}
     if(e.shiftKey&&k==="l"){e.preventDefault();prefs.loop=!prefs.loop;syncPlayUI();markDirty();toast(prefs.loop?"Loop on":"Loop off",{icon:IC.loop,dur:1200});return;}
     if(e.shiftKey&&(k==="arrowup"||k==="arrowdown"||code==="Digit0")){
       e.preventDefault();
