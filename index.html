@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.14
+  codeABC — an ABC music notation console for iPad  ·  v3.15
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -401,8 +401,8 @@ html[data-theme="neuro-dark"]{
   --syn-num:#ffd60a;--syn-fn:#3d8bff;--syn-tag:#ff3b30;--syn-key:#3d8bff;--curline:rgba(255,214,10,.06);--gutter-fg:#5c5c62;
   --ink:#ffffff;
 }
-html[data-theme="neuro-light"] #score{--nc0:#d0021b;--nc1:#e2420c;--nc2:#ec7400;--nc3:#f29d00;--nc4:#e0b800;--nc5:#5fb336;--nc6:#1d7a36;--nc7:#0a93c4;--nc8:#1c55d4;--nc9:#3a24a8;--nc10:#7426b8;--nc11:#a81b86;}
-html[data-theme="neuro-dark"] #score{--nc0:#ff5c5c;--nc1:#ff7f4a;--nc2:#ffa23f;--nc3:#ffc23a;--nc4:#ffe45a;--nc5:#9be46c;--nc6:#43b75c;--nc7:#45cdf2;--nc8:#5e8fff;--nc9:#8273ff;--nc10:#b47dff;--nc11:#ea6fce;}
+html[data-theme="neuro-light"] #score,html[data-theme="neuro-light"] #perfScore{--nc0:#d0021b;--nc1:#e2420c;--nc2:#ec7400;--nc3:#f29d00;--nc4:#e0b800;--nc5:#5fb336;--nc6:#1d7a36;--nc7:#0a93c4;--nc8:#1c55d4;--nc9:#3a24a8;--nc10:#7426b8;--nc11:#a81b86;}
+html[data-theme="neuro-dark"] #score,html[data-theme="neuro-dark"] #perfScore{--nc0:#ff5c5c;--nc1:#ff7f4a;--nc2:#ffa23f;--nc3:#ffc23a;--nc4:#ffe45a;--nc5:#9be46c;--nc6:#43b75c;--nc7:#45cdf2;--nc8:#5e8fff;--nc9:#8273ff;--nc10:#b47dff;--nc11:#ea6fce;}
 html.paper[data-theme="neuro-dark"] #score{--nc0:#d0021b;--nc1:#e2420c;--nc2:#ec7400;--nc3:#f29d00;--nc4:#e0b800;--nc5:#5fb336;--nc6:#1d7a36;--nc7:#0a93c4;--nc8:#1c55d4;--nc9:#3a24a8;--nc10:#7426b8;--nc11:#a81b86;--ink:#000000;}
 /* More themes: five dark (Deep Sea, Ember, Pine, Plum, Slate) and five light (Peach, Sage, Glacier, Citrus, Stone) */
 html[data-theme="deepsea"]{
@@ -815,6 +815,19 @@ html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="8"]{fill:var(--nc8);}
 html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="9"]{fill:var(--nc9);}
 html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="10"]{fill:var(--nc10);}
 html[data-theme^="neuro-"] #score .abcjs-notehead[data-pc="11"]{fill:var(--nc11);}
+html[data-theme^="neuro-"] #perfScore{color:var(--ink);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="0"]{fill:var(--nc0);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="1"]{fill:var(--nc1);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="2"]{fill:var(--nc2);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="3"]{fill:var(--nc3);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="4"]{fill:var(--nc4);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="5"]{fill:var(--nc5);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="6"]{fill:var(--nc6);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="7"]{fill:var(--nc7);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="8"]{fill:var(--nc8);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="9"]{fill:var(--nc9);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="10"]{fill:var(--nc10);}
+html[data-theme^="neuro-"] #perfScore .abcjs-notehead[data-pc="11"]{fill:var(--nc11);}
 /* playing / selected: the head keeps its pitch colour and gets a ring; stems, flags and the rest light up */
 html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="0"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="0"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="0"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="0"]{fill:var(--nc0) !important;}
 html[data-theme^="neuro-"] #score .abc-on .abcjs-notehead[data-pc="1"],html[data-theme^="neuro-"] #score .abc-on.abcjs-notehead[data-pc="1"],html[data-theme^="neuro-"] #score .abc-sel .abcjs-notehead[data-pc="1"],html[data-theme^="neuro-"] #score .abc-sel.abcjs-notehead[data-pc="1"]{fill:var(--nc1) !important;}
@@ -1236,7 +1249,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.14">v3.14</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.15">v3.15</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1523,7 +1536,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.14 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.15 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -2136,7 +2149,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.14";
+const APP_VERSION="v3.15";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -4284,7 +4297,10 @@ function colourNoteheads(tunes,fills){
           if(startTie)tie[p]=pc;
           return pc;
         };
-        const paint=(el,pc)=>{if(!el||pc==null||!el.setAttribute)return;el.setAttribute("data-pc",pc);if(fills)el.setAttribute("fill",fills[pc]);};
+        /* abcjs draws a note's head first and its stem and ledger lines after it, so they would cross
+           the coloured head: the head moves to the end of its note, to be drawn over them */
+        const paint=(el,pc)=>{if(!el||pc==null||!el.setAttribute)return;el.setAttribute("data-pc",pc);if(fills)el.setAttribute("fill",fills[pc]);
+          const g=el.parentNode;if(g&&g.lastChild!==el)g.appendChild(el);};
         voice.forEach(el=>{
           if(el.el_type==="bar"){bar={};return;}
           if(el.el_type==="key"){setKey(el);return;}
@@ -7609,7 +7625,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.14 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.15 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
