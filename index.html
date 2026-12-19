@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.13
+  codeABC — an ABC music notation console for iPad  ·  v3.14
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1236,7 +1236,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.13">v3.13</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.14">v3.14</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1523,7 +1523,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.13 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.14 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -2136,7 +2136,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.13";
+const APP_VERSION="v3.14";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -5618,10 +5618,21 @@ function perfLayout(){
   PF.scale=Math.max(.3,fit*clamp(+prefs.perfZoom||100,40,250)/100);
   const w=Math.round(PF.vw*PF.scale),h=Math.round(PF.vh*PF.scale);
   svg.setAttribute("width",w);svg.setAttribute("height",h);svg.style.width=w+"px";svg.style.height=h+"px";
-  /* the playhead runs from just above the music to just below it */
+  /* the playhead is as tall as the staves: from the top line of the highest staff to the bottom
+     line of the lowest (tablature included), with half a staff space over at each end. Measured on
+     screen, so it follows the size setting and anything that moved a staff. */
   const sr=svg.getBoundingClientRect(),tr=st.getBoundingClientRect(),hd=$("perfHead");
-  const top=Math.max(4,sr.top-tr.top+h*.06),bot=Math.min(H-4,sr.top-tr.top+h*.94);
-  hd.style.top=Math.round(top)+"px";hd.style.height=Math.max(20,Math.round(bot-top))+"px";
+  let top=Infinity,bot=-Infinity,gap=0;
+  svg.querySelectorAll(".abcjs-staff").forEach(g=>{
+    const ls=[...g.querySelectorAll(":scope > path")].map(pa=>pa.getBoundingClientRect()).filter(r=>r.width>30*PF.scale&&r.height<Math.max(3,PF.scale*1.5)).sort((a,b)=>a.top-b.top);
+    if(ls.length<4)return;
+    top=Math.min(top,ls[0].top);bot=Math.max(bot,ls[ls.length-1].bottom);
+    if(!gap)gap=(ls[ls.length-1].top-ls[0].top)/(ls.length-1);
+  });
+  if(Number.isFinite(top)&&bot>top){top=top-tr.top-gap*.5;bot=bot-tr.top+gap*.5;}
+  else{top=sr.top-tr.top+h*.06;bot=sr.top-tr.top+h*.94;}
+  top=Math.max(4,top);bot=Math.min(H-4,bot);
+  hd.style.top=top.toFixed(1)+"px";hd.style.height=Math.max(20,bot-top).toFixed(1)+"px";
   perfPaint(perfPos(),true);
 }
 /* the line's x (in the score's own units) at a moment of the tune: note to note at an even
@@ -7598,7 +7609,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.13 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.14 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
