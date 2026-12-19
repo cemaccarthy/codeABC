@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.12
+  codeABC — an ABC music notation console for iPad  ·  v3.13
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -776,10 +776,9 @@ div.wprobe{height:auto;}
 #perfScore svg{display:block;overflow:visible;max-width:none;}
 #perfScore .abcjs-title{fill:var(--text);}
 #perfScore .abcjs-staff,#perfScore .abcjs-staff *,#perfScore .abcjs-ledger{pointer-events:none;}
-#perfScore .abc-on,#perfScore .abc-on *{fill:var(--accent) !important;stroke:var(--accent);}
 #perfScore .tab-knock{fill:var(--bg);}
 #perfScore .abcjs-tab-number{font-family:Helvetica,Arial,sans-serif;}
-#perfHead{position:absolute;top:8%;bottom:8%;width:2px;margin-left:-1px;border-radius:1px;background:var(--accent);opacity:.35;pointer-events:none;}
+#perfHead{position:absolute;left:0;top:8%;height:84%;width:4px;margin-left:-2px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 1px var(--bg),0 0 14px var(--accent);pointer-events:none;will-change:transform;}
 #perfProg{flex:none;height:3px;background:var(--border);}
 #perfProg i{display:block;height:100%;width:0;background:var(--accent);}
 #perfBar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid var(--border);border-radius:16px;background:var(--raised);box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .35s ease,transform .35s ease;white-space:nowrap;}
@@ -1237,7 +1236,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.12">v3.12</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.13">v3.13</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1524,7 +1523,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.12 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.13 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -2137,7 +2136,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.12";
+const APP_VERSION="v3.13";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -5449,14 +5448,15 @@ function clearLit(keepText){PB.lit.forEach(el=>el.classList&&el.classList.remove
    The open tune engraved as one long line — every voice and staff of a system kept together —
    shown full screen. While it plays the line slides past a fixed playhead, so the note being
    played is always at the same place and the music ahead is always in view. The position comes
-   from the same clock as the sound (curPos), and each note is placed by the time it actually
-   sounds (PB.events, with swing, fermatas and repeats), so the line can never drift from the music.
-   Between two notes it moves at an even speed; at a repeat it slides back to the start of it.
+   from the same clock as the sound, and each note is placed by the time it actually sounds
+   (PB.events, with swing, fermatas and repeats), so the line can never drift from the music.
+   The page glides at a smoothly changing speed, a bold playhead stands on the note being played,
+   and at a repeat the page slides back to the start of it.
    Tap to play or pause, drag the line to move through the tune; ← → (or a page-turner pedal)
    go back or on a bar. Size and spacing are remembered. */
 const IC_PERF=I('<path d="M3.5 8.5V5a1.5 1.5 0 0 1 1.5-1.5h3.5M15.5 3.5H19A1.5 1.5 0 0 1 20.5 5v3.5M20.5 15.5V19a1.5 1.5 0 0 1-1.5 1.5h-3.5M8.5 20.5H5A1.5 1.5 0 0 1 3.5 19v-3.5"/><path d="M6.5 12h11M14.5 9l3 3-3 3"/>');
 const IC_BACK=I('<path d="M6 5.5v13"/><path d="M18 5.5v13L8.5 12z" fill="currentColor" stroke="currentColor" stroke-width="1.4"/>');
-const PF={open:false,raf:0,keys:[],lit:[],litIdx:-2,vx0:0,vw:0,vh:0,scale:1,tx:0,wake:null,calmT:0,drag:null,fs:false,playing:null,ends:0};
+const PF={open:false,raf:0,keys:[],breaks:[],win:.5,shown:null,glide:null,head:null,clk:null,vx0:0,vw:0,vh:0,scale:1,tx:0,wake:null,calmT:0,drag:null,fs:false,playing:null};
 const PF_HEAD=.3;   /* where the playhead stands, as a share of the screen's width */
 function perfOpen(){
   const n=activeNote();if(!n||PF.open)return;
@@ -5486,7 +5486,7 @@ function perfOpen(){
 function perfClose(){
   if(!PF.open)return;
   PF.open=false;cancelAnimationFrame(PF.raf);PF.raf=0;clearTimeout(PF.calmT);
-  perfClearLit();
+  PF.glide=null;PF.clk=null;PF.shown=null;
   $("perf").hidden=true;$("perf").classList.remove("calm");
   $("perfScore").innerHTML="";PF.keys=[];
   $("tpPerf").classList.remove("on");
@@ -5504,23 +5504,60 @@ async function perfWake(on){
 }
 /* Engrave the tune on a single line. A first pass at the narrowest width gives the music's
    natural length; the second spreads it to that times the spacing setting. */
+/* Joining the lines puts the bar line that ends one line next to the one that starts the next:
+   ":|" then "|:" would be engraved as two repeat signs with an empty space between them. Where a
+   voice's line ends on a bar line and its next line starts with one, the two are made one —
+   ":|" + "|:" becomes "::", a plain bar gives way to the other. Characters are only overwritten
+   (never added or removed), so every note keeps its place in the text. */
+function perfJoinBars(text){
+  const a=text.split(""),lines=text.split("\n"),last=new Map();
+  let off=0,cur="";
+  const blank=(s,e)=>{for(let i=s;i<e;i++)a[i]=" ";};
+  for(const ln of lines){
+    const lo=off;off+=ln.length+1;
+    if(/^X:/.test(ln)){last.clear();cur="";continue;}
+    const vm=ln.match(/^V:\s*([^\s\]]+)/);if(vm){cur=vm[1];continue;}
+    if(/^\s*(%|[A-Za-z+]:|$)/.test(ln))continue;   /* fields, lyrics, comments, blank lines */
+    let s=0;const iv=ln.match(/^\[V:\s*([^\]\s]+)[^\]]*\]/);if(iv){cur=iv[1];s=iv[0].length;}
+    while(s<ln.length&&/\s/.test(ln[s]))s++;
+    let e=ln.length;const pc=ln.search(/(^|[^\\])%/);if(pc>=0)e=pc+(ln[pc]==="%"?0:1);
+    while(e>s&&/[\s\\]/.test(ln[e-1]))e--;
+    if(e<=s)continue;
+    const body=ln.slice(s,e);
+    const sm=body.match(/^(\|\|:|\|:|\|\||\|)(?![\]\d:|])/)||body.match(/^(\|\|:|\|:)/);
+    const prev=last.get(cur);
+    if(sm&&prev){
+      const S=sm[1],E=prev.bar,ss=lo+s,se=ss+S.length;
+      const endRep=/^:/.test(E),startRep=/:$/.test(S);
+      if(endRep&&startRep){a[prev.at]=":";a[prev.at+1]=":";blank(prev.at+2,prev.at+E.length);blank(ss,se);}
+      else if(endRep)blank(ss,se);
+      else if(E==="||"&&!startRep)blank(ss,se);
+      else blank(prev.at,prev.at+E.length);
+    }
+    const em=body.match(/(:\|\||:\||::|\|\||\|)$/);
+    if(em&&!(sm&&em.index<sm[1].length))last.set(cur,{bar:em[1],at:lo+e-em[1].length});
+    else last.delete(cur);
+  }
+  return a.join("");
+}
 function perfRender(){
   const n=activeNote(),box=$("perfScore");
-  PF.keys=[];PF.lit=[];PF.litIdx=-2;
+  PF.keys=[];PF.breaks=[];
   if(!n)return;
   const prep=prepAbc(n.content),count=tuneCountOf(n.content),ti=Math.min(PB.tune,count-1);
   const tab=tabOn(),it=curInst(),gs=tab?guitarSetup(n.content,it):null;
   const opts=w=>scoreOptions(800,Object.assign({staffwidth:w,responsive:undefined,oneSvgPerLine:false,lineBreaks:[1e6],format:{stretchlast:true},
     startingTune:ti,paddingleft:0,paddingright:0,paddingtop:0,paddingbottom:0,clickListener:()=>{}},tab?{tablature:tabParams(gs,ti,it)}:{}));
   let vo=null;
+  const txt=perfJoinBars(prep.text);
   try{
     box.innerHTML='<div class="tune"></div>';
-    ABCJS.renderAbc(box.firstChild,prep.text,opts(100));
+    ABCJS.renderAbc(box.firstChild,txt,opts(100));
     const s0=box.querySelector("svg");
     const natural=s0?(parseFloat(s0.getAttribute("width"))||s0.getBBox().width):800;
     const w=Math.round(Math.max(natural*1.6*clamp(+prefs.perfSpace||100,50,300)/100,natural));
     box.innerHTML='<div class="tune"></div>';
-    vo=ABCJS.renderAbc(box.firstChild,prep.text,opts(w))[0];
+    vo=ABCJS.renderAbc(box.firstChild,txt,opts(w))[0];
     if(tab)fixTabs(box,null);
     fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixTexts(box);fixPedals(box);
     colourNoteheads([vo]);
@@ -5543,7 +5580,14 @@ function perfRender(){
       if(e.type!=="event")continue;
       const els=[].concat(...(e.elements||[])).filter(el=>el&&el.getBBox);
       if(!els.length)continue;
-      let x=Infinity;els.forEach(el=>{try{const b=el.getBBox();if(b.width||b.height)x=Math.min(x,b.x);}catch(_){}});
+      /* the playhead goes through the middle of the notehead (or the rest), whatever sticks out to the left */
+      let x=Infinity,fb=Infinity;
+      els.forEach(el=>{try{
+        const heads=el.classList&&(el.classList.contains("abcjs-notehead")||el.classList.contains("abcjs-rest"))?[el]:[...el.querySelectorAll(".abcjs-notehead,.abcjs-rest")];
+        heads.forEach(hd=>{const b=hd.getBBox();if(b.width)x=Math.min(x,b.x+b.width/2);});
+        const b=el.getBBox();if(b.width||b.height)fb=Math.min(fb,b.x+b.width/2);
+      }catch(_){}});
+      if(!Number.isFinite(x))x=fb;
       if(!Number.isFinite(x))continue;
       (e.startCharArray||[e.startChar]).forEach(c=>{if(c!=null)at.set(map(c),{x,els});});
     }
@@ -5554,12 +5598,16 @@ function perfRender(){
   for(const ev of PB.events){
     const h=at.get(ev.sc)||(ev.scs||[]).map(c=>at.get(c)).find(Boolean);if(!h)continue;
     const last=keys[keys.length-1];
-    if(last&&Math.abs(last.t-ev.t)<.012){if(h.x<last.x)last.x=h.x;h.els.forEach(el=>{if(!last.els.includes(el))last.els.push(el);});}
-    else keys.push({t:ev.t,x:h.x,els:h.els.slice()});
+    if(last&&Math.abs(last.t-ev.t)<.012){if(h.x<last.x)last.x=h.x;}
+    else keys.push({t:ev.t,x:h.x});
   }
   const total=PB.perf?PB.perf.total:0;
-  if(keys.length&&total>keys[keys.length-1].t)keys.push({t:total,x:Math.max(keys[keys.length-1].x,bb.x+bb.width),els:[],end:true});
+  if(keys.length&&total>keys[keys.length-1].t)keys.push({t:total,x:Math.max(keys[keys.length-1].x,bb.x+bb.width-12),end:true});
   PF.keys=keys;
+  /* where the line jumps back (repeats), and the smoothing window: two beats either side */
+  PF.breaks=[];for(let i=1;i<keys.length;i++)if(keys[i].x<keys[i-1].x-1)PF.breaks.push(keys[i].t);
+  const perf=PB.perf;PF.win=perf&&perf.msm&&perf.beats?clamp(2*perf.msm/1000/perf.beats,.4,2):1;
+  PF.shown=null;PF.glide=null;PF.clk=null;
   perfLayout();
 }
 /* the music fills most of the height; the size setting scales it from there */
@@ -5570,22 +5618,49 @@ function perfLayout(){
   PF.scale=Math.max(.3,fit*clamp(+prefs.perfZoom||100,40,250)/100);
   const w=Math.round(PF.vw*PF.scale),h=Math.round(PF.vh*PF.scale);
   svg.setAttribute("width",w);svg.setAttribute("height",h);svg.style.width=w+"px";svg.style.height=h+"px";
-  $("perfHead").style.left=Math.round(W*PF_HEAD)+"px";
-  perfPaint(curPos(),true);
+  /* the playhead runs from just above the music to just below it */
+  const sr=svg.getBoundingClientRect(),tr=st.getBoundingClientRect(),hd=$("perfHead");
+  const top=Math.max(4,sr.top-tr.top+h*.06),bot=Math.min(H-4,sr.top-tr.top+h*.94);
+  hd.style.top=Math.round(top)+"px";hd.style.height=Math.max(20,Math.round(bot-top))+"px";
+  perfPaint(perfPos(),true);
 }
-/* the line's x (in the score's own units) at a moment of the tune */
+/* the line's x (in the score's own units) at a moment of the tune: note to note at an even
+   speed, holding at a repeat until the music goes back */
 function perfXAt(pos){
   const k=PF.keys;if(!k.length)return PF.vx0;
   let lo=0,hi=k.length-1,i=-1;
   while(lo<=hi){const m=(lo+hi)>>1;if(k[m].t<=pos+1e-4){i=m;lo=m+1;}else hi=m-1;}
   if(i<0)return k[0].x;
   const a=k[i],b=k[i+1];
-  if(!b)return a.x;
-  if(b.x<a.x){   /* a repeat: hold, then slide back during the last moment of the note */
-    const glide=Math.min(.25,(b.t-a.t)*.5),f=(pos-(b.t-glide))/glide;
-    return f<=0?a.x:a.x+(b.x-a.x)*(1-Math.pow(1-Math.min(1,f),2));
-  }
+  if(!b||b.x<a.x)return a.x;
   return a.x+(b.x-a.x)*clamp((pos-a.t)/Math.max(1e-6,b.t-a.t),0,1);
+}
+/* The page moves smoothly: its position is the note-to-note path averaged over about a bar, so the
+   speed changes gently instead of at every note (notes are spaced by the engraver, not by time).
+   The window narrows towards a repeat so that the page lands exactly where the music jumps. */
+function perfSmoothX(pos){
+  const br=PF.breaks;let r0=0,r1=PB.perf?PB.perf.total:Infinity;
+  for(const t of br){if(t<=pos+1e-4)r0=t;else{r1=t;break;}}
+  const w=Math.min(PF.win,pos-r0,r1-pos);
+  if(!(w>.02))return perfXAt(pos);
+  const N=16;let s=0;
+  for(let j=0;j<=N;j++){const v=perfXAt(pos-w+2*w*j/N);s+=(j===0||j===N)?v/2:v;}
+  return s/N;
+}
+/* The position as it is heard: the audio clock's output timestamp, carried forward with the
+   screen's clock between its updates and eased onto it, so the music moves without stutter. */
+function perfPos(){
+  const now=performance.now();
+  if(!PB.playing||!AC||!PB.perf){PF.clk=null;return curPos();}
+  let t=AC.currentTime;
+  try{const ts=AC.getOutputTimestamp&&AC.getOutputTimestamp();if(ts&&ts.performanceTime>0&&ts.contextTime>0)t=ts.contextTime+(now-ts.performanceTime)/1000;}catch(_){}
+  const m=Math.min(PB.p0+Math.max(0,t-PB.t0)*PB.warp,PB.perf.total);
+  if(!PF.clk){PF.clk={p:m,n:now};return m;}
+  let p=PF.clk.p+(now-PF.clk.n)/1000*PB.warp;
+  const d=m-p;
+  if(Math.abs(d)>.12)p=m;else p+=d*.1;
+  PF.clk={p,n:now};
+  return p;
 }
 /* and back: the moment the line shows x, nearest in time to `near` (repeats show a place twice) */
 function perfPosAtX(x,near){
@@ -5600,21 +5675,32 @@ function perfPosAtX(x,near){
   }
   return best==null?near:best;
 }
-function perfClearLit(){PF.lit.forEach(el=>el.classList&&el.classList.remove("abc-on"));PF.lit=[];PF.litIdx=-2;}
-function perfPaint(pos,force){
+const easeIO=f=>f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+/* snap: put the page straight there (opening, resizing, dragging); otherwise a big move (a repeat,
+   a bar skipped, back to the start) glides there */
+function perfPaint(pos,snap){
   const W=$("perfStage").clientWidth||window.innerWidth;
-  PF.tx=W*PF_HEAD-(perfXAt(pos)-PF.vx0)*PF.scale;
-  $("perfTrack").style.transform=`translate3d(${PF.tx.toFixed(1)}px,0,0)`;
+  const target=perfSmoothX(pos),raw=perfXAt(pos),now=performance.now();
+  let head=raw;
+  if(snap||PF.shown==null||PF.drag){PF.glide=null;PF.shown=target;}
+  else{
+    if(!PF.glide&&Math.abs(target-PF.shown)*PF.scale>Math.max(60,W*.25))PF.glide={from:PF.shown,hFrom:PF.head!=null?PF.head:raw,t0:now,dur:450};
+    if(PF.glide){
+      /* the page and the playhead slide there together */
+      const f=(now-PF.glide.t0)/PF.glide.dur;
+      if(f>=1){PF.glide=null;PF.shown=target;}
+      else{const e=easeIO(Math.max(0,f));PF.shown=PF.glide.from+(target-PF.glide.from)*e;head=PF.glide.hFrom+(raw-PF.glide.hFrom)*e;}
+    }else PF.shown=target;
+  }
+  PF.head=head;
+  PF.tx=W*PF_HEAD-(PF.shown-PF.vx0)*PF.scale;
+  $("perfTrack").style.transform=`translate3d(${PF.tx.toFixed(2)}px,0,0)`;
+  /* the playhead stands on the note being played */
+  const hx=clamp(PF.tx+(head-PF.vx0)*PF.scale,6,W-6);
+  $("perfHead").style.transform=`translate3d(${hx.toFixed(2)}px,0,0)`;
   const total=PB.perf?PB.perf.total:0;
   $("perfProg").firstChild.style.width=(total?clamp(pos/total,0,1)*100:0)+"%";
   $("perfTime").textContent=fmtTime(pos/PB.warp)+" / "+fmtTime(total/PB.warp);
-  /* light the notes sounding now */
-  const k=PF.keys;let i=-1;
-  if(PB.playing||pos>0){let lo=0,hi=k.length-1;while(lo<=hi){const m=(lo+hi)>>1;if(k[m].t<=pos+1e-4){i=m;lo=m+1;}else hi=m-1;}}
-  if(i!==PF.litIdx||force){
-    perfClearLit();PF.litIdx=i;
-    if(i>=0&&k[i])k[i].els.forEach(el=>{if(el.classList){el.classList.add("abc-on");PF.lit.push(el);}});
-  }
 }
 function perfSync(force){
   if(PF.playing===PB.playing&&!force)return;
@@ -5626,7 +5712,7 @@ function perfSync(force){
 function perfFrame(){
   if(!PF.open){PF.raf=0;return;}
   perfSync(false);
-  if(!PF.drag)perfPaint(curPos(),false);
+  if(!PF.drag)perfPaint(perfPos(),false);
   PF.raf=requestAnimationFrame(perfFrame);
 }
 /* the control bar steps aside while the music plays, and comes back on a touch or a move */
@@ -5646,8 +5732,8 @@ function perfSpace(d){prefs.perfSpace=clamp((+prefs.perfSpace||100)+d,50,300);ma
 function perfBar(dir){
   const perf=PB.perf;if(!perf)return;
   const bar=(perf.msm||2000)/1000;
-  seekTo(clamp(curPos()+dir*bar,0,perf.total));
-  perfPaint(curPos(),true);
+  seekTo(clamp(curPos()+dir*bar,0,perf.total));PF.clk=null;
+  perfPaint(curPos(),false);
 }
 function perfCmd(c){
   if(c==="tempo-")perfTempo(-5);else if(c==="tempo+")perfTempo(5);
@@ -5663,14 +5749,14 @@ function perfKey(e){
   if(e.key==="Escape"){e.preventDefault();perfClose();return true;}
   if((e.code==="Space"||e.key===" ")&&!mod){e.preventDefault();if(!e.repeat){ensureAudio();play();}return true;}
   if(mod&&k==="enter"){e.preventDefault();play();return true;}
-  if(mod&&k==="."){e.preventDefault();stopPlayback();perfPaint(0,true);return true;}
+  if(mod&&k==="."){e.preventDefault();stopPlayback();perfPaint(0,false);return true;}
   if(mod&&e.shiftKey&&k==="f"){e.preventDefault();perfClose();return true;}
   if(mod&&e.shiftKey&&(k==="arrowup"||k==="arrowdown")){e.preventDefault();perfTempo(k==="arrowup"?5:-5);return true;}
   if(mod&&e.shiftKey&&e.code==="Digit0"){e.preventDefault();perfTempo(0);return true;}
   if(mod)return k!=="s";   /* ⌘S still saves */
   if(e.key==="ArrowRight"||e.key==="PageDown"||e.key==="ArrowDown"){e.preventDefault();perfBar(1);return true;}
   if(e.key==="ArrowLeft"||e.key==="PageUp"||e.key==="ArrowUp"){e.preventDefault();perfBar(-1);return true;}
-  if(e.key==="Home"){e.preventDefault();seekTo(0);perfPaint(0,true);return true;}
+  if(e.key==="Home"){e.preventDefault();seekTo(0);PF.clk=null;perfPaint(0,false);return true;}
   if(e.key==="+"||e.key==="="){e.preventDefault();perfZoom(10);return true;}
   if(e.key==="-"||e.key==="_"){e.preventDefault();perfZoom(-10);return true;}
   if(e.key==="]"){e.preventDefault();perfSpace(15);return true;}
@@ -5682,7 +5768,7 @@ function perfInit(){
   $("tpPerf").addEventListener("click",()=>perfOpen());
   $("perfClose").addEventListener("click",()=>perfClose());
   $("perfPlay").addEventListener("click",()=>{ensureAudio();play();perfWakeBar();});
-  $("perfBack").addEventListener("click",()=>{seekTo(0);perfPaint(0,true);perfWakeBar();sfx("tap");});
+  $("perfBack").addEventListener("click",()=>{seekTo(0);PF.clk=null;perfPaint(0,false);perfWakeBar();sfx("tap");});
   $("perfBar").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(b){perfCmd(b.dataset.pf);perfWakeBar();}});
   $("perfBar").addEventListener("pointerdown",e=>e.stopPropagation());
   const stage=$("perfStage");
@@ -5699,7 +5785,7 @@ function perfInit(){
     const d=PF.drag;if(!d||d.id!==e.pointerId)return;
     const dx=e.clientX-d.x0;
     if(!d.moved&&Math.abs(dx)<8)return;
-    if(!d.moved){d.moved=true;stage.classList.add("drag");if(PB.playing)pause();d.x00=perfXAt(d.pos0);}
+    if(!d.moved){d.moved=true;stage.classList.add("drag");if(PB.playing)pause();d.x00=PF.shown!=null?PF.shown:perfSmoothX(d.pos0);}
     const x=d.x00-dx/PF.scale;
     const pos=perfPosAtX(x,d.pos0);
     seekTo(pos);perfPaint(pos,true);
@@ -5715,7 +5801,7 @@ function perfInit(){
   stage.addEventListener("wheel",e=>{
     if(!PF.open)return;e.preventDefault();perfWakeBar();
     const dx=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-    const pos=perfPosAtX(perfXAt(curPos())+dx/PF.scale,curPos());
+    const pos=perfPosAtX((PF.shown!=null?PF.shown:perfXAt(curPos()))+dx/PF.scale,curPos());
     seekTo(pos);perfPaint(curPos(),true);
   },{passive:false});
   window.addEventListener("resize",()=>{if(PF.open)perfLayout();});
@@ -7512,7 +7598,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.12 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.13 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -8544,7 +8630,7 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 </ul>
 <h3>Performance mode</h3>
 <ul>
-<li>The <b>performance</b> button beside Loop (${K("⌘⇧F")}) shows the tune full screen as <b>one long line</b>, every staff of the system together. As it plays, the line slides past a fixed playhead, so the note being played is always in the same place with the music ahead in view; at a repeat it slides back.</li>
+<li>The <b>performance</b> button beside Loop (${K("⌘⇧F")}) shows the tune full screen as <b>one long line</b>, every staff of the system together. As it plays, the line glides smoothly to the left and a bold playhead stands on the note being played, with the music ahead in view; at a repeat it slides back.</li>
 <li>Tap to play or pause (when the controls are hidden, a tap only brings them back). Drag the line, or scroll, to move through the tune.</li>
 <li><b>←</b> <b>→</b> go back or on a bar — Bluetooth page-turner pedals work too. <b>Home</b> goes back to the start.</li>
 <li><b>size</b> (${K("−")} ${K("+")}) and <b>spacing</b> (${K("[")} ${K("]")}) are remembered; tempo works as on the Score page. The screen stays awake. <b>Esc</b> or ✕ leaves.</li>
