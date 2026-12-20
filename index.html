@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.18
+  codeABC — an ABC music notation console for iPad  ·  v3.19
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -940,6 +940,19 @@ input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;b
 #popNote,#popFolder,#popExport{width:270px;}
 #popInst{width:290px;}
 #popMix{width:372px;}
+#popParts{width:360px;}
+.parts-list{margin:2px 0 8px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.part-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid var(--border);}
+.part-row:first-child{border-top:0;}
+.part-ck{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;}
+.part-ck input{width:17px;height:17px;accent-color:var(--accent);flex:none;}
+.part-ck span{display:flex;flex-direction:column;min-width:0;}
+.part-ck b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.part-ck small{font-size:10.5px;color:var(--muted);}
+.part-opt{padding:6px 4px;}
+.parts-go{display:flex;justify-content:flex-end;gap:6px;padding:6px 2px 4px;}
+.parts-go .mini.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+.parts-go .mini:disabled{opacity:.45;}
 .ib.mixbtn{width:auto;padding:0 9px 0 7px;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.8px;border-color:var(--border);}
 .ib.mixbtn svg{width:15px;height:15px;}
 .ib.mixbtn.on{color:var(--on-accent);background:var(--accent);border-color:var(--accent);}
@@ -1262,7 +1275,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.18">v3.18</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.19">v3.19</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1549,7 +1562,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.18 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.19 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1558,6 +1571,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="popExport" class="pop" hidden></div>
 <div id="popInst" class="pop" hidden></div>
 <div id="popMix" class="pop" hidden></div>
+<div id="popParts" class="pop" hidden></div>
 
 <div id="gate" hidden>
   <div id="gateTitle"></div>
@@ -1930,7 +1944,7 @@ function ensureWebFonts(){
 const KEY="codeabc.v1";
 const DEF_PREFS={theme:"midnight",mode:"write",fontSize:15,lineNumbers:true,autoPair:true,followLine:true,crt:true,sound:true,type:false,mixAudio:true,sort:"edited",filter:"folder",font:"sf",lastFolder:null,
   scoreScale:100,readMargin:6,scoreColors:"theme",autoScroll:true,
-  instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,perfZoom:100,perfSpace:100,
+  instrument:"piano",tab:true,volume:80,reverb:28,chords:true,countIn:false,tempo:100,loop:false,perfZoom:100,perfSpace:100,partScore:false,partRests:true,
   pdfSize:"letter",pdfOrient:"portrait",pdfMargin:"normal",pdfPaper:"white",pdfScale:100,pdfGap:8,pdfNewPage:false,pdfFooter:true,pdfNums:true,
   pdfNumPos:"right",pdfNumStyle:"of",pdfNumFirst:true,pdfHeader:false,pdfJustify:false,pdfRule:true,
   pdfBorder:"none",pdfPaperHex:"#fbf7ec",pdfMT:54,pdfMB:54,pdfML:54,pdfMR:54,pdfGutter:0,pdfMirror:false,pdfSysPP:"auto",
@@ -2169,7 +2183,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.18";
+const APP_VERSION="v3.19";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -6435,7 +6449,7 @@ const ENG_KEY="codeabc.engrave.v1";
 let ENG={};
 try{ENG=JSON.parse(localStorage.getItem(ENG_KEY)||"{}")||{};}catch(_){ENG={};}
 function engSave(){try{localStorage.setItem(ENG_KEY,JSON.stringify(ENG));}catch(_){toast("Couldn’t save the page layout on this device",{kind:"danger",icon:IC.warn});}}
-function engPathOf(n){try{return notePath(n);}catch(_){return n.file||"";}}
+function engPathOf(n){if(n.partPath)return n.partPath;try{return notePath(n);}catch(_){return n.file||"";}}
 /* found by the tune's id, or by its file if this device fetched the tunes afresh */
 function engRec(n,make){
   let r=ENG[n.id];
@@ -6455,7 +6469,7 @@ function engOpts(n){
   return{fonts:r.fonts||{},text:r.text||100,staff:r.staff??null,inner:r.inner??null,gap:r.gap??null,gaps:r.gaps||{},breaks:r.breaks||{},
     sgaps:r.sgaps||{},slurs:r.slurs||{},moves:r.moves||{},bars:r.bars||"off",barBox:!!r.barBox,footer:r.footer??null,
     hidden:r.hidden||{},scales:r.scales||{},slurW:r.slurW||1,partBox:!!r.partBox,copyright:r.copyright??"",
-    ink:/^#[0-9a-f]{6}$/i.test(r.ink||"")?r.ink:"#000000",staffLine:+r.staffLine||1,lineW:+r.lineW||0,ncolor:!!r.ncolor,wrap:r.wrap||"source",stretch:!!r.stretch,
+    ink:/^#[0-9a-f]{6}$/i.test(r.ink||"")?r.ink:"#000000",staffLine:+r.staffLine||1,lineW:+r.lineW||0,ncolor:!!r.ncolor,wrap:r.wrap||(n.part?"auto":"source"),stretch:!!r.stretch,
     titleSpace:r.titleSpace??null,musicSpace:r.musicSpace??null,vocalSpace:r.vocalSpace??null,show:{...(h.show||{}),...(r0.show||{})},
     chordStyle:r.chordStyle||"jazz",german:!!r.german,transpose:+r0.transpose||0,barStart:Number.isFinite(+r0.barStart)&&r0.barStart!=null?+r0.barStart:1,
     cover:!!r0.cover,coverSub:r0.coverSub||"",dedication:r0.dedication||"",coverNote:r0.coverNote||"",fileName:r0.fileName||"",subject:r0.subject||"",keywords:r0.keywords||""};
@@ -6777,7 +6791,7 @@ function engPage(){
   return{W,H,M:MT,MT,MB,ML,MR,gut,mirror,x0,footH,headH,bottom:H-MB-footH,cw:W-ML-MR-gut,paper:engPaperOf(P)};
 }
 /* every system of every tune, placed on pages (in pt) */
-async function engLayout(list,holder,edit){
+async function engLayout(list,holder,edit,lo){
   const P=prefs,G=engPage(),{MT,cw}=G;
   holder.innerHTML="";
   const E0=engOpts(list[0]),cover=E0.cover;
@@ -6803,7 +6817,7 @@ async function engLayout(list,holder,edit){
     [...box.children].forEach((div,t)=>{
       const svgs=[...div.querySelectorAll("svg")];
       if(!svgs.length)return;
-      if(!first&&(P.pdfNewPage||y>top+1&&y+gap*2>bottom)){newPage();page.tuneStart=true;}
+      if(!first&&(P.pdfNewPage||lo&&lo.newPage||y>top+1&&y+gap*2>bottom)){newPage();page.tuneStart=true;}
       else if(!first&&y>top)y+=gap*2.5;
       first=false;
       const dims=svgs.map(svg=>[parseFloat(svg.getAttribute("width"))||svg.getBoundingClientRect().width,parseFloat(svg.getAttribute("height"))||svg.getBoundingClientRect().height]);
@@ -6931,9 +6945,10 @@ async function engPdfFonts(doc,root,extra){
 
 /* ============================== PDF export ============================== */
 let pdfBusy=false;
-async function exportPDF(ids){
+async function exportPDF(ids,o){
   if(pdfBusy)return;
-  const list=ids.map(byId).filter(n=>n&&n.content.trim());
+  o=o||{};
+  const list=ids.map(x=>typeof x==="object"?x:byId(x)).filter(n=>n&&n.content.trim());
   if(!list.length){toast("Nothing to export yet",{kind:"danger",icon:IC.warn});return;}
   if(!hasABC()){toast("The score engine didn’t load",{kind:"danger",icon:IC.warn});return;}
   pdfBusy=true;
@@ -6944,11 +6959,11 @@ async function exportPDF(ids){
   try{
     await loadScript("vendor/jspdf.umd.min.js");
     await loadScript("vendor/svg2pdf.umd.min.js");
-    const L=await engLayout(list,holder,false),{W,H,MT,MB,footH,paper}=L,P=prefs;
+    const L=await engLayout(list,holder,false,o),{W,H,MT,MB,footH,paper}=L,P=prefs;
     const orient=H>=W?"portrait":"landscape";
     const doc=new window.jspdf.jsPDF({unit:"pt",format:[W,H],orientation:orient,compress:true});
     const FE=engOpts(list[0]),FF=engFontOf(FE,"footer",FOOT_BASE),fst=engSt(FF.bold,FF.ital);
-    doc.setProperties({title:list.length===1?titleOf(list[0]):`${list.length} tunes`,creator:"codeABC",author:P.pdfAuthor||"",subject:FE.subject||"",keywords:FE.keywords||""});
+    doc.setProperties({title:list.length===1?titleOf(list[0])+(list[0].partName?" — "+list[0].partName:""):list.some(x=>x.part)?titleOf(list[0])+" — parts":`${list.length} tunes`,creator:"codeABC",author:P.pdfAuthor||"",subject:FE.subject||"",keywords:FE.keywords||""});
     const cov=L.pages[0]&&L.pages[0].cover?engCoverItems(L):[];
     const extra=FF.fam?[[FF.fam,fst]].concat(P.pdfHeader?[[FF.fam,FF.bold?"bolditalic":"italic"]]:[]):[];
     cov.forEach(c=>{if(c.fam)extra.push([c.fam,engSt(c.bold,c.ital)]);});
@@ -7001,7 +7016,7 @@ async function exportPDF(ids){
     const kept=to-from+1;
     const d=new Date().toISOString().slice(0,10);
     const own=list.length===1&&FE.fileName.trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\.pdf$/i,"");
-    const name=own?own+".pdf":list.length===1?slug(titleOf(list[0]))+".pdf":`codeabc-${list.length}-tunes-${d}.pdf`;
+    const name=own&&!o.name?own+".pdf":o.name?o.name+".pdf":list.length===1?slug(titleOf(list[0]))+".pdf":`codeabc-${list.length}-tunes-${d}.pdf`;
     downloadBlob(name,doc.output("blob"));
     toast(`PDF exported · ${kept} page${kept===1?"":"s"}`,{kind:"ok",icon:IC.pdf,dur:2600});sfx("create");
   }catch(e){
@@ -7010,16 +7025,232 @@ async function exportPDF(ids){
   }finally{holder.remove();pdfBusy=false;}
 }
 
+
+/* ============================== PARTS ==============================
+   A part is the music one player reads: one voice of the score, or one group of voices that share
+   a staff or a grand staff. The groups come from %%score (or %%staves): ( ) and { } keep their
+   voices together, [ ] and plain names are separate parts; with no %%score every voice is a part.
+   Each part is made as ABC text of its own: the score's header and only its voices, its name as a
+   subtitle, and (for a single staff) the empty bars in a row combined into one multi-bar rest.
+   It then goes through the same engraving and page layout as any tune, so its layout can be
+   fine-tuned in the page editor and is remembered for that part. */
+function abcScoreGroups(spec){
+  const toks=String(spec||"").match(/[(){}\[\]|]|[^\s(){}\[\]|]+/g)||[];
+  const out=[];let i=0;
+  const walk=closer=>{
+    while(i<toks.length){
+      const t=toks[i];
+      if(t===closer){i++;return;}
+      if(t==="["){i++;walk("]");continue;}
+      if(t==="("||t==="{"){
+        const start=i,ids=[];let depth=0;
+        for(;i<toks.length;i++){const u=toks[i];
+          if(u==="("||u==="{"||u==="[")depth++;
+          else if(u===")"||u==="}"||u==="]"){depth--;if(depth<=0){i++;break;}}
+          else if(u!=="|")ids.push(u);}
+        if(ids.length)out.push({ids,text:toks.slice(start,i).join(" ")});
+        continue;
+      }
+      i++;
+      if(t==="|"||t===")"||t==="}"||t==="]")continue;
+      out.push({ids:[t],text:t});
+    }
+  };
+  walk(null);
+  return out;
+}
+/* the file cut into its tunes (and whatever comes before the first X:) */
+function abcTunesOf(text){
+  const lines=String(text||"").split("\n"),pre=[],tunes=[];let cur=null;
+  for(const l of lines){if(/^X:/.test(l)){cur=[l];tunes.push(cur);}else if(cur)cur.push(l);else pre.push(l);}
+  if(!tunes.length&&pre.some(l=>l.trim()))return{pre:[],tunes:[pre]};
+  return{pre,tunes};
+}
+const VLINE_RX=/^V:\s*([^\s\]%]+)(.*)$/,VINL_RX=/\[V:\s*([^\]\s]+)([^\]]*)\]/g;
+function abcVoicesOf(lines){
+  const order=[],names={};let score=null;
+  const see=(id,rest)=>{if(!order.includes(id))order.push(id);const m=String(rest||"").match(/(?:^|\s)(?:name|nm)\s*=\s*("[^"]*"|\S+)/i);if(m&&!names[id])names[id]=m[1].replace(/^"|"$/g,"").replace(/\\n/g," ").trim();};
+  for(const l of lines){
+    const sc=l.match(/^%%(?:score|staves)\s+(.*)$/);if(sc&&score==null){score=sc[1].replace(/%.*$/,"");continue;}
+    const m=l.match(VLINE_RX);if(m){see(m[1],m[2]);continue;}
+    if(/^\s*%|^[A-Za-z+]:/.test(l))continue;
+    let k;VINL_RX.lastIndex=0;while(k=VINL_RX.exec(l))see(k[1],k[2]);
+  }
+  return{order,names,score};
+}
+/* every part in the file, in score order (a part found in several tunes is one part) */
+function partsOf(text){
+  const{tunes}=abcTunesOf(text),parts=[],byKey=new Map();
+  for(const tl of tunes){
+    const V=abcVoicesOf(tl);if(!V.order.length)continue;
+    let groups=V.score?abcScoreGroups(V.score).filter(g=>g.ids.some(id=>V.order.includes(id))):[];
+    if(!groups.length)groups=V.order.map(id=>({ids:[id],text:id}));
+    for(const g of groups){
+      const key=g.ids.join("+");
+      let P=byKey.get(key);
+      if(!P){
+        const named=g.ids.map(id=>V.names[id]).filter(Boolean);
+        P={key,ids:g.ids,text:g.text,name:named[0]||(g.ids.length>1?"Voices "+g.ids.join(", "):"Voice "+g.ids[0])};
+        byKey.set(key,P);parts.push(P);
+      }
+    }
+  }
+  return parts;
+}
+/* one line of music cut at its bar lines: [{c: what is between, b: the bar line after it}] */
+const PART_BAR_RX=/^(?:\[\||\|\]|::|:*\|+(?:\]|:*))(?:\[?\d+(?:[-,]\d+)*)?/;
+function abcBarsOf(line){
+  const segs=[],n=line.length;let i=0,start=0;
+  while(i<n){
+    const ch=line[i];
+    if(ch==='"'){const j=line.indexOf('"',i+1);i=j<0?n:j+1;continue;}
+    if(ch==="!"){const j=line.indexOf("!",i+1);i=j<0?n:j+1;continue;}
+    if(ch==="%"&&line[i-1]!=="\\")break;
+    if(ch==="["&&/^\[[A-Za-z]:/.test(line.slice(i,i+3))){const j=line.indexOf("]",i);i=j<0?n:j+1;continue;}
+    if(ch==="|"||ch===":"||(ch==="["&&line[i+1]==="|")){const m=line.slice(i).match(PART_BAR_RX);if(m){segs.push({c:line.slice(start,i),b:m[0]});i+=m[0].length;start=i;continue;}}
+    if(ch==="["){const j=line.indexOf("]",i);i=j<0?n:j+1;continue;}
+    i++;
+  }
+  segs.push({c:line.slice(start),b:""});
+  return segs;
+}
+/* how many whole bars of rest a stretch between bar lines is (0: it has music in it) */
+function restBars(c){
+  const t=c.trim();if(!t)return 0;
+  const z=t.match(/^Z(\d*)$/);if(z)return Math.max(1,+z[1]||1);
+  return /^(?:[zx]\d*(?:\/\d*)?\s*)+$/.test(t)?1:0;
+}
+/* bars of rest one after another (over plain bar lines only — never over a repeat, an ending or a
+   double bar) become one multi-bar rest; works across the lines of the part */
+function mergeRests(lines){
+  const L=lines.map(l=>abcBarsOf(l)),items=[];
+  L.forEach((segs,li)=>segs.forEach((sg,si)=>{if(!sg.c.trim())return;
+    items.push({li,si,n:restBars(sg.c),left:si>0?{li,si:si-1}:null,right:sg.b?{li,si}:null});}));
+  const bar=r=>r?L[r.li][r.si].b:"";
+  let i=0;
+  while(i<items.length){
+    if(!items[i].n){i++;continue;}
+    let j=i,total=items[i].n;
+    while(j+1<items.length&&items[j+1].n){
+      const a=items[j],b=items[j+1],ra=bar(a.right),lb=a.li===b.li?"":bar(b.left);
+      if(a.li===b.li){if(ra!=="|"||b.si!==a.si+1)break;}
+      else{if(!(ra==="|"||lb==="|")||(ra&&ra!=="|")||(lb&&lb!=="|"))break;
+        /* only bars at the very end of one line and the very start of the next */
+        if(L[a.li].slice(a.si+1).some(sg=>sg.c.trim())||L[b.li].slice(0,b.si).some(sg=>sg.c.trim()))break;}
+      j++;total+=items[j].n;
+    }
+    if(j>i){
+      const first=items[i];L[first.li][first.si].c=` Z${total} `;
+      for(let k=i+1;k<=j;k++){
+        const it=items[k],pv=items[k-1];
+        L[it.li][it.si].c="";
+        if(pv.right)L[pv.right.li][pv.right.si].b="";
+        if(it.left&&it.li!==pv.li)L[it.left.li][it.left.si].b="";
+      }
+    }
+    i=j+1;
+  }
+  return L.map(segs=>segs.map(sg=>sg.c+sg.b).join(""));
+}
+const stripVName=rest=>String(rest||"").replace(/\s(?:name|nm|subname|snm|sname)\s*=\s*("[^"]*"|\S+)/gi,"");
+/* the ABC of one part: only its voices, its name under the title, multi-bar rests if asked */
+function partAbc(text,part,o){
+  o=o||{};
+  const{pre,tunes}=abcTunesOf(text),out=pre.slice(),want=new Set(part.ids);
+  for(const tl of tunes){
+    const V=abcVoicesOf(tl);
+    if(!V.order.some(id=>want.has(id)))continue;
+    const first=V.order[0],res=[],music=[];
+    let head=true,cur=null,lastT=-1,hasLyr=false;
+    const mine=()=>want.has(cur==null?first:cur);
+    for(const l of tl){
+      if(/^%%(?:score|staves)\b/.test(l)){if(part.ids.length>1)res.push("%%score "+part.text);continue;}
+      const vm=l.match(VLINE_RX);
+      if(vm){cur=vm[1];if(want.has(cur))res.push("V:"+vm[1]+stripVName(vm[2]));continue;}
+      if(head){
+        if(/^T:/.test(l))lastT=res.length;
+        res.push(l);
+        if(/^K:/.test(l))head=false;
+        continue;
+      }
+      if(!l.trim()){res.push(l);continue;}
+      if(/^[PTQ]:/.test(l)){res.push(l);continue;}   /* section names and tempo belong to every part */
+      if(/^w:/.test(l)){if(mine()){res.push(l);hasLyr=true;}continue;}
+      if(/^W:/.test(l)){if(cur==null||mine())res.push(l);continue;}
+      if(/^\s*%|^[A-Za-z+]:/.test(l)){if(mine())res.push(l);continue;}
+      /* music, perhaps with [V:] changes inside the line */
+      let kept="",at=0,k,any=false;VINL_RX.lastIndex=0;
+      const take=(a,b)=>{if(mine()){kept+=l.slice(a,b);if(l.slice(a,b).trim())any=true;}};
+      while(k=VINL_RX.exec(l)){take(at,k.index);cur=k[1];if(want.has(cur))kept+="[V:"+k[1]+stripVName(k[2])+"]";at=k.index+k[0].length;}
+      take(at,l.length);
+      if(any){music.push(res.length);res.push(kept.replace(/^\s+/,""));}
+    }
+    if(lastT>=0&&part.label!==false)res.splice(lastT+1,0,"T:"+part.name);
+    else if(part.label!==false){const x=res.findIndex(r=>/^X:/.test(r));res.splice(x+1,0,"T:"+part.name);}
+    /* multi-bar rests: a single staff only (on a grand staff the hands would no longer line up) */
+    if(o.rests!==false&&part.ids.length===1){
+      /* music lines, each perhaps led by its [V:] (the only one in the line) */
+      const lead=r=>{const m=r.match(/^\s*\[V:[^\]]*\]/);return m?m[0]:"";};
+      const idx=res.map((r,i)=>i).filter(i=>{const r=res[i],ld=lead(r);return r.trim()&&!/^\s*%|^[A-Za-z+]:/.test(r)&&!/\[V:/.test(r.slice(ld.length));});
+      if(idx.length){
+        const lds=idx.map(i=>lead(res[i])),m=mergeRests(idx.map((i,j)=>res[i].slice(lds[j].length)));
+        idx.forEach((ri,j)=>{res[ri]=m[j].trim()?lds[j]+m[j]:"";});
+      }
+      for(let i=res.length-1;i>=0;i--)if(idx.includes(i)&&!res[i].trim())res.splice(i,1);
+    }
+    out.push(...res);
+  }
+  return out.join("\n");
+}
+/* a part as a tune the page layout can engrave (it is never saved as a file) */
+function partNote(n,part,o){
+  return{id:n.id+"~part~"+part.key,file:n.file,folderId:n.folderId,content:partAbc(n.content,part,o),
+    part:true,partName:part.name,partOf:n.id,partPath:engPathOf(n)+"#part:"+part.key,created:n.created,updated:n.updated};
+}
+const PARTS_SEL={};   /* the parts ticked, per tune, while the app is open */
+function buildPartsPop(){
+  const n=activeNote();if(!n){popParts.innerHTML="";return;}
+  const parts=partsOf(n.content),title=titleOf(n);
+  let h=`<div class="pop-title">PARTS · ${esc(title).slice(0,40).toUpperCase()}</div>`;
+  if(parts.length<2){
+    h+=`<div class="gh-note">${parts.length?"This tune has only one part.":"This tune has no voices yet."} Parts are made from the voices (<code>V:</code>) — each voice, or each group in <code>%%score</code>, is one part.</div>`;
+    popParts.innerHTML=h;return;
+  }
+  const sel=PARTS_SEL[n.id]||(PARTS_SEL[n.id]=new Set(parts.map(p=>p.key)));
+  h+=`<div class="parts-list">`+parts.map(p=>`<div class="part-row"><label class="part-ck"><input type="checkbox" data-pk="${esc(p.key)}"${sel.has(p.key)?" checked":""}><span><b>${esc(p.name)}</b><small>${p.ids.length>1?"Voices ":"V:"}${esc(p.ids.join(", "))}${p.ids.length>1?" · "+(/\{/.test(p.text)?"grand staff":"one staff"):""}</small></span></label><button class="mini" type="button" data-lay="${esc(p.key)}" title="Open this part in the page layout editor">Lay out</button></div>`).join("")+`</div>`;
+  h+=`<label class="set-row part-opt"><span class="slab">Full score first<small>The score, then the parts, each starting on a new page</small></span><span class="switch"><input type="checkbox" id="partScore"${prefs.partScore?" checked":""}><i></i></span></label>`;
+  h+=`<label class="set-row part-opt"><span class="slab">Multi-bar rests<small>Empty bars in a row become one rest with the count over it</small></span><span class="switch"><input type="checkbox" id="partRests"${prefs.partRests!==false?" checked":""}><i></i></span></label>`;
+  h+=`<div class="parts-go"><button class="mini" type="button" id="partsPreview">Preview</button><button class="mini" type="button" id="partsEach">A PDF for each</button><button class="mini primary" type="button" id="partsOne">One PDF</button></div>`;
+  h+=`<div class="pop-foot">Each part keeps its clef, key and transposition. Lay out a part to fine-tune its pages — that layout is remembered for the part.</div>`;
+  popParts.innerHTML=h;
+  const chosen=()=>parts.filter(p=>sel.has(p.key));
+  const opts=()=>({rests:prefs.partRests!==false});
+  popParts.querySelectorAll("[data-pk]").forEach(c=>c.addEventListener("change",()=>{if(c.checked)sel.add(c.dataset.pk);else sel.delete(c.dataset.pk);sfx("toggle");syncGo();}));
+  const syncGo=()=>{const none=!chosen().length;["partsPreview","partsEach","partsOne"].forEach(id=>{$(id).disabled=none;});};syncGo();
+  $("partScore").addEventListener("change",e=>{prefs.partScore=e.target.checked;markDirty();sfx("toggle");});
+  $("partRests").addEventListener("change",e=>{prefs.partRests=e.target.checked;markDirty();sfx("toggle");});
+  popParts.querySelectorAll("[data-lay]").forEach(b=>b.addEventListener("click",()=>{const p=parts.find(x=>x.key===b.dataset.lay);closePop();engOpen([partNote(n,p,opts())],{name:slug(title+" "+p.name)});}));
+  const list=()=>(prefs.partScore?[n]:[]).concat(chosen().map(p=>partNote(n,p,opts())));
+  $("partsPreview").addEventListener("click",()=>{closePop();engOpen(list(),{newPage:true,name:slug(title)+"-parts"});});
+  $("partsOne").addEventListener("click",()=>{closePop();exportPDF(list(),{newPage:true,name:slug(title)+"-parts"});});
+  $("partsEach").addEventListener("click",async()=>{
+    closePop();
+    const all=(prefs.partScore?[[n,slug(title)+"-score"]]:[]).concat(chosen().map(p=>[partNote(n,p,opts()),slug(title+" "+p.name)]));
+    for(const[x,name]of all)await exportPDF([x],{name});
+  });
+}
+
 /* ============================== the page editor ============================== */
 const EG={open:false,n:null,list:[],multi:false,L:null,z:1,sel:null,holder:null,busy:false,again:false,drag:null};
 const ZMIN=.3,ZMAX=6,Z100=96/72;   /* 100% = the page at its printed size on a 96 dpi screen */
 let engEl={};
 /* every PDF is made here: the editor opens on the tunes, shows the pages, and exports them.
    One tune can be fine-tuned mark by mark; several tunes are a preview with the page settings. */
-function engOpen(ids){
+function engOpen(ids,o){
   if(!Array.isArray(ids))ids=null;
   if(EG.open)engClose(true);
-  const list=(ids&&ids.length?ids:[activeId]).map(byId).filter(n=>n&&n.content.trim());
+  EG.opts=o||{};
+  const list=(ids&&ids.length?ids:[activeId]).map(x=>typeof x==="object"?x:byId(x)).filter(n=>n&&n.content.trim());
   if(!list.length){toast(ids&&ids.length>1||activeNote()?"Nothing to lay out yet — write some ABC first":"Open a tune first",{icon:IC.warn});return;}
   if(!hasABC()){toast("The score engine didn’t load",{kind:"danger",icon:IC.warn});return;}
   closePop();if(PB.playing)pause();
@@ -7031,7 +7262,8 @@ function engOpen(ids){
   EG.holder.style.cssText="position:fixed;left:-20000px;top:0;visibility:hidden;color:#000;background:#fff;";
   document.body.appendChild(EG.holder);
   engEl.wrap.hidden=false;
-  engEl.sub.textContent=EG.multi?`${list.length} tunes · ${list.map(titleOf).join(", ")}`:titleOf(n);
+  const nm=x=>x.partName?titleOf(x)+" — "+x.partName:titleOf(x);
+  engEl.sub.textContent=EG.multi?(list.some(x=>x.part)?`${titleOf(list[0])} · ${list.length} parts`:`${list.length} tunes · ${list.map(titleOf).join(", ")}`):nm(n);
   app.classList.add("engraving");
   engPanelSync();engSelPanel();
   engEl.pages.innerHTML=`<div class="eng-wait">Laying out the pages…</div>`;
@@ -7054,7 +7286,7 @@ async function engRelayout(){
   try{
     do{
       EG.again=false;
-      const L=await engLayout(EG.list,EG.holder,true);
+      const L=await engLayout(EG.list,EG.holder,true,EG.opts);
       if(!EG.open)break;
       EG.L=L;engPaint();
     }while(EG.again&&EG.open);
@@ -7479,6 +7711,7 @@ function engInnerDefault(){const B=EG.L&&EG.L.bases[0],tu=B&&B.tunes&&B.tunes[0]
 function engSelPanel(){
   const box=engEl.selBox,sel=EG.sel,E=engOpts(EG.n);
   engEl.wrap.querySelectorAll(".eng-cat").forEach(b=>b.classList.toggle("on",!!sel&&sel.type==="cat"&&sel.cat===b.dataset.cat));
+  if(EG.multi&&EG.list.some(x=>x.part)){box.innerHTML=`<div class="pop-title">${EG.list.filter(x=>x.part).length} PARTS IN ONE PDF</div><div class="eng-hint">This is a preview of the whole PDF: the page settings below apply to it, each part starts on a new page, and each keeps the layout you gave it. To fine-tune one part, use <b>Lay out</b> beside it in Export → Parts.</div>`;return;}
   if(EG.multi){box.innerHTML=`<div class="pop-title">${EG.list.length} TUNES IN ONE PDF</div><div class="eng-hint">This is a preview of the whole PDF: the page settings below apply to it, and each tune keeps the layout you gave it. To fine-tune one tune — fonts, slurs, marks and spacing — export it on its own.</div>`;return;}
   if(!sel){box.innerHTML=`<div class="pop-title">SELECTION</div><div class="eng-hint">Tap any text to change its font and size. Drag a slur, accent, dynamic or text to move it. Tap a slur to reshape it. Drag the handles in the left margin to space the staves and systems.</div>`;return;}
   const btn=(id,lab,cls="")=>`<button class="eng-act ${cls}" type="button" id="${id}">${lab}</button>`;
@@ -7665,7 +7898,7 @@ function engKey(e){
   if(e.code==="Space"||e.key===" "){e.preventDefault();return true;}
   return false;
 }
-function engExport(){if(EG.open&&EG.list.length){engHistFlush();exportPDF(EG.list.map(n=>n.id));}}
+function engExport(){if(EG.open&&EG.list.length){engHistFlush();exportPDF(EG.list.slice(),EG.opts);}}
 let engInkT=0,engRevertT=0;
 function engInit(){
   engEl={wrap:$("engWrap"),pages:$("engPages"),scroll:$("engScroll"),sub:$("engSub"),zv:$("engZoomVal"),count:$("engCount"),selBox:$("engSel"),revert:$("engRevert"),fontPop:$("popEngFont")};
@@ -7860,7 +8093,7 @@ function applyWholeText(text){
 /* ============================== DOM REFS ============================== */
 const app=$("app"),scrim=$("scrim"),noteList=$("noteList"),workspace=$("workspace"),
   searchEl=$("search"),segThumb=$("segThumb"),toasts=$("toasts"),
-  popSettings=$("popSettings"),popNote=$("popNote"),popFolder=$("popFolder"),popMove=$("popMove"),popExport=$("popExport"),popInst=$("popInst"),popMix=$("popMix"),
+  popSettings=$("popSettings"),popNote=$("popNote"),popFolder=$("popFolder"),popMove=$("popMove"),popExport=$("popExport"),popInst=$("popInst"),popMix=$("popMix"),popParts=$("popParts"),
   dlgWrap=$("dlgWrap"),dlgInput=$("dlgInput"),infoWrap=$("infoWrap");
 const segBtns=[...document.querySelectorAll("#seg button")];
 const mqWide=window.matchMedia("(min-width: 900px)");
@@ -7888,7 +8121,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.18 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.19 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -8389,6 +8622,7 @@ function exportRows(id){
   return[
     {ic:IC.abcfile,lab:"Export as .abc",k:"⌘⇧A",fn:()=>exportAbc(id)},
     {ic:IC.pdf,lab:"Sheet music PDF — lay out & export…",k:"⌘⇧P",fn:()=>engOpen([id])},
+    {ic:IC.page,lab:"Parts — a PDF for each player…",k:"",fn:()=>setTimeout(()=>{buildPartsPop();openPop(popParts,$("tpExport"));},0)},
     {ic:IC.midi,lab:"Export as .midi",k:"⌘⇧M",fn:()=>exportMidi()},
     {ic:IC.xml,lab:"Export as MusicXML",k:"⌘⇧X",fn:()=>exportMusicXML()},
     {ic:IC.wave,lab:`Export ${curInst().name.toLowerCase()} audio (.wav)`,k:"⌘⇧U",fn:()=>exportWav()}
@@ -8949,6 +9183,14 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 <li><b>House style</b> — save a tune's fonts, sizes, spacing and bar numbers as the look every tune starts from; each tune's own changes still win.</li>
 <li><b>Moving around</b> — scroll to move through the pages; hold ${K("⇧")} while scrolling, or pinch, to zoom; ${K("⌘+")} ${K("⌘−")}, or <i>Width</i> and <i>Page</i> to fit. The scroll bars at the right and bottom work too, or drag the empty desk.</li>
 <li><b>Revert</b> (tap twice) puts the whole layout back to the original engraving.</li>
+</ul>
+<h3>Parts</h3>
+<p><b>Export → Parts</b> makes the music each player reads from a score. Every voice is a part, or, with <code>%%score</code>, every group: voices in <code>( )</code> (one staff) or <code>{ }</code> (a grand staff, such as a piano) stay together, and voices in <code>[ ]</code> or on their own are separate parts.</p>
+<ul>
+<li>Tick the parts you want, then choose <b>One PDF</b> (each part starting on a new page) or <b>A PDF for each</b>. <b>Preview</b> shows them first, and <b>Full score first</b> puts the score at the front.</li>
+<li>Each part has the tune's title with the part's name under it, and keeps its clef, key and <code>transpose=</code>. Section names (<code>P:</code>), tempo and words go with it.</li>
+<li><b>Multi-bar rests</b>: on a single staff, empty bars in a row become one rest with the number of bars over it. Repeats, endings and double bars are never crossed.</li>
+<li>The lines are spread afresh for the part. <b>Lay out</b> beside a part opens it in the page layout editor to fine-tune, and that layout is remembered for the part. Your ABC is never changed.</li>
 </ul>
 <h3>Importing MusicXML</h3>
 <p>Upload a <b>.musicxml</b>, <b>.xml</b> or compressed <b>.mxl</b> file with the upload button in the sidebar (or drop it on the window) and it becomes a new ABC tune — parts, staves, voices, lyrics, chord symbols, dynamics and repeats included. Each part keeps its General MIDI instrument, so it plays back on the nearest codeABC sound. codeABC's own converter reads exact rhythms (tuplets, odd durations, pickups and mid-piece time, key and clef changes), keeps every voice of every staff in step bar by bar, and brings across slurs, ties, articulations, ornaments, fingerings, hairpins, tempo marks, rehearsal marks, line breaks and multiple lyric verses. Hidden and cue notes stay out of the playback, transposing instruments are written at concert pitch, and percussion is drawn on a percussion staff but played on the part's instrument. If a file can't be read, Willem Vree's <i>xml2abc</i> is tried instead.</p>
