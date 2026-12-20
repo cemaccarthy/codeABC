@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.17
+  codeABC — an ABC music notation console for iPad  ·  v3.18
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -781,7 +781,20 @@ div.wprobe{height:auto;}
 #perfHead{position:absolute;left:0;top:8%;height:84%;width:4px;margin-left:-2px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 1px var(--bg),0 0 14px var(--accent);pointer-events:none;will-change:transform;}
 #perfProg{flex:none;height:3px;background:var(--border);}
 #perfProg i{display:block;height:100%;width:0;background:var(--accent);}
-#perfBar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid var(--border);border-radius:16px;background:var(--raised);box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .35s ease,transform .35s ease;white-space:nowrap;}
+#perfBar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid var(--border);border-radius:16px;background:var(--raised);box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .35s ease,transform .35s ease;white-space:nowrap;}
+#perf .perf-row{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;}
+#perfMix{border-top:1px solid var(--border);padding-top:8px;justify-content:flex-start;}
+#perfMix[hidden]{display:none;}
+.perf-inst{display:flex;align-items:center;gap:6px;flex:none;}
+#perf .perf-inst .tlab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+#perfInst{appearance:none;-webkit-appearance:none;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit;font-size:12.5px;padding:6px 24px 6px 9px;max-width:190px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 13px) 52%,calc(100% - 8px) 52%;background-size:5px 5px;background-repeat:no-repeat;}
+#perfVoices{display:flex;align-items:center;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:none;}
+#perfVoices::-webkit-scrollbar{display:none;}
+#perfVoices:empty{display:none;}
+.pv{display:inline-flex;align-items:center;gap:4px;flex:none;padding:3px 4px 3px 9px;border:1px solid var(--border);border-radius:10px;background:var(--bg);transition:opacity .15s;}
+.pv.off{opacity:.5;}
+.pv b{font-size:12px;font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;margin-right:2px;}
+.pv .mix-b{width:30px;height:28px;}
 #perf.calm #perfBar{opacity:0;transform:translate(-50%,12px);pointer-events:none;}
 #perf.calm #perfStage{cursor:none;}
 #perfTitle{font-weight:700;max-width:28vw;overflow:hidden;text-overflow:ellipsis;}
@@ -792,8 +805,8 @@ div.wprobe{height:auto;}
 #perf .perf-grp .tlab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px;}
 #perf .perf-grp .ib{width:32px;height:32px;font-size:18px;line-height:1;}
 #perfTempo{min-width:42px;text-align:center;font-variant-numeric:tabular-nums;}
-@media (max-width:760px){#perf .perf-grp .tlab,#perfTitle{display:none;}#perfBar{gap:6px;}}
-@media (max-width:520px){#perfTime,#perf .perf-grp[data-g="space"]{display:none;}#perfBar{gap:4px;padding:6px 8px;}}
+@media (max-width:760px){#perf .perf-grp .tlab,#perfTitle,#perf .perf-inst .tlab{display:none;}#perf .perf-row{gap:6px;}}
+@media (max-width:520px){#perfTime,#perf .perf-grp[data-g="space"]{display:none;}#perf .perf-row{gap:4px;}#perfBar{padding:6px 8px;}#perfInst{max-width:130px;}}
 #tpPerf.on{color:var(--accent);}
 html.paper #score .tune{background:var(--paper,#fff);color:#16181d;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.06);padding:26px 26px 30px;}
 html.paper #score .tune + .tune{margin-top:22px;border-top:1px solid rgba(0,0,0,.06);padding-top:26px;}
@@ -1249,7 +1262,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.17">v3.17</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.18">v3.18</span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1536,7 +1549,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.17 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC v3.18 · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -1716,6 +1729,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
   </div>
   <div id="perfProg" aria-hidden="true"><i></i></div>
   <div id="perfBar">
+   <div class="perf-row">
     <button id="perfClose" class="ib" type="button" aria-label="Leave performance mode" title="Leave performance mode (Esc)"></button>
     <div id="perfTitle"></div>
     <button id="perfBack" class="ib" type="button" aria-label="Back to the start" title="Back to the start (Home)"></button>
@@ -1724,6 +1738,12 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <div class="perf-grp" title="Tempo (⌘⇧↑ / ⌘⇧↓)"><span class="tlab">tempo</span><button class="ib" type="button" data-pf="tempo-" aria-label="Slower">−</button><span id="perfTempo">100%</span><button class="ib" type="button" data-pf="tempo+" aria-label="Faster">+</button></div>
     <div class="perf-grp" title="Size of the music (− / +)"><span class="tlab">size</span><button class="ib" type="button" data-pf="zoom-" aria-label="Smaller">−</button><button class="ib" type="button" data-pf="zoom+" aria-label="Larger">+</button></div>
     <div class="perf-grp" data-g="space" title="Space between the notes ([ / ])"><span class="tlab">spacing</span><button class="ib" type="button" data-pf="space-" aria-label="Closer together">−</button><button class="ib" type="button" data-pf="space+" aria-label="Further apart">+</button></div>
+    <button id="perfHide" class="ib" type="button" aria-label="Hide the controls" title="Hide the controls (H) — touch the screen or move the pointer to bring them back"></button>
+   </div>
+   <div class="perf-row" id="perfMix">
+    <label class="perf-inst" title="The sound the music plays on (⌘⇧O for the next one)"><span class="tlab">sound</span><select id="perfInst" aria-label="Instrument"></select></label>
+    <div id="perfVoices" aria-label="Voices: mute and solo"></div>
+   </div>
   </div>
 </div>
 <div id="infoWrap" hidden>
@@ -2149,7 +2169,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.17";
+const APP_VERSION="v3.18";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -4059,6 +4079,7 @@ function setInstrument(id,silent){
   syncInstUI();updateSoundStat();markDirty();
   /* the tab changes with the instrument: guitar, ukulele and bass each have their own strings */
   if((tabWas||tabOn())&&ui.mode==="score")renderScore(true);
+  if(PF.open){perfMixUI();if(tabWas||tabOn())perfRender();}
   if(!silent)toast(`${it.name}`,{icon:IC.music,dur:1300});
   if(was)play();
 }
@@ -4291,8 +4312,24 @@ function fixPedals(root){
    · slurs start and end at the noteheads (or at the stem tip when the stem is on the slur's
      side), with a symmetric arc whose height grows with its length
    · on a staff shared by two voices, the upper voice's curves go above and the lower voice's below
+   · staccatos, tenutos and wedges on the slur's side stay inside it (the curve clears them, and its
+     ends start beyond those on the first and last notes); accents, fermatas and other marks move
+     outside it — and outside a tie, all of them
    · if a notehead, stem, beam or flag would poke through, the arch grows evenly (never one end
      alone); only if that isn't enough does the whole curve move away from the notes */
+/* a mark's box as drawn, its own transform included (the articulation pass may have moved or
+   turned it over) */
+function effBox(el){
+  const b=pathBox(el);if(!b)return null;
+  let M=null;
+  try{const tl=el.transform&&el.transform.baseVal;if(tl&&tl.numberOfItems){M=new DOMMatrix();for(let i=0;i<tl.numberOfItems;i++){const m=tl.getItem(i).matrix;M=M.multiply(new DOMMatrix([m.a,m.b,m.c,m.d,m.e,m.f]));}}}catch(_){M=null;}
+  if(!M)return b;
+  const pts=[[b.x0,b.y0],[b.x1,b.y0],[b.x0,b.y1],[b.x1,b.y1]].map(([x,y])=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f]);
+  return{x0:Math.min(...pts.map(q=>q[0])),x1:Math.max(...pts.map(q=>q[0])),y0:Math.min(...pts.map(q=>q[1])),y1:Math.max(...pts.map(q=>q[1]))};
+}
+/* staccatos, tenutos and wedges sit inside a slur, next to the note; accents, marcatos, fermatas
+   and ornaments go outside it */
+const INNER_MARK=/staccato|tenuto|wedge/;
 function cls1(c,re){const m=String(c||"").match(re);return m?m[1]:null;}
 /* Text above the staff (tempo, part labels, "^text" annotations) is placed by abcjs before slurs
    are redrawn, so a slur can run straight through it. Each text is lifted until it clears every
@@ -4405,6 +4442,9 @@ function fixSlurs(root){
         if(b.y1-b.y0>6&&b.x0<=N.stem.x+.6&&b.x1>=N.stem.x-.6)obs.push({x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,note:N});});
       const st2=staffAt((heads[0].y0+heads[0].y1)/2);N.staff=st2;
       const v=cls1(c,/abcjs-v(\d+)/);if(st2)st2.voices.add(v);
+      N.v=v;N.hc=(heads[0].y0+heads[heads.length-1].y1)/2;N.cx=(heads[0].x0+heads[0].x1)/2;
+      N.decos=[...g.querySelectorAll(":scope > path[data-name^='scripts.']")].map(el=>{const b=effBox(el),name=el.getAttribute("data-name")||"";
+        return b&&{el,b,name,inner:INNER_MARK.test(name)&&!/fermata/.test(name),side:(b.y0+b.y1)/2<N.hc?-1:1};}).filter(Boolean);
       notes.set([cls1(c,/abcjs-l(\d+)/),v,cls1(c,/abcjs-m(\d+)/),cls1(c,/abcjs-n(\d+)/)].join("|"),N);
     });
     beams.forEach(bm=>{const a=bm.at(bm.x0+.01),z=bm.at(bm.x1-.01);if(!a||!z)return;
@@ -4452,6 +4492,10 @@ function fixSlurs(root){
           return[cx,(up?h.y0:h.y1)+sgn*gap*.4];
         };
         P0=anchor(S)||[O0[0],0];P3=anchor(E)||[O3[0],0];
+        /* a staccato or tenuto on an end note stays by the note, and the slur starts beyond it */
+        const past=(N,P)=>{if(!N||!P)return;N.decos.forEach(d=>{if(!d.inner||d.side!==sgn)return;
+          P[1]=sgn<0?Math.min(P[1],d.b.y0-gap*.35-1):Math.max(P[1],d.b.y1+gap*.35+1);});};
+        past(S,P0);past(E,P3);
         if(!S)P0[1]=P3[1];if(!E)P3[1]=P0[1];
       }
       const L=P3[0]-P0[0];if(L<4)return;
@@ -4463,19 +4507,24 @@ function fixSlurs(root){
         const t=(lo+hi)/2,u=1-t;return[u*u*u*C[0][1]+3*u*u*t*C[1][1]+3*u*t*t*C[2][1]+t*t*t*C[3][1],t];};
       const yLo=Math.min(P0[1],P3[1])-gap*8,yHi=Math.max(P0[1],P3[1])+gap*8,pad=gap*.3;
       const near=obs.filter(o=>o.x1>P0[0]+1.2&&o.x0<P3[0]-1.2&&o.y1>yLo&&o.y0<yHi&&o.note!==S&&o.note!==E&&(!o.note||!o.note.staff||o.note.staff===staff));
+      /* the staccatos and tenutos of the notes in between stay inside the curve */
+      if(!tie)notes.forEach(N=>{if(N===S||N===E||N.staff!==staff||N.v!==v)return;
+        N.decos.forEach(d=>{if(d.inner&&d.side===sgn&&d.b.x1>P0[0]+1.2&&d.b.x0<P3[0]-1.2)near.push({x0:d.b.x0,x1:d.b.x1,y0:d.b.y0,y1:d.b.y1,mark:true,pad:gap*.3+1});});});
       for(let it=0;it<8;it++){
         const C=ctrl(h,lift);let needH=0,needL=0;
         for(const o of near){
           for(const x of [o.x0,(o.x0+o.x1)/2,o.x1]){
             if(x<=P0[0]+1||x>=P3[0]-1)continue;
             const[y,t]=yAt(C,x);
-            const need=up?y-(o.y0-pad):(o.y1+pad)-y;
+            const pd=o.pad||pad,need=up?y-(o.y0-pd):(o.y1+pd)-y;
             if(need<=0)continue;
-            /* it has to reach the curve from the notes' side — things wholly beyond it don't count */
-            if(up?o.y1<y-.5:o.y0>y+.5)continue;
-            /* only things on the curve's side of the straight line between its ends */
-            const base=P0[1]+(P3[1]-P0[1])*(x-P0[0])/L;
-            if(up?o.y1>base+gap*1.2:o.y0<base-gap*1.2)continue;
+            if(!o.mark){
+              /* it has to reach the curve from the notes' side — things wholly beyond it don't count */
+              if(up?o.y1<y-.5:o.y0>y+.5)continue;
+              /* only things on the curve's side of the straight line between its ends */
+              const base=P0[1]+(P3[1]-P0[1])*(x-P0[0])/L;
+              if(up?o.y1>base+gap*1.2:o.y0<base-gap*1.2)continue;
+            }
             const w=3*t*(1-t);
             if(w>.45)needH=Math.max(needH,need/w);else needL=Math.max(needL,need);
           }
@@ -4485,7 +4534,7 @@ function fixSlurs(root){
         if(needH)h=Math.min(maxH,h+needH*1.02);
         if(needL||h>=maxH)lift+=Math.max(needL,needH?.5:0)+.2;
       }
-      recs.push({path,tie,up,sgn,staff,gap,ctrl,yAt,h,lift,x0:P0[0],x1:P3[0]});
+      recs.push({path,tie,up,sgn,staff,gap,ctrl,yAt,h,lift,x0:P0[0],x1:P3[0],v,S,E});
     });
     /* Slurs from neighbouring staves facing each other — one under a staff (the lower voice of the
        upper staff), one over the staff below it (the upper voice of the lower staff) — can meet in
@@ -4521,6 +4570,30 @@ function fixSlurs(root){
     }
     /* an attribute, so it survives the page layout editor copying the SVG */
     if(gapNeed.size)svg.setAttribute("data-gap-need",JSON.stringify([...gapNeed].map(([top,dy])=>({top:+top.toFixed(2),dy:+dy.toFixed(2)}))));
+    /* Accents, marcatos, fermatas and ornaments on the slur's side of its notes go outside the curve
+       (over a tie, every mark does). A note's marks on that side move together, so their order is
+       kept; a mark under two curves clears both. */
+    const moveBy=new Map();
+    recs.forEach(r=>{
+      if(!r.staff)return;
+      const C=r.ctrl(r.h,r.lift),sgn=r.sgn,m=r.gap*.4+1;
+      notes.forEach(N=>{
+        if(N.staff!==r.staff||N.v!==r.v||!N.decos.length)return;
+        if(N!==r.S&&N!==r.E&&(N.cx<r.x0-.5||N.cx>r.x1+.5))return;
+        const list=N.decos.filter(d=>d.side===sgn&&(r.tie||!d.inner));if(!list.length)return;
+        let dy=0;
+        list.forEach(d=>{
+          for(const xx of [d.b.x0,(d.b.x0+d.b.x1)/2,d.b.x1]){
+            if(xx<r.x0-1||xx>r.x1+1)continue;
+            const y=r.yAt(C,clamp(xx,r.x0,r.x1))[0];
+            dy=sgn<0?Math.min(dy,(y-m)-d.b.y1):Math.max(dy,(y+m)-d.b.y0);
+          }
+        });
+        if(Math.abs(dy)<.05)return;
+        list.forEach(d=>{const o=moveBy.get(d.el)||0;moveBy.set(d.el,sgn<0?Math.min(o,dy):Math.max(o,dy));});
+      });
+    });
+    moveBy.forEach((dy,el)=>el.setAttribute("transform",(`translate(0 ${dy.toFixed(2)}) `+(el.getAttribute("transform")||"")).trim()));
     recs.forEach(r=>{
       const C=r.ctrl(r.h,r.lift),th=r.tie?1.25:1.6,k=th*2/3,sgn=r.sgn;
       const f=q=>q[0].toFixed(2)+" "+q[1].toFixed(2);
@@ -5210,7 +5283,7 @@ function buildMixPop(){
     g.voices.forEach(v=>{
       num++;
       const m=mixOf(st,v.vk),off=m.mute||(anySolo&&!m.solo);
-      const title=v.name||(v.overlay?"Second voice (&)":v.id?`Voice ${v.id}`:`Voice ${num}`);
+      const title=voiceTitle(v,num);
       const meta=[v.name&&v.id?`V:${v.id}`:null,`${v.clef} clef`,arrow[v.stem]||v.stem,v.inst?v.inst:`${curInst().name} (♫ instrument)`,`${v.count} note${v.count===1?"":"s"}`].filter(Boolean);
       html+=`<div class="mix-row${off?" off":""}" data-vk="${v.vk}"><div class="mix-name"><b>${esc(title)}</b><span class="mix-meta">${esc(meta.join(" · "))}</span></div>`+
         `<div class="mix-ctl"><input type="range" class="mix-vol" min="0" max="150" step="5" value="${m.vol==null?100:m.vol}" aria-label="Volume of ${esc(title)}"><span class="mix-val">${m.vol==null?100:m.vol}%</span>`+
@@ -5222,7 +5295,7 @@ function buildMixPop(){
   popMix.innerHTML=html;
   popMix.querySelectorAll(".mix-row").forEach(row=>{
     const vk=row.dataset.vk;
-    const set=(patch)=>{const S=mixState(true);S[vk]={...mixOf(S,vk),...patch};const v=S[vk];if(!v.mute&&!v.solo&&(v.vol==null||v.vol===100))delete S[vk];mixSave();mixChanged();};
+    const set=patch=>mixSet(vk,patch);
     const vol=row.querySelector(".mix-vol"),val=row.querySelector(".mix-val");
     vol.addEventListener("input",()=>{val.textContent=vol.value+"%";set({vol:+vol.value});});
     row.querySelector(".mix-b.m").addEventListener("click",()=>{set({mute:!mixOf(mixState(),vk).mute});sfx("toggle");buildMixPop();});
@@ -5230,10 +5303,13 @@ function buildMixPop(){
   });
   const rs=$("mixReset");if(rs)rs.addEventListener("click",()=>{const k=mixTuneKey();if(k)delete MIX[k];mixSave();mixChanged();sfx("tick");buildMixPop();});
 }
+function mixSet(vk,patch){const S=mixState(true);S[vk]={...mixOf(S,vk),...patch};const v=S[vk];if(!v.mute&&!v.solo&&(v.vol==null||v.vol===100))delete S[vk];mixSave();mixChanged();}
+const voiceTitle=(v,num)=>v.name||(v.overlay?"Second voice (&)":v.id?`Voice ${v.id}`:`Voice ${num}`);
 let mixResyncT=null;
 function mixChanged(){
   if(PB.perf)applyMix(PB.perf);
   syncMixUI();paintInfo();
+  if(PF.open)perfVoicesUI();
   /* heard straight away, even mid-phrase */
   clearTimeout(mixResyncT);mixResyncT=setTimeout(()=>resyncPlayback(),90);
 }
@@ -5556,8 +5632,9 @@ function clearLit(keepText){PB.lit.forEach(el=>el.classList&&el.classList.remove
    Tap to play or pause, drag the line to move through the tune; ← → (or a page-turner pedal)
    go back or on a bar. Size and spacing are remembered. */
 const IC_PERF=I('<path d="M3.5 8.5V5a1.5 1.5 0 0 1 1.5-1.5h3.5M15.5 3.5H19A1.5 1.5 0 0 1 20.5 5v3.5M20.5 15.5V19a1.5 1.5 0 0 1-1.5 1.5h-3.5M8.5 20.5H5A1.5 1.5 0 0 1 3.5 19v-3.5"/><path d="M6.5 12h11M14.5 9l3 3-3 3"/>');
+const IC_HIDE=I('<path d="M3.5 3.5l17 17"/><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c4.6 0 8.2 4 9.2 6.5-.4 1-1.2 2.2-2.2 3.3M6.7 6.9C4.6 8.3 3.3 10.3 2.8 12c1 2.5 4.6 6.5 9.2 6.5 1.8 0 3.4-.6 4.8-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>');
 const IC_BACK=I('<path d="M6 5.5v13"/><path d="M18 5.5v13L8.5 12z" fill="currentColor" stroke="currentColor" stroke-width="1.4"/>');
-const PF={open:false,raf:0,keys:[],breaks:[],win:.5,shown:null,glide:null,last:null,clk:null,vx0:0,vw:0,vh:0,scale:1,tx:0,wake:null,calmT:0,drag:null,fs:false,playing:null};
+const PF={open:false,raf:0,keys:[],breaks:[],win:.5,shown:null,glide:null,last:null,clk:null,vx0:0,vw:0,vh:0,scale:1,tx:0,wake:null,calmT:0,drag:null,fs:false,playing:null,pp:null,hidAt:0,mv:null};
 const PF_HEAD=.3;   /* where the playhead stands, as a share of the screen's width */
 function perfOpen(){
   const n=activeNote();if(!n||PF.open)return;
@@ -5573,6 +5650,7 @@ function perfOpen(){
   $("perfTitle").textContent=titles[PB.tune]||titles[0]||n.title||"";
   $("tpPerf").classList.add("on");
   perfRender();
+  perfMixUI();
   perfSync(true);
   perfWake(true);
   /* full screen where the browser allows it (an installed app is already full screen) */
@@ -5708,6 +5786,15 @@ function perfRender(){
   }
   const total=PB.perf?PB.perf.total:0;
   if(keys.length&&total>keys[keys.length-1].t)keys.push({t:total,x:Math.max(keys[keys.length-1].x,bb.x+bb.width-12),end:true});
+  /* At a repeat the page carries on through the last note to the repeat sign, reaching it just as
+     the music goes back, and then jumps straight to the start of the repeat — no hold, no glide. */
+  const bars=[...svg.querySelectorAll(".abcjs-bar")].map(b=>{try{const r=b.getBBox();return r.width||r.height?r.x:null;}catch(_){return null;}}).filter(x=>x!=null).sort((a,b)=>a-b);
+  for(let i=keys.length-2;i>=0;i--){
+    const a=keys[i],b=keys[i+1];if(!(b.x<a.x-1))continue;
+    const bx=bars.find(x=>x>a.x+1);if(bx==null)continue;
+    const t=b.t-Math.min(.02,(b.t-a.t)*.1);if(t<=a.t)continue;
+    keys.splice(i+1,0,{t,x:bx,rep:true});
+  }
   PF.keys=keys;
   /* where the line jumps back (repeats), and the page's speed at each note */
   PF.breaks=[];for(let i=1;i<keys.length;i++)if(keys[i].x<keys[i-1].x-1)PF.breaks.push(keys[i].t);
@@ -5718,8 +5805,13 @@ function perfRender(){
 /* the music fills most of the height; the size setting scales it from there */
 function perfLayout(){
   const svg=$("perfScore").querySelector("svg");if(!svg||!PF.vh)return;
-  const st=$("perfStage"),H=st.clientHeight||window.innerHeight,W=st.clientWidth||window.innerWidth;
-  const fit=Math.min(H*.78/PF.vh,W/430,3.2);   /* tall enough to read, and still a few bars across a narrow screen */
+  const st=$("perfStage"),H0=st.clientHeight||window.innerHeight,W=st.clientWidth||window.innerWidth;
+  /* the music sits in the space above the control bar, so the bar never covers it (and it stays
+     put when the bar is hidden) */
+  const bh=Math.min(H0*.4,($("perfBar").offsetHeight||0)+24);
+  $("perfTrack").style.bottom=bh.toFixed(0)+"px";
+  const H=H0-bh;
+  const fit=Math.min(H*.86/PF.vh,W/430,3.2);   /* tall enough to read, and still a few bars across a narrow screen */
   PF.scale=Math.max(.3,fit*clamp(+prefs.perfZoom||100,40,250)/100);
   const w=Math.round(PF.vw*PF.scale),h=Math.round(PF.vh*PF.scale);
   svg.setAttribute("width",w);svg.setAttribute("height",h);svg.style.width=w+"px";svg.style.height=h+"px";
@@ -5822,7 +5914,10 @@ const easeIO=f=>f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
 function perfPaint(pos,snap){
   const W=$("perfStage").clientWidth||window.innerWidth;
   const target=perfSmoothX(pos),now=performance.now();
-  if(snap||PF.shown==null||PF.drag){PF.glide=null;PF.shown=target;}
+  /* the music went back to the start of a repeat: straight there */
+  const jumped=PF.pp!=null&&pos>PF.pp&&PF.breaks.some(b=>PF.pp<b-1e-4&&pos>=b-1e-4);
+  PF.pp=pos;
+  if(snap||PF.shown==null||PF.drag||jumped){PF.glide=null;PF.shown=target;}
   else{
     if(!PF.glide&&Math.abs(target-PF.shown)*PF.scale>Math.max(60,W*.25))PF.glide={from:PF.shown,t0:now,dur:450};
     if(PF.glide){
@@ -5865,7 +5960,35 @@ function perfWakeBar(stay){
   clearTimeout(PF.calmT);
   if(!stay&&PB.playing)perfCalmSoon();
 }
-function perfCalmSoon(){clearTimeout(PF.calmT);PF.calmT=setTimeout(()=>{if(PF.open&&PB.playing&&!PF.drag)$("perf").classList.add("calm");},2600);}
+function perfCalm(){$("perf").classList.add("calm");PF.hidAt=performance.now();PF.mv=null;if(document.activeElement&&$("perfBar").contains(document.activeElement))document.activeElement.blur();}
+function perfCalmSoon(){clearTimeout(PF.calmT);PF.calmT=setTimeout(()=>{if(PF.open&&PB.playing&&!PF.drag&&!$("perfBar").matches(":hover"))perfCalm();},2600);}
+/* hide every control, playing or not, until the screen is touched or the pointer moves */
+function perfHide(){clearTimeout(PF.calmT);perfCalm();sfx("tap");}
+/* the sound and the voices, in the second row of the bar */
+function perfMixUI(){
+  const sel=$("perfInst"),cur=curInst().id;
+  if(!sel.options.length){
+    const vis=INSTR.filter(i=>!i.hidden).map((it,i)=>[it,i]).sort((x,y)=>INST_GRPS.indexOf(x[0].grp)-INST_GRPS.indexOf(y[0].grp)||x[1]-y[1]).map(x=>x[0]);
+    let html="",grp=null;
+    vis.forEach(it=>{if(it.grp!==grp){if(grp!=null)html+="</optgroup>";grp=it.grp;html+=`<optgroup label="${esc(grp)}">`;}html+=`<option value="${it.id}">${esc(it.name)}</option>`;});
+    sel.innerHTML=html+(grp!=null?"</optgroup>":"");
+  }
+  sel.value=cur;
+  perfVoicesUI();
+}
+function perfVoicesUI(){
+  const box=$("perfVoices");
+  const info=voiceInfo(),vs=[];
+  (info||[]).forEach(g=>g.voices.forEach(v=>vs.push(v)));
+  if(vs.length<2){box.innerHTML="";return;}
+  const st=mixState(),anySolo=Object.values(st).some(v=>v&&v.solo);
+  box.innerHTML=vs.map((v,i)=>{
+    const m=mixOf(st,v.vk),off=m.mute||(anySolo&&!m.solo),t=voiceTitle(v,i+1);
+    return `<span class="pv${off?" off":""}" data-vk="${v.vk}"><b title="${esc(t)}">${esc(t)}</b>`+
+      `<button class="mix-b m${m.mute?" on":""}" type="button" aria-pressed="${!!m.mute}" aria-label="Mute ${esc(t)}" title="Mute">M</button>`+
+      `<button class="mix-b s${m.solo?" on":""}" type="button" aria-pressed="${!!m.solo}" aria-label="Solo ${esc(t)}" title="Solo — play only soloed voices">S</button></span>`;
+  }).join("");
+}
 function perfTempo(d){
   prefs.tempo=d===0?100:clamp(prefs.tempo+d,40,200);
   $("tpTempo").value=prefs.tempo;$("tpTempoVal").textContent=prefs.tempo+"%";setWarp(prefs.tempo);paintInfo();markDirty();
@@ -5889,6 +6012,7 @@ function perfKey(e){
   if(!PF.open)return false;
   const k=(e.key||"").toLowerCase(),mod=e.metaKey||e.ctrlKey;
   const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return false;
+  if(k==="h"&&!mod){e.preventDefault();if($("perf").classList.contains("calm"))perfWakeBar();else perfHide();return true;}
   perfWakeBar();
   if(e.key==="Escape"){e.preventDefault();perfClose();return true;}
   if((e.code==="Space"||e.key===" ")&&!mod){e.preventDefault();if(!e.repeat){ensureAudio();play();}return true;}
@@ -5908,7 +6032,22 @@ function perfKey(e){
   return true;   /* nothing else reaches the app underneath */
 }
 function perfInit(){
-  $("perfClose").innerHTML=IC.x;$("perfBack").innerHTML=IC_BACK;$("tpPerf").innerHTML=IC_PERF;
+  $("perfClose").innerHTML=IC.x;$("perfBack").innerHTML=IC_BACK;$("tpPerf").innerHTML=IC_PERF;$("perfHide").innerHTML=IC_HIDE;
+  $("perfHide").addEventListener("click",e=>{e.stopPropagation();perfHide();});
+  $("perfInst").addEventListener("change",e=>{ensureAudio();setInstrument(e.target.value,true);sfx("toggle");perfWakeBar();e.target.blur();});
+  $("perfVoices").addEventListener("click",e=>{
+    const b=e.target.closest(".mix-b"),row=e.target.closest(".pv");if(!b||!row)return;
+    const vk=row.dataset.vk,m=mixOf(mixState(),vk);
+    mixSet(vk,b.classList.contains("m")?{mute:!m.mute}:{solo:!m.solo});sfx("toggle");perfWakeBar();
+  });
+  /* hidden controls come back when the pointer moves (a little, and not straight after hiding) */
+  $("perf").addEventListener("pointermove",e=>{
+    if(e.pointerType==="touch")return;
+    if(!$("perf").classList.contains("calm")){if(!PF.drag)perfWakeBar();return;}
+    if(performance.now()-PF.hidAt<700){PF.mv=null;return;}
+    if(!PF.mv){PF.mv={x:e.clientX,y:e.clientY};return;}
+    if(Math.hypot(e.clientX-PF.mv.x,e.clientY-PF.mv.y)>6)perfWakeBar();
+  });
   $("tpPerf").addEventListener("click",()=>perfOpen());
   $("perfClose").addEventListener("click",()=>perfClose());
   $("perfPlay").addEventListener("click",()=>{ensureAudio();play();perfWakeBar();});
@@ -5925,7 +6064,6 @@ function perfInit(){
     try{stage.setPointerCapture(e.pointerId);}catch(_){}
   });
   stage.addEventListener("pointermove",e=>{
-    perfWakeBar();
     const d=PF.drag;if(!d||d.id!==e.pointerId)return;
     const dx=e.clientX-d.x0;
     if(!d.moved&&Math.abs(dx)<8)return;
@@ -7750,7 +7888,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.17 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC v3.18 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -8782,7 +8920,9 @@ ${ex(["[K:D] [M:3/4] [Q:1/4=90]   % inline key, meter and tempo changes","% a ne
 </ul>
 <h3>Performance mode</h3>
 <ul>
-<li>The <b>performance</b> button beside Loop (${K("⌘⇧F")}) shows the tune full screen as <b>one long line</b>, every staff of the system together. As it plays, the line glides smoothly to the left under a bold playhead that stays in one place, and each note reaches the playhead exactly as it sounds; at a repeat the line slides back.</li>
+<li>The <b>performance</b> button beside Loop (${K("⌘⇧F")}) shows the tune full screen as <b>one long line</b>, every staff of the system together. As it plays, the line glides smoothly to the left under a bold playhead that stays in one place, and each note reaches the playhead exactly as it sounds; at a repeat the line runs on to the repeat sign and jumps straight back to the start of the repeat as the music does.</li>
+<li>The second row of the control bar has the <b>sound</b> the music plays on and, when there is more than one voice, an <b>M</b> (mute) and <b>S</b> (solo) button for each — the same settings as the Voices panel, remembered for the tune.</li>
+<li>The <b>hide</b> button at the end of the bar (or ${K("H")}) hides every control, playing or not. Touch the screen or move the pointer to bring them back. While the music plays, the controls also step aside by themselves after a few seconds.</li>
 <li>Tap to play or pause (when the controls are hidden, a tap only brings them back). Drag the line, or scroll, to move through the tune.</li>
 <li><b>←</b> <b>→</b> go back or on a bar — Bluetooth page-turner pedals work too. <b>Home</b> goes back to the start.</li>
 <li><b>size</b> (${K("−")} ${K("+")}) and <b>spacing</b> (${K("[")} ${K("]")}) are remembered; tempo works as on the Score page. The screen stays awake. <b>Esc</b> or ✕ leaves.</li>
