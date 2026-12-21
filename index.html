@@ -2180,7 +2180,7 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.20";
+const APP_VERSION="v3.21";
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -4161,8 +4161,9 @@ function prepAbc(src){
 /* ============================== ARTICULATIONS ==============================
    abcjs places articulations before it knows where beams will fall, and on a shared staff it can
    put a voice's marks on the other voice's side (with & overlays and stemless notes especially).
-   After engraving: on a staff with two or more voices the highest voice's marks go above the staff
-   and the others' below, each past its own stem tip and beam, stacked in order — a fermata, marcato
+   After engraving: on a staff with two or more voices the upper voice's marks go above the staff
+   and the others' below (the upper voice is the one with its stems up, however low it is written
+   and even where it only rests), each past its own stem tip and beam, stacked in order — a fermata, marcato
    or wedge that changes side is turned over. On every staff, tenutos, staccatos and wedges never
    sit on a staff line or ledger line, where they would vanish into it: they move out to the middle
    of the next space. */
@@ -4170,6 +4171,15 @@ function nums(d){return(String(d||"").match(/-?\d*\.?\d+(?:e-?\d+)?/g)||[]).map(
 function pathBox(el){
   try{const b=el.getBBox();if(b&&(b.width||b.height))return{x0:b.x,x1:b.x+b.width,y0:b.y,y1:b.y+b.height};}catch(_){}
   return null;
+}
+/* the rests drawn in an svg: each one's voice and the staff it is on */
+function restVoices(svg,staves){
+  return[...svg.querySelectorAll("g.abcjs-rest")].map(g=>{
+    const b=pathBox(g),v=(g.getAttribute("class")||"").match(/abcjs-v(\d+)/);if(!b)return null;
+    const y=(b.y0+b.y1)/2;let st=null,bd=60;
+    for(const s of staves){const d=y<s.top?s.top-y:y>s.bot?y-s.bot:0;if(d<bd){bd=d;st=s;}}
+    return st&&{st,v:v?v[1]:"0"};
+  }).filter(Boolean);
 }
 function fixArticulations(root){
   root.querySelectorAll("svg").forEach(svg=>{
@@ -4208,15 +4218,22 @@ function fixArticulations(root){
       }}
       const ledgers=[...g.querySelectorAll(":scope > .abcjs-ledger")].map(pathBox).filter(Boolean).map(b=>(b.y0+b.y1)/2);
       const v=(g.getAttribute("class")||"").match(/abcjs-v(\d+)/),vk=v?v[1]:"0";
-      if(!st.voices.has(vk))st.voices.set(vk,{sum:0,n:0});
-      const vv=st.voices.get(vk);vv.sum+=cy;vv.n++;
+      if(!st.voices.has(vk))st.voices.set(vk,{sum:0,n:0,up:0});
+      const vv=st.voices.get(vk);vv.sum+=cy;vv.n++;if(stem)vv.up+=stem.up?1:-1;
       st.notes.push({g,H,cy,stem,decos,ledgers,vk});
     });
+    /* a voice that only rests on this line still shares the staff */
+    restVoices(svg,staves).forEach(({st,v})=>{if(!st.voices.has(v))st.voices.set(v,{sum:0,n:0,up:0});});
     staves.forEach(s=>{
-      /* on a shared staff the highest voice takes the marks above, the others below */
+      /* on a shared staff the upper voice takes the marks above, the others below: the voice with
+         its stems up; if stems don't tell, the higher one, or the first when one of them only rests */
       const multi=s.voices.size>1;
       let upper=null;
-      if(multi){let best=Infinity;s.voices.forEach((o,k)=>{const m=o.sum/o.n;if(m<best){best=m;upper=k;}});}
+      if(multi){
+        const vs=[...s.voices].map(([k,o])=>({k,n:o.n,dir:Math.sign(o.up),y:o.n?o.sum/o.n:0})),top=Math.max(...vs.map(o=>o.dir));
+        const c=vs.filter(o=>o.dir===top).sort((a,b)=>a.k-b.k);
+        upper=(c.every(o=>o.n)?c.reduce((a,o)=>o.y<a.y?o:a):c[0]).k;
+      }
       const gap=s.gap,pad=gap*.5;
       s.notes.forEach(N=>{
         if(!N.decos.length)return;
@@ -4458,6 +4475,7 @@ function fixSlurs(root){
         return b&&{el,b,name,inner:INNER_MARK.test(name)&&!/fermata/.test(name),side:(b.y0+b.y1)/2<N.hc?-1:1};}).filter(Boolean);
       notes.set([cls1(c,/abcjs-l(\d+)/),v,cls1(c,/abcjs-m(\d+)/),cls1(c,/abcjs-n(\d+)/)].join("|"),N);
     });
+    restVoices(svg,staves).forEach(({st,v})=>st.voices.add(v));
     beams.forEach(bm=>{const a=bm.at(bm.x0+.01),z=bm.at(bm.x1-.01);if(!a||!z)return;
       for(let x=bm.x0;x<=bm.x1;x+=3){const r=bm.at(Math.min(bm.x1-.01,Math.max(bm.x0+.01,x)));if(r)obs.push({x0:x-1.5,x1:x+1.5,y0:r[0],y1:r[1]});}});
     /* a chord's ties all start where abcjs pleases: pair them with the chord's noteheads in order */
@@ -9033,7 +9051,7 @@ ${ex(["X:1","T:Blues head","M:4/4","L:1/8","Q:1/4=132","%%swing","K:F","FAcd fdc
 ${ex(["%%instrument cello","!pizz!D, A, D A | !arco!d4 |]"])}
 <p>Plucked notes use real pizzicato recordings (a plucked upright bass for the double bass) and ring out naturally. A whole voice can also be pizzicato with <code>%%instrument pizzicato-strings</code>. In MIDI exports pizzicato notes use the pizzicato program.</p>
 <h3>Two voices on one staff</h3>
-<p>When two voices share a staff (with <code>%%score (1 2)</code>, or <code>&amp;</code> within a bar), the higher voice gets its articulations, ornaments and dynamics above the staff and the lower voice gets them below, whichever way the stems point — staccatos, accents, tenutos, fermatas (inverted underneath), trills and markings like <code>!p!</code>. Tenutos and staccatos are kept off the staff lines, and on a grand staff the lower staff moves down when slurs facing each other need room. Put <code>%%ornament above</code> or <code>%%dynamic below</code> in a voice to override this.</p>
+<p>When two voices share a staff (with <code>%%score (1 2)</code>, or <code>&amp;</code> within a bar), the upper voice (stems up) gets its articulations, ornaments and dynamics above the staff and the lower voice gets them below, even while the other voice rests or the two cross — staccatos, accents, tenutos, fermatas (inverted underneath), trills and markings like <code>!p!</code>. Tenutos and staccatos are kept off the staff lines, and on a grand staff the lower staff moves down when slurs facing each other need room. Put <code>%%ornament above</code> or <code>%%dynamic below</code> in a voice to override this.</p>
 <h3>Sustain pedal <span class="muted">— a codeABC extension</span></h3>
 <p>Standard ABC has no way to write the sustain (damper) pedal, so codeABC adds two decorations, written like any other <code>!…!</code> decoration straight before a note:</p>
 <table>
