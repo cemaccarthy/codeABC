@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  codeABC — an ABC music notation console for iPad  ·  v3.20
+  codeABC — an ABC music notation console for iPad
   ─────────────────────────────────────────────────────────────
   INSTALL (GitHub Pages + iPad Home Screen):
   1. Push this folder (index.html, sw.js, manifest.webmanifest, icons/, vendor/, piano/) to a GitHub repository.
@@ -1272,7 +1272,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
 <div id="app" data-mode="write" class="sb-closed">
   <aside id="sidebar" aria-label="Tunes and folders">
     <div class="sb-top">
-      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver" title="codeABC v3.20">v3.20</span></div>
+      <div class="brand"><span class="pr">❯</span>codeABC<span class="cursor">▍</span><span class="ver"></span></div>
       <button id="sbClose" class="ib" aria-label="Close sidebar"></button>
     </div>
     <div class="sb-tools">
@@ -1559,7 +1559,7 @@ html.paper #score .tab-knock{fill:var(--paper,#fff);}
     <button class="menu-row" id="setExportPDF" type="button"><span id="setPdfIco"></span><span class="mlab">Export all tunes as PDF</span></button>
     <div class="pop-div"></div>
     <button class="menu-row" id="setReset" type="button"><span id="setResetIco"></span><span class="mlab">Reset preferences</span></button>
-    <div class="pop-foot" id="setStats">codeABC v3.20 · tunes stored in GitHub</div>
+    <div class="pop-foot" id="setStats">codeABC · tunes stored in GitHub</div>
   </div>
 </div>
 <div id="popNote" class="pop" hidden></div>
@@ -2180,7 +2180,9 @@ function scopeNotes(){
    copy in IndexedDB so it opens instantly and works offline; changes are committed back in
    batches (one commit per pause), and edits made elsewhere are merged in on every sync. */
 const GH_KEY="codeabc.github",GH_SESSION="codeabc.session",LEGACY_KEY="codeabc.legacy";
-const APP_VERSION="v3.22";
+/* the only place the version number is written: the sidebar and Settings show it from here */
+const APP_VERSION="v3.23";
+document.querySelectorAll(".brand .ver").forEach(el=>{el.textContent=APP_VERSION;el.title="codeABC "+APP_VERSION;});
 let ghCfg=(()=>{try{return{auto:true,delay:4,...JSON.parse(localStorage.getItem(GH_KEY)||"{}")};}catch(e){return{auto:true,delay:4};}})();
 const GH={db:null,linked:false,base:{},dirs:[],files:{},head:null,tree:null,pendingAssets:[],assets:new Map(),
   syncing:false,again:false,timer:null,online:true,error:"",lastSync:0,saveT:null};
@@ -3211,7 +3213,7 @@ function renderScore(force){
     }else scoreVis=ABCJS.renderAbc([...scoreEl.children],prep.text,scoreOptions(w,{responsive:undefined,oneSvgPerLine:true}));
     /* every system is its own SVG, tidied and then cropped to what it holds, so a lifted slur or
        a moved articulation can never run into the title or the next system */
-    fixArticulations(scoreEl);fixMarcatos(scoreEl);fixSlurs(scoreEl);fixStaffGaps(scoreEl);fixTexts(scoreEl);fixPedals(scoreEl);
+    fixArticulations(scoreEl);fixMarcatos(scoreEl);fixSlurs(scoreEl);fixStaffGaps(scoreEl);fixDynamics(scoreEl);fixTexts(scoreEl);fixPedals(scoreEl);
     colourNoteheads(scoreVis);
     layoutSystems(scoreEl,true);
   }
@@ -4636,26 +4638,31 @@ function fixSlurs(root){
     });
   });
 }
+/* everything drawn for each staff's voices — notes, rests, marks, beams, slurs — as boxes */
+function staffThings(svg,st,vmap){
+  const things=st.map(()=>[]);
+  const add=(v,b,mark)=>{const k=vmap[v];if(b&&k!=null)things[k].push({x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,mark:!!mark});};
+  const vOf=el=>cls1(el.getAttribute("class"),/abcjs-v(\d+)/);
+  svg.querySelectorAll("g.abcjs-note, g.abcjs-rest").forEach(g=>{
+    const v=vOf(g);
+    g.querySelectorAll(":scope > path").forEach(el=>add(v,effBox(el),/^scripts\./.test(el.getAttribute("data-name")||"")));
+  });
+  /* beams and slurs slant and bend: they are taken in short steps along their outline */
+  svg.querySelectorAll("path.abcjs-beam-elem, .abcjs-beam-elem path, path.abcjs-slur").forEach(pa=>{
+    const v=vOf(pa.closest(".abcjs-beam-elem")||pa),slur=pa.classList.contains("abcjs-slur");
+    try{const L=pa.getTotalLength(),n=Math.max(8,Math.ceil(L/3));let p=pa.getPointAtLength(0);
+      for(let i=1;i<=n;i++){const q=pa.getPointAtLength(L*i/n);add(v,{x0:Math.min(p.x,q.x),x1:Math.max(p.x,q.x),y0:Math.min(p.y,q.y),y1:Math.max(p.y,q.y)},slur);p=q;}
+    }catch(_){}
+  });
+  return things;
+}
 /* Articulations and slurs in the space between two staves — under the upper one, over the lower one — need
    room from the other staff's notes, beams, slurs and marks. Where they would touch, the room that
    is missing joins what facing slurs need (data-gap-need, see fixSlurs) and the lower staff moves down. */
 function fixStaffGaps(root){
   root.querySelectorAll("svg").forEach(svg=>{
     const st=engStaves(svg);if(st.length<2)return;
-    const vmap=engVoiceStaff(svg,st),things=st.map(()=>[]);
-    const add=(v,b,mark)=>{const k=vmap[v];if(b&&k!=null)things[k].push({x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,mark:!!mark});};
-    const vOf=el=>cls1(el.getAttribute("class"),/abcjs-v(\d+)/);
-    svg.querySelectorAll("g.abcjs-note, g.abcjs-rest").forEach(g=>{
-      const v=vOf(g);
-      g.querySelectorAll(":scope > path").forEach(el=>add(v,effBox(el),/^scripts\./.test(el.getAttribute("data-name")||"")));
-    });
-    /* beams and slurs slant and bend: they are taken in short steps along their outline */
-    svg.querySelectorAll("path.abcjs-beam-elem, .abcjs-beam-elem path, path.abcjs-slur").forEach(pa=>{
-      const v=vOf(pa.closest(".abcjs-beam-elem")||pa),slur=pa.classList.contains("abcjs-slur");
-      try{const L=pa.getTotalLength(),n=Math.max(8,Math.ceil(L/3));let p=pa.getPointAtLength(0);
-        for(let i=1;i<=n;i++){const q=pa.getPointAtLength(L*i/n);add(v,{x0:Math.min(p.x,q.x),x1:Math.max(p.x,q.x),y0:Math.min(p.y,q.y),y1:Math.max(p.y,q.y)},slur);p=q;}
-      }catch(_){}
-    });
+    const things=staffThings(svg,st,engVoiceStaff(svg,st));
     const need=gapNeedOf(svg,st);let changed=false;
     for(let k=0;k+1<st.length;k++){
       const A=st[k],B=st[k+1],clear=(A.bot-A.top)/4*.5;
@@ -4669,6 +4676,99 @@ function fixStaffGaps(root){
       if(worst>(need.get(k)||0)+.05){need.set(k,worst);changed=true;}
     }
     if(changed)svg.setAttribute("data-gap-need",JSON.stringify([...need].map(([k,dy])=>({top:+st[k+1].top.toFixed(2),dy:+dy.toFixed(2)}))));
+  });
+}
+/* ============================== DYNAMICS ON A GRAND STAFF ==============================
+   abcjs puts a dynamic above or below the staff of the voice it is written in. On a braced grand
+   staff dynamics belong to both hands, so whichever voice they are written in they go midway between
+   the two staves (of three or more braced staves, the first two), in one row across the system:
+   · the same mark at the same place in several voices is drawn once
+   · a hairpin stops short of the letters at its ends; marks that differ at the same place are
+     stacked, the upper staff's on top
+   · the row moves off the middle only as far as notes, slurs or lyrics make it, and the lower staff
+     moves down when there isn't room (data-gap-need)
+   Each mark keeps the pair of staves it belongs to in data-mid, so it stays in the middle when the
+   staves are spaced (engShiftBelow). */
+function fixDynamics(root){
+  root.querySelectorAll("svg").forEach(svg=>{
+    /* one letter is a path, several (mf, pp) a group of them */
+    const all=[...svg.querySelectorAll(".abcjs-dynamics")].filter((el,i,a)=>!a.some(o=>o!==el&&o.contains(el)));if(!all.length)return;
+    const st=engStaves(svg);if(st.length<2)return;
+    const braces=[...svg.querySelectorAll(".abcjs-brace")].map(pathBox).filter(Boolean);if(!braces.length)return;
+    const vmap=engVoiceStaff(svg,st),vOf=el=>cls1(el.getAttribute("class"),/abcjs-v(\d+)/);
+    const tabs=[];svg.querySelectorAll("g.abcjs-staff").forEach(g=>{const u=staffLinesOf(g);if(u.length===4||u.length===6)tabs.push(u[0]);});
+    let things=null;
+    braces.forEach(br=>{
+      const inB=st.map((s,i)=>i).filter(i=>st[i].bot>br.y0&&st[i].top<br.y1);if(inB.length<2)return;
+      const k=inB[0],A=st[k],B=st[k+1],gap=(A.bot-A.top)/4;
+      if(tabs.some(y=>y>A.bot&&y<B.top))return;
+      const nearest=b=>{const y=(b.y0+b.y1)/2;return st.reduce((a,s,i)=>{const d=y<s.top?s.top-y:y>s.bot?y-s.bot:0;return d<a.d?{d,i}:a;},{d:Infinity,i:0}).i;};
+      let items=all.map(el=>{
+        const b=effBox(el);if(!b||el.dataset.mid!=null)return null;
+        const v=vOf(el),s=vmap[v]!=null?vmap[v]:nearest(b);if(s!==k&&s!==k+1)return null;
+        const ds=(el.tagName==="path"?[el]:[...el.querySelectorAll("path")]).map(p=>p.getAttribute("d")||""),n=nums(ds[0]),pin=el.getAttribute("highlight")==="stroke"&&n.length===8;
+        /* a letter's own outline, wherever it stands; a hairpin's direction */
+        const sig=pin?(Math.abs(n[1]-n[5])<Math.abs(n[3]-n[7])?"<":">"):ds.map(d=>d.replace(/^\s*M\s*\S+[\s,]+\S+/,"")).join("+");
+        return{el,b,v:+v||0,s,pin,n,sig,x0:b.x0,x1:b.x1};
+      }).filter(Boolean).sort((a,b)=>a.s-b.s||a.v-b.v||a.x0-b.x0);
+      if(!items.length)return;
+      /* the same mark in several voices: one is enough */
+      const seen=[];
+      items=items.filter(t=>{
+        if(seen.some(o=>(o.v!==t.v||o.s!==t.s)&&o.sig===t.sig&&Math.abs(o.x0-t.x0)<gap*1.3&&(!t.pin||Math.abs(o.x1-t.x1)<gap*1.3))){t.el.setAttribute("display","none");t.el.dataset.mid=k;return false;}
+        seen.push(t);return true;
+      });
+      /* hairpins give way to letters at their ends */
+      items.filter(t=>t.pin).forEach(h=>{
+        let a=h.x0,z=h.x1;
+        items.forEach(t=>{if(t.pin||t.x1<h.x0-gap*.3||t.x0>h.x1+gap*.3)return;
+          if(t.x0<h.x0+gap)a=Math.max(a,t.x1+gap*.4);else if(t.x1>h.x1-gap)z=Math.min(z,t.x0-gap*.4);});
+        if(z-a<gap*1.5||(a===h.x0&&z===h.x1))return;
+        const m=(h.x0+h.x1)/2,f=(x,y)=>(x<m?a:z).toFixed(2)+" "+y,n=h.n;
+        h.el.setAttribute("d",`M ${f(n[0],n[1])} L ${f(n[2],n[3])} M ${f(n[4],n[5])} L ${f(n[6],n[7])}`);
+        h.x0=a;h.x1=z;
+      });
+      /* what still meets is stacked: lanes, the upper staff's marks first */
+      const meet=(a,b)=>a.x0<b.x1-1&&a.x1>b.x0+1,group=new Map();
+      items.forEach(t=>{
+        let L=0;while(items.some(o=>o!==t&&o.lane===L&&meet(o,t)))L++;t.lane=L;
+        const joined=new Set([t]);items.forEach(o=>{if(o!==t&&group.has(o)&&meet(o,t))group.get(o).forEach(q=>joined.add(q));});
+        joined.forEach(q=>group.set(q,joined));
+      });
+      /* each mark's reach above and below its row: letters share a baseline, hairpins are centred */
+      const full=gap*2,rowH=gap*2.6;
+      items.forEach(t=>{
+        const h=t.b.y1-t.b.y0,off=(t.lane-Math.max(...[...group.get(t)].map(q=>q.lane))/2)*rowH;
+        t.dn=off+(t.pin?h/2:full/2);t.up=t.dn-h;
+      });
+      /* how high and how low each could go */
+      if(!things){
+        things=staffThings(svg,st,vmap);
+        svg.querySelectorAll("text.abcjs-lyric, .abcjs-lyric text, text.abcjs-chord, .abcjs-chord text, text.abcjs-annotation, .abcjs-annotation text, .abcjs-triplet").forEach(el=>{
+          const b=pathBox(el),o=el.closest("[class*='abcjs-v']"),s=o?vmap[vOf(o)]:null;if(b&&s!=null)things[s].push(b);});
+      }
+      const clear=gap*.45,S=A.bot+B.top;
+      items.forEach(t=>{
+        const hit=o=>o.x0<t.x1+gap*.3&&o.x1>t.x0-gap*.3;
+        t.lo=things[k].reduce((m,o)=>hit(o)?Math.max(m,o.y1):m,A.bot)+clear-t.up;
+        t.hi=things[k+1].reduce((m,o)=>hit(o)?Math.min(m,o.y0):m,B.top)-clear-t.dn;
+      });
+      const need=gapNeedOf(svg,st),had=need.get(k)||0;
+      const lo=Math.max(...items.map(t=>t.lo)),hi=Math.min(...items.map(t=>t.hi));
+      const each=Math.max(had,...items.map(t=>t.lo-t.hi)),row=lo-hi<=each+gap*2.5;
+      let dy=row?Math.max(each,lo-hi):each;
+      /* a little more room if that lets the row stand exactly in the middle */
+      if(row)dy=Math.max(dy,Math.min(dy+gap*3.5,Math.max(2*lo-S,S-2*hi)));
+      if(dy>had+.05){need.set(k,dy);svg.setAttribute("data-gap-need",JSON.stringify([...need].map(([i,v])=>({top:+st[i+1].top.toFixed(2),dy:+v.toFixed(2)}))));}
+      dy=gapNeedOf(svg,st).get(k)||0;
+      const mid=(S+dy)/2,put=(l,h)=>l>h+dy?(l+h+dy)/2:clamp(mid,l,h+dy);
+      items.forEach(t=>{
+        /* engShiftBelow moves it by half of what the lower staff moves */
+        const y=(row?put(lo,hi):put(t.lo,t.hi))-dy/2,by=y+t.dn-t.b.y1;
+        if(Math.abs(by)>.01)t.el.setAttribute("transform",(`translate(0 ${by.toFixed(2)}) `+(t.el.getAttribute("transform")||"")).trim());
+        t.el.dataset.mid=k;
+      });
+    });
   });
 }
 /* ============================== TAB SYSTEM LAYOUT ==============================
@@ -5807,7 +5907,7 @@ function perfRender(){
     box.innerHTML='<div class="tune"></div>';
     vo=ABCJS.renderAbc(box.firstChild,txt,opts(w))[0];
     if(tab)fixTabs(box,null);
-    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixStaffGaps(box);fixTexts(box);fixPedals(box);
+    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixStaffGaps(box);fixDynamics(box);fixTexts(box);fixPedals(box);
     /* Neuro-Chroma: the pitch colours are written onto the noteheads themselves (from this theme's
        colours), so they show whatever the style sheet does */
     let fills=null;
@@ -6711,12 +6811,14 @@ function engStaves(svg){
   const st=[];svg.querySelectorAll("g.abcjs-staff").forEach(g=>{const u=staffLinesOf(g);if(u.length===5)st.push({g,top:u[0],bot:u[4]});});
   return st.sort((a,b)=>a.top-b.top);
 }
-/* which staff each voice is written on (by where its noteheads sit) */
+/* which staff each voice is written on (by where its noteheads sit, or its rests if it has no notes) */
 function engVoiceStaff(svg,st){
-  const votes={};
-  svg.querySelectorAll("g.abcjs-note").forEach(g=>{
-    const v=cls1(g.getAttribute("class"),/abcjs-v(\d+)/),h=g.querySelector(".abcjs-notehead"),b=h&&pathBox(h);
-    if(v==null||!b)return;
+  const votes={},noted=new Set();
+  [...svg.querySelectorAll("g.abcjs-note"),...svg.querySelectorAll("g.abcjs-rest")].forEach(g=>{
+    const rest=g.classList.contains("abcjs-rest");
+    const v=cls1(g.getAttribute("class"),/abcjs-v(\d+)/),h=rest?g:g.querySelector(".abcjs-notehead"),b=h&&pathBox(h);
+    if(v==null||!b||(rest&&noted.has(v)))return;
+    if(!rest)noted.add(v);
     const cy=(b.y0+b.y1)/2;let bi=0,bd=Infinity;
     st.forEach((s,i)=>{const d=cy<s.top?s.top-cy:cy>s.bot?cy-s.bot:0;if(d<bd){bd=d;bi=i;}});
     const c=votes[v]||(votes[v]={});c[bi]=(c[bi]||0)+1;
@@ -6732,6 +6834,9 @@ function engShiftBelow(svg,mid,dy,k,vmap){
   for(const c of kids){
     if(!c.getBBox||c.tagName==="defs")continue;
     const cl=c.getAttribute("class")||"";
+    /* a grand staff's dynamics stay midway between its staves */
+    if(c.dataset.mid!=null){const m=+c.dataset.mid,by=m>k?dy:m===k?dy/2:0;
+      if(by)c.setAttribute("transform",(`translate(0 ${by.toFixed(2)}) `+(c.getAttribute("transform")||"")).trim());continue;}
     /* a brace spans the whole group: it is stretched to the new height */
     if(/\babcjs-brace\b/.test(cl)){
       let b;try{b=c.getBBox();}catch(_){continue;}
@@ -6821,7 +6926,7 @@ async function engBase(n,E,cw,paper){
     let vis;
     if(tab){const it=curInst(),gs=guitarSetup(src,it);vis=[...box.children].map((div,i)=>ABCJS.renderAbc(div,A.text,{...popt,startingTune:i,tablature:tabParams(gs,i,it)})[0]);fixTabs(box,paper);}
     else vis=ABCJS.renderAbc([...box.children],A.text,popt);
-    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixStaffGaps(box);fixTexts(box);fixPedals(box);
+    fixArticulations(box);fixMarcatos(box);fixSlurs(box);fixStaffGaps(box);fixDynamics(box);fixTexts(box);fixPedals(box);
     if(neuroTheme()||E.ncolor)colourNoteheads(vis,NC_LIGHT);   /* the PDF is black ink on paper: the light colours */
     /* bar numbers can count from another bar (a movement that goes on from an earlier one) */
     if(+E.barStart!==1){const off=(+E.barStart||1)-1;box.querySelectorAll(".abcjs-bar-number").forEach(t=>{const g=t.querySelector("tspan")||t;g.textContent=g.textContent.replace(/\d+/,d=>String(+d+off));});}
@@ -8193,7 +8298,7 @@ function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;persist();}}
 function updateStats(){
   const kb=(new Blob([JSON.stringify(notes)]).size/1024).toFixed(1);
   $("storeStats").textContent=`${notes.length} tunes · ${folders.length} folders · ${kb} KB`;
-  $("setStats").textContent=`codeABC v3.20 · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
+  $("setStats").textContent=`codeABC ${APP_VERSION} · ${notes.length} tunes · ${folders.length} folders · ${kb} KB · stored in GitHub`;
 }
 function updateCounts(){
   const n=activeNote();
@@ -9091,7 +9196,7 @@ ${ex(["X:1","T:Blues head","M:4/4","L:1/8","Q:1/4=132","%%swing","K:F","FAcd fdc
 ${ex(["%%instrument cello","!pizz!D, A, D A | !arco!d4 |]"])}
 <p>Plucked notes use real pizzicato recordings (a plucked upright bass for the double bass) and ring out naturally. A whole voice can also be pizzicato with <code>%%instrument pizzicato-strings</code>. In MIDI exports pizzicato notes use the pizzicato program.</p>
 <h3>Two voices on one staff</h3>
-<p>When two voices share a staff (with <code>%%score (1 2)</code>, or <code>&amp;</code> within a bar), the upper voice (stems up) gets its articulations, ornaments and dynamics above the staff and the lower voice gets them below, even while the other voice rests or the two cross — staccatos, accents, tenutos, fermatas (inverted underneath), trills and markings like <code>!p!</code>. Tenutos and staccatos are kept off the staff lines, and on a grand staff the lower staff moves down when slurs or articulations between the staves need room. Put <code>%%ornament above</code> or <code>%%dynamic below</code> in a voice to override this.</p>
+<p>When two voices share a staff (with <code>%%score (1 2)</code>, or <code>&amp;</code> within a bar), the upper voice (stems up) gets its articulations, ornaments and dynamics above the staff and the lower voice gets them below, even while the other voice rests or the two cross — staccatos, accents, tenutos, fermatas (inverted underneath), trills and markings like <code>!p!</code>. Tenutos and staccatos are kept off the staff lines, and on a grand staff the lower staff moves down when slurs or articulations between the staves need room. On a grand staff (voices braced with <code>{ }</code> in <code>%%score</code>) dynamics and hairpins always go midway between the two staves, whichever voice they are written in; the same dynamic in several voices is drawn once. Put <code>%%ornament above</code> or <code>%%dynamic below</code> in a voice to override the side on other staves.</p>
 <h3>Sustain pedal <span class="muted">— a codeABC extension</span></h3>
 <p>Standard ABC has no way to write the sustain (damper) pedal, so codeABC adds two decorations, written like any other <code>!…!</code> decoration straight before a note:</p>
 <table>
